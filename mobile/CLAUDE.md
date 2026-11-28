@@ -11,7 +11,7 @@ The SwiftUI iOS app for Loop, our BC Hacks project (product spec: `../PRD.md`). 
 
 ## Critical rules
 
-- **Never edit `Loop.xcodeproj` directly.** It is generated and git-ignored. Change targets, build settings, Info.plist keys and package dependencies in `project.yml`.
+- **Never edit `Loop.xcodeproj` or `Loop/Info.plist` directly.** Both are generated and git-ignored. Change targets, build settings, Info.plist keys (the `info` section) and package dependencies in `project.yml`.
 - **Run `xcodegen generate` after adding, removing, renaming or moving any file**, and after editing `project.yml`.
 - Don't put a `DEVELOPMENT_TEAM` in `project.yml`. Each developer picks their own team in Xcode.
 - Never commit secrets such as API keys, `GoogleService-Info.plist` or `*.p8`/`*.p12` files.
@@ -34,21 +34,34 @@ Organize by feature, not by file type:
 
 ```
 Loop/
-├── App/
-│   └── LoopApp.swift             # @main entry point, top-level dependencies
+├── App/                          # LoopApp (@main), AppModel (composition root), AppRouter, DeepLink
 ├── Features/
-│   └── Home/
-│       ├── HomeView.swift
-│       └── HomeViewModel.swift   # only when the view has real logic or state
-├── Models/                       # plain data types (structs, Codable, Sendable)
-├── Services/                     # networking, persistence, platform APIs
+│   └── Discover/
+│       ├── DiscoverView.swift
+│       ├── FeedComposer.swift    # pure logic the view depends on, with its own tests
+│       └── …ViewModel.swift      # only when the view has real logic or state
+├── Models/                       # the types in ../docs/api.md (structs, Codable, Sendable)
+├── Services/                     # LoopAPI clients, LoopStore, location, notifications, storage
 ├── Shared/
 │   ├── Components/               # reusable views
-│   └── Extensions/               # Type+Feature.swift
+│   ├── Extensions/               # Type+Feature.swift
+│   └── Formatting/               # distance, money, opening hours, color math (no UI)
 └── Resources/
-    └── Assets.xcassets
-LoopTests/                        # mirrors Loop/: HomeViewModelTests.swift, ...
+    ├── Assets.xcassets
+    └── Fixtures/                 # example API responses (generated, see below)
+LoopTests/                        # mirrors Loop/: Features/Discover/FeedComposerTests.swift, ...
+Scripts/                          # generate-fixtures.mjs, GenerateAppIcon.swift
 ```
+
+## App architecture
+
+- **The API contract is `../docs/api.md`.** `Models/` mirrors it. When it changes, update the models, `Scripts/generate-fixtures.mjs` and `LoopTests/Models/ContractDecodingTests.swift` together. Enum values the app doesn't know must decode to a fallback (`.other`), never fail.
+- **One store.** `LoopStore` holds the businesses, cards, messages and savings, and is the only thing that calls a `LoopAPI`. Views read it through `@Environment(AppModel.self)`; view models take the store in their initializer. Don't call an API from a view or keep a second copy of this data.
+- **Say where the data comes from.** `LoopStore.source` is `.live`, `.offline` (saved data) or `.sample` (bundled examples). Every tab and detail screen that shows store data carries `.dataSourceBanner()`. Never present sample data as the user's own, and never save it to the snapshot.
+- **Location stays on the device.** Distances are computed locally. Don't send coordinates to the server.
+- **Keep decisions testable.** Rules such as feed composition, notification throttling and formatting live in small types with no UI (`FeedComposer`, `NearbyAlertPolicy`, `OpeningHours`), each with tests.
+- **Fixtures are generated.** Edit `Scripts/generate-fixtures.mjs` and run `node Scripts/generate-fixtures.mjs`. Don't hand-edit the JSON in `Resources/Fixtures`. `SampleData` exposes them for previews.
+- **Navigation is value-based.** Push `Route` values; `AppRouter` owns each tab's path, and `DeepLink` turns URLs into router changes.
 
 ## Swift conventions
 
@@ -94,6 +107,8 @@ Follow the [Swift API Design Guidelines](https://www.swift.org/documentation/api
 ### Testing
 - Use Swift Testing: `@Test func descriptiveName()`, `#expect(...)`, and `#require(...)` for preconditions.
 - Test view models and services, not SwiftUI layout. Inject dependencies through protocols so you can fake them in tests.
+- `LoopTests/Support` has the shared helpers: `TestData` builders, `StubURLProtocol` (a fake `URLSession` backend, one host per test) and `SwitchableLoopAPI` (a fake server that can go offline).
+- Pin `Locale`, `Calendar` and the clock in tests. Don't depend on the machine's settings or the current time.
 
 ## Git (mobile)
 

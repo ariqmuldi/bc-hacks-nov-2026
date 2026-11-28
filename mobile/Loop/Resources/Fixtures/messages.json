@@ -1,0 +1,80 @@
+{
+  "messages": [
+    {
+      "id": "msg_tidewater_tea_1",
+      "cardId": "crd_tidewater_tea",
+      "businessId": "biz_tidewater_tea",
+      "businessName": "Tidewater Tea",
+      "kind": "marketing",
+      "body": "We miss you! Double stamps through Friday.",
+      "sentAt": "2026-11-28T17:00:00.000Z",
+      "offer": {
+        "id": "off_tidewater_double",
+        "kind": "double_stamps",
+        "title": "Double stamps",
+        "description": "Earn 2 stamps per visit through Friday.",
+        "endsAt": "2026-12-03T20:00:00.000Z"
+      }
+    },
+    {
+      "id": "msg_noodle_theory_1",
+      "cardId": "crd_noodle_theory",
+      "businessId": "biz_noodle_theory",
+      "businessName": "Noodle Theory",
+      "kind": "marketing",
+      "body": "Just 2 more bowls and your next ramen is free.",
+      "sentAt": "2026-11-27T16:00:00.000Z",
+      "offer": null
+    },
+    {
+      "id": "msg_library_cafe_1",
+      "cardId": "crd_library_cafe",
+      "businessId": "biz_library_cafe",
+      "businessName": "The Library Café",
+      "kind": "transactional",
+      "body": "7/10. 3 more for a free coffee.",
+      "sentAt": "2026-11-26T17:00:00.000Z",
+      "offer": null
+    },
+    {
+      "id": "msg_noodle_theory_2",
+      "cardId": "crd_noodle_theory",
+      "businessId": "biz_noodle_theory",
+      "businessName": "Noodle Theory",
+      "kind": "transactional",
+      "body": "6/8. 2 more for a free ramen bowl.",
+      "sentAt": "2026-11-23T19:00:00.000Z",
+      "offer": null
+    },
+    {
+      "id": "msg_library_cafe_2",
+      "cardId": "crd_library_cafe",
+      "businessId": "biz_library_cafe",
+      "businessName": "The Library Café",
+      "kind": "transactional",
+      "body": "Your free coffee is ready. Grab it anytime.",
+      "sentAt": "2026-11-20T18:00:00.000Z",
+      "offer": null
+    },
+    {
+      "id": "msg_library_cafe_3",
+      "cardId": "crd_library_cafe",
+      "businessId": "biz_library_cafe",
+      "businessName": "The Library Café",
+      "kind": "marketing",
+      "body": "New this week: maple oat latte, made with syrup from a farm in Langley.",
+      "sentAt": "2026-11-13T20:00:00.000Z",
+      "offer": null
+    },
+    {
+      "id": "msg_tidewater_tea_2",
+      "cardId": "crd_tidewater_tea",
+      "businessId": "biz_tidewater_tea",
+      "businessName": "Tidewater Tea",
+      "kind": "transactional",
+      "body": "2/8. 6 more for a free bubble tea.",
+      "sentAt": "2026-11-12T14:00:00.000Z",
+      "offer": null
+    }
+  ]
+}
