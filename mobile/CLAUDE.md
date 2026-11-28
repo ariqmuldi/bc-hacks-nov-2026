@@ -1,6 +1,6 @@
 # CLAUDE.md — mobile
 
-The SwiftUI iOS app for our BC Hacks project. The sibling web app lives in `../web/`. Repo-wide git conventions are in `../CLAUDE.md`.
+The SwiftUI iOS app for Loop, our BC Hacks project (product spec: `../PRD.md`). The sibling web app lives in `../web/`. Repo-wide git conventions are in `../CLAUDE.md`.
 
 ## Stack
 
@@ -11,7 +11,7 @@ The SwiftUI iOS app for our BC Hacks project. The sibling web app lives in `../w
 
 ## Critical rules
 
-- **Never edit `BCHacks.xcodeproj` directly.** It is generated and git-ignored. Change targets, build settings, Info.plist keys and package dependencies in `project.yml`.
+- **Never edit `Loop.xcodeproj` directly.** It is generated and git-ignored. Change targets, build settings, Info.plist keys and package dependencies in `project.yml`.
 - **Run `xcodegen generate` after adding, removing, renaming or moving any file**, and after editing `project.yml`.
 - Don't put a `DEVELOPMENT_TEAM` in `project.yml`. Each developer picks their own team in Xcode.
 - Never commit secrets such as API keys, `GoogleService-Info.plist` or `*.p8`/`*.p12` files.
@@ -20,10 +20,10 @@ The SwiftUI iOS app for our BC Hacks project. The sibling web app lives in `../w
 
 ```bash
 xcodegen generate
-xcodebuild -scheme BCHacks -destination 'platform=iOS Simulator,name=iPhone 17' build
-xcodebuild -scheme BCHacks -destination 'platform=iOS Simulator,name=iPhone 17' test
-swift format lint --recursive BCHacks BCHacksTests      # style check
-swift format --in-place --recursive BCHacks BCHacksTests
+xcodebuild -scheme Loop -destination 'platform=iOS Simulator,name=iPhone 17' build
+xcodebuild -scheme Loop -destination 'platform=iOS Simulator,name=iPhone 17' test
+swift format lint --recursive Loop LoopTests      # style check
+swift format --in-place --recursive Loop LoopTests
 ```
 
 If that simulator isn't available, run `xcrun simctl list devices available` and pick one. Before calling a change done, make sure it **builds with no warnings and the tests pass**.
@@ -33,9 +33,9 @@ If that simulator isn't available, run `xcrun simctl list devices available` and
 Organize by feature, not by file type:
 
 ```
-BCHacks/
+Loop/
 ├── App/
-│   └── BCHacksApp.swift          # @main entry point, top-level dependencies
+│   └── LoopApp.swift             # @main entry point, top-level dependencies
 ├── Features/
 │   └── Home/
 │       ├── HomeView.swift
@@ -47,7 +47,7 @@ BCHacks/
 │   └── Extensions/               # Type+Feature.swift
 └── Resources/
     └── Assets.xcassets
-BCHacksTests/                     # mirrors BCHacks/: HomeViewModelTests.swift, ...
+LoopTests/                        # mirrors Loop/: HomeViewModelTests.swift, ...
 ```
 
 ## Swift conventions
