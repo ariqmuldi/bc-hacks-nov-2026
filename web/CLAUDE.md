@@ -1,6 +1,6 @@
 # CLAUDE.md — web
 
-The Next.js web app for Loop, our BC Hacks project (product spec: `../PRD.md`). The sibling iOS app lives in `../mobile/`. Repo-wide git conventions are in `../CLAUDE.md`.
+The Next.js web app for Loop, our BC Hacks project (product spec: `../PRD.md`). Repo-wide git conventions are in `../CLAUDE.md`.
 
 ## Stack
 
