@@ -99,7 +99,7 @@ Everything in the table above works on a fresh checkout. These integrations swit
 
 | Integration | Without it | Status |
 |---|---|---|
-| **Apple Wallet passes** | Customers get the web card and the in-app card. The "Add to Apple Wallet" button is hidden, not faked. | Pass generation, signing, the update web service and the update push are implemented and unit-tested, but **have not been run with a real Apple certificate or on a real iPhone.** |
+| **Apple Wallet passes** | Customers get the web card and the in-app card. The "Add to Apple Wallet" button is hidden, not faked. | Implemented and unit-tested. With a real Pass Type ID certificate, passes verify against Apple's root CA, the update web service answers correctly, and Apple's push service accepts the certificate. **Not yet added to, or updated on, a real iPhone.** |
 | **Google Wallet** | No "Add to Google Wallet" button. | Implemented against Google's documented API; **not run with real Google credentials.** |
 | **Push to the iOS app** | The app polls while open and posts local notifications. | Implemented; **not run with a real APNs key.** |
 | **AI assistant** | Summaries and message drafts come from built-in rules and templates. | Uses the Anthropic API when `ANTHROPIC_API_KEY` is set; **not run with a real key.** |
@@ -116,8 +116,22 @@ You need a paid Apple Developer account.
    openssl pkcs12 -in pass.p12 -nocerts -out pass-key.pem
    ```
 3. Download Apple's **WWDR G4** intermediate certificate and convert it: `openssl x509 -inform DER -in AppleWWDRCAG4.cer -out wwdr.pem`.
-4. Put each file into `.env.local` as one base64 line (`base64 -i pass-cert.pem | tr -d '\n'`), along with `APPLE_PASS_TYPE_ID`, `APPLE_TEAM_ID` and the key's passphrase.
-5. Set `APP_URL` to a public **HTTPS** address. iPhones call it to fetch pass updates, so `localhost` won't do.
+4. Write the settings into `.env.local`. The script checks the certificate first and writes nothing if it's wrong:
+   ```bash
+   APPLE_PASS_KEY_PASSPHRASE='<key passphrase>' npm run wallet:import -- \
+     --cert pass-cert.pem --key pass-key.pem --wwdr wwdr.pem \
+     --pass-type-id pass.com.yourteam.loop --team-id ABCDE12345 \
+     --app-url https://<your-domain>
+   ```
+   To copy a certificate from another project's env file instead: `npm run wallet:import -- --from-env <path/to/.env> --app-url https://<your-domain>`. It reads Loop's names and the raw-PEM `APPLE_SIGNER_CERT`/`APPLE_PRIVATE_KEY`/`APPLE_WWDR_CERT` style.
+5. `APP_URL` must be a public **HTTPS** address that won't change. Every pass stores `${APP_URL}/api/wallet` when it's downloaded and calls it for updates, so a pass issued under another address never updates. The `loop_device` cookie and the URLs written to NFC tags depend on it too. A free ngrok account comes with one fixed `*.ngrok-free.dev` domain: `ngrok http --url=https://<your-domain> 3000`.
+6. Restart the dev server, then check everything, including a real connection to Apple's push service:
+   ```bash
+   npm run wallet:check -- --apns
+   ```
+   Dashboard → Settings should show Apple Wallet as active.
+
+ngrok's free plan shows a "You are about to visit" page the first time a phone's browser opens the address. Wallet's own update requests aren't affected. Tap through it once on the demo phone before a demo, or use a paid ngrok plan or a deployment.
 
 How lock-screen messages work: every message changes the "Latest" field on the pass. The server sends an empty push, the phone downloads the new pass, and iOS shows the changed text as a notification. A design change leaves that field alone, so it updates silently.
 
@@ -146,7 +160,7 @@ New businesses appear in the consumer app only after an admin verifies them at `
 
 ## Known gaps
 
-- **Real credentials.** Nothing has run with a real Apple pass certificate, Google Wallet issuer, APNs key or Anthropic key (see the table above).
+- **Real credentials.** Nothing has run with a real Google Wallet issuer, APNs key or Anthropic key. Apple Wallet passes have been signed and verified with a real certificate but not yet tried on an iPhone (see the table above).
 - **Real hardware.** The tap flow was tested in a desktop browser with one-time codes. It has not been tried with an NFC tag, on a phone, or with the staff-mode camera scanner.
 - **Consent.** The "send me offers" box on the join screen starts checked. Whether that is valid consent under anti-spam law (CASL in Canada) needs the legal review the PRD calls for.
 - **Card recovery.** Customers can add a phone number or email as a backup, but there is no flow yet that uses it to restore a card on a new phone (PRD PASS-10).
