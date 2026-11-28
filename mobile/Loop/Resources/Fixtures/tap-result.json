@@ -1,0 +1,79 @@
+{
+  "result": {
+    "outcome": "stamped",
+    "message": "8/10. 2 more for a free coffee.",
+    "card": {
+      "id": "crd_library_cafe",
+      "businessId": "biz_library_cafe",
+      "business": {
+        "id": "biz_library_cafe",
+        "slug": "the-library-cafe",
+        "name": "The Library Café",
+        "category": "coffee",
+        "tagline": "Slow-bar espresso next to the stacks",
+        "address": "1958 Main Mall",
+        "city": "Vancouver, BC",
+        "latitude": 49.2676,
+        "longitude": -123.2529,
+        "brand": {
+          "backgroundColor": "#1F3A2E",
+          "foregroundColor": "#FFFFFF",
+          "labelColor": "#B9D1C4",
+          "accentColor": "#E8B04A",
+          "stampIcon": "cup",
+          "logoText": "LC",
+          "logoUrl": null,
+          "heroImageUrl": null
+        },
+        "program": {
+          "id": "prg_library_cafe",
+          "name": "Coffee card",
+          "summary": "Buy 9, get your 10th coffee free",
+          "stampsRequired": 10,
+          "rewardTitle": "Free coffee",
+          "rewardValueCents": 550
+        },
+        "activeOffer": null,
+        "memberCount": 184,
+        "isNew": false,
+        "distanceMeters": null,
+        "isOpenNow": null,
+        "todayHours": null,
+        "membership": {
+          "cardId": "crd_library_cafe",
+          "stamps": 8,
+          "stampsRequired": 10,
+          "rewardsAvailable": 1
+        }
+      },
+      "stamps": 8,
+      "stampsRequired": 10,
+      "rewardsAvailable": 1,
+      "rewards": [
+        {
+          "id": "rwd_library_1",
+          "title": "Free coffee",
+          "valueCents": 550,
+          "earnedAt": "2026-11-20T18:00:00.000Z",
+          "expiresAt": "2027-02-18T20:00:00.000Z"
+        }
+      ],
+      "lifetimeVisits": 37,
+      "totalSavedCents": 1650,
+      "joinedAt": "2026-09-03T20:00:00.000Z",
+      "lastVisitAt": "2026-11-26T17:00:00.000Z",
+      "marketingOptIn": true,
+      "scanCode": "LP-7K2M-9QXD",
+      "latestMessage": {
+        "body": "7/10. 3 more for a free coffee.",
+        "sentAt": "2026-11-26T17:00:00.000Z"
+      },
+      "activeOffer": null,
+      "walletPassAvailable": false,
+      "webCardUrl": "http://localhost:3000/c/act_sample_library_cafe"
+    },
+    "stampsEarned": 1,
+    "rewardEarned": false,
+    "retryAfterSeconds": null
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "not_found",
+    "message": "That business doesn't exist."
+  }
+}
