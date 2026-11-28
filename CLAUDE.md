@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Our BC Hacks (November 2026) project is a monorepo with two apps:
+Loop (our BC Hacks, November 2026 project) puts digital loyalty cards in Apple Wallet and Google Wallet. The product spec is in `PRD.md`; read it before building a feature. The repo is a monorepo with two apps:
 
 - `web/`: Next.js web app. Conventions are in `web/CLAUDE.md`.
 - `mobile/`: SwiftUI iOS app. Conventions are in `mobile/CLAUDE.md`.
