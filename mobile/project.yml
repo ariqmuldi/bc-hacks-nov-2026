@@ -1,0 +1,61 @@
+# XcodeGen spec — the source of truth for the Xcode project.
+# BCHacks.xcodeproj is generated from this file and is NOT committed.
+# After editing this file (or adding/removing files), run: xcodegen generate
+name: BCHacks
+
+options:
+  bundleIdPrefix: com.bchacks
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+targets:
+  BCHacks:
+    type: application
+    platform: iOS
+    sources:
+      - path: BCHacks
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.bchacks.app
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: BC Hacks
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_PREVIEWS: YES
+        CODE_SIGN_STYLE: Automatic
+
+  BCHacksTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: BCHacksTests
+    dependencies:
+      - target: BCHacks
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  BCHacks:
+    build:
+      targets:
+        BCHacks: all
+        BCHacksTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - BCHacksTests
+    archive:
+      config: Release
