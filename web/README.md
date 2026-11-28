@@ -31,7 +31,6 @@ To start fresh, stop the server and delete `web/.data`, or use **Reset everythin
 4. **Use the counter display.** Dashboard → Tap keys → Counter display shows a QR code that changes after every use. Scan it with a phone (see [Testing on a phone](#testing-on-a-phone)).
 5. **Send a message.** Dashboard → Campaigns → New broadcast. Pick an audience, write the text, preview it on a lock screen and send. It lands on every matching card.
 6. **Check the results.** Dashboard → Campaigns shows who came back and how that compares with the holdout group.
-7. **Open the app.** Run the iOS app in a simulator (see [`../mobile/README.md`](../mobile/README.md)). It lists the same businesses from this server, and cards you add there show up under Customers.
 
 ## What's in the app
 
@@ -167,5 +166,3 @@ To run the same tests against a real Postgres server (each test file gets its ow
 ```bash
 LOOP_TEST_DATABASE_URL=postgres://localhost:5432/postgres npm test
 ```
-
-The iOS app has contract tests that call a running server; see [`../mobile/README.md`](../mobile/README.md).

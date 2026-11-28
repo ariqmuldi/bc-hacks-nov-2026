@@ -1,8 +1,9 @@
 # Loop mobile API (v1)
 
-The contract between the web backend (`web/`) and the iOS app (`mobile/`). The web app
-implements it under `web/src/app/api/v1/`; the iOS app consumes it from `mobile/Loop/Services/`.
-Change this file in the same PR as any change to either side.
+The contract for the mobile API that the web backend (`web/`) serves. The web app
+implements it under `web/src/app/api/v1/`. The iOS app that consumed it is no longer on
+`main`; it is kept on the `main-old` branch, under `mobile/Loop/Services/`.
+Change this file in the same PR as any change to the API.
 
 ## Conventions
 
