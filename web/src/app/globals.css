@@ -1,26 +1,88 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: var(--font-instrument), ui-serif, Georgia, serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@theme {
+  /* Paper and ink, with one loud accent kept for winners and outliers. */
+  --color-paper: #f6f5ef;
+  --color-surface: #ffffff;
+  --color-wash: #eeece4;
+  --color-ink: #15150f;
+  --color-ink-soft: #3d3d35;
+  --color-muted: #76756c;
+  --color-line: #e3e1d8;
+  --color-line-strong: #cbc8bb;
+  --color-lime: #c8f53a;
+  --color-lime-wash: #f0fbc9;
+  --color-lime-deep: #4d6600;
+  --color-coral: #ff5b38;
+  --color-coral-wash: #ffe9e2;
+  --color-coral-deep: #b02c0f;
+  --color-sky: #2563eb;
+  --color-sky-wash: #e6eeff;
+  --color-night: #0e0e0c;
+
+  --shadow-card: 0 1px 0 rgb(21 21 15 / 0.04), 0 10px 30px -18px rgb(21 21 15 / 0.22);
+  --shadow-lift: 0 2px 0 rgb(21 21 15 / 0.06), 0 22px 44px -22px rgb(21 21 15 / 0.35);
+
+  --animate-rise: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-pulse-dot: pulse-dot 1.4s ease-in-out infinite;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes pulse-dot {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.25;
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
   }
 }
 
+html {
+  color-scheme: light;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: var(--color-lime);
+  color: var(--color-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }
