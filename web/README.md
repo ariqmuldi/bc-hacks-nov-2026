@@ -1,6 +1,6 @@
 # Web app
 
-The web app for our BC Hacks project, built with [Next.js](https://nextjs.org).
+The web app for Loop, our BC Hacks project, built with [Next.js](https://nextjs.org).
 
 ## Stack
 
