@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct BCHacksApp: App {
+struct LoopApp: App {
     var body: some Scene {
         WindowGroup {
             HomeView()

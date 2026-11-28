@@ -1,8 +1,8 @@
 import Testing
 
-@testable import BCHacks
+@testable import Loop
 
-struct BCHacksTests {
+struct LoopTests {
     @Test func homeViewInitializes() {
         _ = HomeView()
     }

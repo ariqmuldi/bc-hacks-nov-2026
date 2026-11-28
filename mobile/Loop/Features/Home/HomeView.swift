@@ -8,7 +8,7 @@ struct HomeView: View {
                     .font(.system(size: 48))
                     .foregroundStyle(.tint)
                     .accessibilityHidden(true)
-                Text("BC Hacks")
+                Text("Loop")
                     .font(.largeTitle.bold())
                 Text("Edit HomeView.swift to get started.")
                     .foregroundStyle(.secondary)

@@ -1,10 +1,10 @@
 # XcodeGen spec — the source of truth for the Xcode project.
-# BCHacks.xcodeproj is generated from this file and is NOT committed.
+# Loop.xcodeproj is generated from this file and is NOT committed.
 # After editing this file (or adding/removing files), run: xcodegen generate
-name: BCHacks
+name: Loop
 
 options:
-  bundleIdPrefix: com.bchacks
+  bundleIdPrefix: com.loop
   deploymentTarget:
     iOS: "18.0"
   createIntermediateGroups: true
@@ -16,16 +16,16 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
 
 targets:
-  BCHacks:
+  Loop:
     type: application
     platform: iOS
     sources:
-      - path: BCHacks
+      - path: Loop
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.bchacks.app
+        PRODUCT_BUNDLE_IDENTIFIER: com.loop.app
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: BC Hacks
+        INFOPLIST_KEY_CFBundleDisplayName: Loop
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
@@ -34,28 +34,28 @@ targets:
         ENABLE_PREVIEWS: YES
         CODE_SIGN_STYLE: Automatic
 
-  BCHacksTests:
+  LoopTests:
     type: bundle.unit-test
     platform: iOS
     sources:
-      - path: BCHacksTests
+      - path: LoopTests
     dependencies:
-      - target: BCHacks
+      - target: Loop
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
 
 schemes:
-  BCHacks:
+  Loop:
     build:
       targets:
-        BCHacks: all
-        BCHacksTests: [test]
+        Loop: all
+        LoopTests: [test]
     run:
       config: Debug
     test:
       config: Debug
       targets:
-        - BCHacksTests
+        - LoopTests
     archive:
       config: Release
