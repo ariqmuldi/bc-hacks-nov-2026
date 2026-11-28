@@ -1,6 +1,6 @@
 # Web app
 
-The web side of Loop, our BC Hacks project: the business dashboard, the pages customers see when they tap, staff mode, the admin console, and the API the iOS app talks to. Built with [Next.js](https://nextjs.org). The product spec is in [`../PRD.md`](../PRD.md).
+The web side of Loop, our BC Hacks project: the business dashboard, the pages customers see when they tap, staff mode, the admin console, and the API the iOS app talks to. Built with [Next.js](https://nextjs.org).
 
 ## Getting started
 
