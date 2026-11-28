@@ -1,0 +1,28 @@
+# Repo-wide ignores. Each app also has its own .gitignore:
+#   web/.gitignore    — Next.js (node_modules, .next, ...)
+#   mobile/.gitignore — Xcode / Swift (generated .xcodeproj, DerivedData, ...)
+
+# Dependencies (safety net in case anything gets installed at the root)
+node_modules/
+
+# Secrets — never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.p8
+*.p12
+*.mobileprovision
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+*~
+
+# Logs
+*.log
+
+# Claude Code personal settings (shared .claude/settings.json is fine to commit)
+.claude/settings.local.json
