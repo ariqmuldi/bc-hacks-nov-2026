@@ -1,10 +1,6 @@
 # CLAUDE.md
 
-Loop (our BC Hacks, November 2026 project) puts digital loyalty cards in Apple Wallet and Google Wallet. The product spec is in `PRD.md`; read it before building a feature. The repo holds one app:
-
-- `web/`: Next.js web app. Conventions are in `web/CLAUDE.md`.
-
-Work inside the folder that matches the task. Read that folder's CLAUDE.md before changing code there. The previous version of the project, including the SwiftUI iOS app that used to be in `mobile/`, is kept on the `main-old` branch.
+The web app is in `web/` (Next.js); its conventions are in `web/CLAUDE.md`. Work inside the folder that matches the task, and read that folder's CLAUDE.md before changing code there.
 
 ## Git conventions
 
@@ -39,7 +35,7 @@ docs(repo): explain how to run the web app
 ### Branches
 
 - `main` must always build and run. Never commit or push directly to `main`.
-- Name branches `<type>/<short-kebab-description>`, for example `feat/web-login`, `fix/web-stamp-cooldown`, `chore/update-deps`.
+- Name branches `<type>/<short-kebab-description>`, for example `feat/web-login`, `fix/web-login-redirect`, `chore/update-deps`.
 - Branch off an up-to-date `main`. Keep your branch current by rebasing onto `main` (`git pull --rebase origin main`).
 - Delete the branch after it's merged.
 
