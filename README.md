@@ -1,11 +1,14 @@
-# bc-hacks-nov-2026
+# Loop
 
-Our BC Hacks (November 2026) project. *Project name and idea: TBD.*
+Digital loyalty cards that live in Apple Wallet and Google Wallet. Customers join with a tap at the counter, and businesses get a direct marketing channel to their regulars. Built for BC Hacks (November 2026).
+
+*"Loop" is a working name.* The full product spec is in [`PRD.md`](PRD.md).
 
 ## Repo layout
 
-| Folder | What it is | Stack |
+| Path | What it is | Stack |
 |---|---|---|
+| [`PRD.md`](PRD.md) | Product requirements | |
 | [`web/`](web/) | Web app | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 |
 | [`mobile/`](mobile/) | iOS app | SwiftUI, Swift 6, iOS 18+, project generated with XcodeGen |
 
@@ -26,8 +29,8 @@ npm run dev        # http://localhost:3000
 ```bash
 brew install xcodegen
 cd mobile
-xcodegen generate  # creates BCHacks.xcodeproj
-open BCHacks.xcodeproj
+xcodegen generate  # creates Loop.xcodeproj
+open Loop.xcodeproj
 ```
 
 See [`web/README.md`](web/README.md) and [`mobile/README.md`](mobile/README.md) for details.
