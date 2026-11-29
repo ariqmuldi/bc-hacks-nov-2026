@@ -20,7 +20,7 @@ import { AuditLog } from "./_components/audit-log";
 
 export const metadata: Metadata = { title: "Activity" };
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 25;
 
 const TONES: Record<EventTone, BadgeTone> = {
   good: "good",

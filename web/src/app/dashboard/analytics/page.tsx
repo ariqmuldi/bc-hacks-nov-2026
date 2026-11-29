@@ -12,6 +12,8 @@ import { StatTile } from "@/components/ui/stat-tile";
 import { LinkTabs } from "@/components/ui/tabs";
 import { requireBusiness } from "@/lib/auth/dal";
 import { getDb } from "@/lib/db/client";
+import type { Segment } from "@/lib/db/json-types";
+import { SEGMENT_LABELS } from "@/lib/domain/lifecycle";
 import { relativeChange } from "@/lib/domain/stats";
 import { formatMoney, formatMoneyCompact, formatNumber, formatPercent, pluralize } from "@/lib/format";
 import {
@@ -32,6 +34,7 @@ import {
   rewardStats,
 } from "@/lib/services/analytics";
 import type { RangeKey } from "@/lib/services/analytics";
+import { segmentCounts } from "@/lib/services/customers";
 import { DAY_MS } from "@/lib/time";
 import { ConfidenceBadge, formatPoints } from "../campaigns/_components/campaign-bits";
 import { MonthlySummary } from "./_components/monthly-summary";
@@ -48,6 +51,8 @@ const SOURCE_LABELS: Record<string, string> = {
   staff: "Added by staff",
   referral: "Referral",
 };
+
+const SLIPPING_SEGMENTS: Segment[] = ["at_risk", "lapsed"];
 
 function parseRange(value: string | string[] | undefined): RangeKey {
   return RANGES.find((range) => range === value) ?? "30d";
@@ -93,6 +98,7 @@ async function Analytics({ searchParams }: Pick<PageProps<"/dashboard/analytics"
   const sources = await joinSources(db, business);
   const cohorts = await cohortRetention(db, business, now);
   const months = await monthlySummary(db, business, 6, now);
+  const counts = await segmentCounts(db, business, program, now);
   const campaigns = (await campaignStats(db, business, program, { since: new Date(now.getTime() - campaignDays * DAY_MS) }))
     .filter((entry) => entry.sent + entry.holdout > 0)
     .sort((a, b) => (b.incrementalRevenueCents ?? -1) - (a.incrementalRevenueCents ?? -1));
@@ -107,12 +113,13 @@ async function Analytics({ searchParams }: Pick<PageProps<"/dashboard/analytics"
     0,
     measured.reduce((sum, entry) => sum + (entry.incrementalRevenueCents ?? 0), 0),
   );
-  const estimatedNote =
+  // The tile only has room for the gist; "How we calculate this" explains it.
+  const estimatedShort =
     stats.estimatedShare >= 0.999
-      ? "Estimated from your average order value."
+      ? "Estimated"
       : stats.estimatedShare > 0
-        ? `${formatPercent(stats.estimatedShare, 0)} estimated from your average order value; the rest was entered at the counter.`
-        : "From order amounts entered at the counter.";
+        ? `${formatPercent(stats.estimatedShare, 0)} estimated`
+        : "Entered at the counter";
 
   return (
     <>
@@ -128,39 +135,45 @@ async function Analytics({ searchParams }: Pick<PageProps<"/dashboard/analytics"
         }
       />
 
-      <section aria-label="Key numbers" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <StatTile
-          label={`Member revenue · ${rangeLabel}`}
-          value={formatMoneyCompact(stats.memberRevenueCents)}
-          delta={relativeChange(stats.memberRevenueCents, before.memberRevenueCents)}
-          deltaLabel={comparison}
-          hint={estimatedNote}
-        />
-        <StatTile
-          label={`Visits · ${rangeLabel}`}
-          value={formatNumber(stats.visits)}
-          delta={relativeChange(stats.visits, before.visits)}
-          deltaLabel={comparison}
-        />
-        <StatTile
-          label={`Members who visited · ${rangeLabel}`}
-          value={formatNumber(stats.activeVisitors)}
-          delta={relativeChange(stats.activeVisitors, before.activeVisitors)}
-          deltaLabel={comparison}
-        />
-        <StatTile
-          label={`New members · ${rangeLabel}`}
-          value={formatNumber(stats.newMembers)}
-          delta={relativeChange(stats.newMembers, before.newMembers)}
-          deltaLabel={comparison}
-        />
-        <StatTile
-          label={`Rewards redeemed · ${rangeLabel}`}
-          value={formatNumber(stats.rewardsRedeemed)}
-          delta={relativeChange(stats.rewardsRedeemed, before.rewardsRedeemed)}
-          deltaLabel={comparison}
-          hint={`Cost you about ${formatMoney(stats.rewardCostCents)}`}
-        />
+      <section aria-labelledby="key-numbers" className="flex flex-col gap-2">
+        {/* One caption names the range, so the tiles don't each repeat it. */}
+        <p id="key-numbers" className="text-[13px] text-muted">
+          Key numbers · {rangeLabel}
+        </p>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+          <StatTile
+            label="Member revenue"
+            value={formatMoneyCompact(stats.memberRevenueCents)}
+            delta={relativeChange(stats.memberRevenueCents, before.memberRevenueCents)}
+            deltaLabel={comparison}
+            hint={estimatedShort}
+          />
+          <StatTile
+            label="Visits"
+            value={formatNumber(stats.visits)}
+            delta={relativeChange(stats.visits, before.visits)}
+            deltaLabel={comparison}
+          />
+          <StatTile
+            label="Members who visited"
+            value={formatNumber(stats.activeVisitors)}
+            delta={relativeChange(stats.activeVisitors, before.activeVisitors)}
+            deltaLabel={comparison}
+          />
+          <StatTile
+            label="New members"
+            value={formatNumber(stats.newMembers)}
+            delta={relativeChange(stats.newMembers, before.newMembers)}
+            deltaLabel={comparison}
+          />
+          <StatTile
+            label="Rewards redeemed"
+            value={formatNumber(stats.rewardsRedeemed)}
+            delta={relativeChange(stats.rewardsRedeemed, before.rewardsRedeemed)}
+            deltaLabel={comparison}
+            hint={`Cost you about ${formatMoney(stats.rewardCostCents)}`}
+          />
+        </div>
       </section>
 
       <ChartFrame
@@ -186,7 +199,8 @@ async function Analytics({ searchParams }: Pick<PageProps<"/dashboard/analytics"
         <Card>
           <CardHeader title="Membership" description="Cards you've issued, and how people joined" />
           <CardBody className="flex flex-col gap-5">
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+            {/* 2×2 like Engagement, so "Promotions off" isn't left alone on a second row. */}
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
               <Fact label="Cards issued" value={formatNumber(members.issued)} />
               <Fact label="Active cards" value={formatNumber(members.active)} note={`${formatNumber(members.visited30d)} visited in the last 30 days`} />
               <Fact
@@ -243,6 +257,18 @@ async function Analytics({ searchParams }: Pick<PageProps<"/dashboard/analytics"
                 note="Member revenue in the last 30 days ÷ active cards"
               />
             </dl>
+            <div>
+              <p className="mb-3 text-[13px] font-medium text-ink-2">Who&apos;s slipping away</p>
+              <BarList
+                max={Math.max(1, counts.all)}
+                items={SLIPPING_SEGMENTS.map((segment) => ({
+                  label: SEGMENT_LABELS[segment],
+                  value: counts[segment],
+                  display: formatNumber(counts[segment]),
+                  note: counts.all > 0 ? `${formatPercent(counts[segment] / counts.all, 0)} of active cards` : undefined,
+                }))}
+              />
+            </div>
             <p className="rounded-xl bg-canvas px-3 py-2.5 text-[13px] text-ink-2">
               A member counts as <strong className="font-semibold">at risk</strong> after twice their own usual gap
               without a visit (at least 14 days), and <strong className="font-semibold">lapsed</strong> after 30 days.{" "}
@@ -298,7 +324,8 @@ async function Analytics({ searchParams }: Pick<PageProps<"/dashboard/analytics"
         </div>
       </ChartFrame>
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      {/* The definitions run much longer than the reward stats, so each card keeps its own height. */}
+      <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
         <Card>
           <CardHeader title="Rewards" description="All time. Outstanding rewards are a promise you still owe." />
           <CardBody className="flex flex-col gap-5">

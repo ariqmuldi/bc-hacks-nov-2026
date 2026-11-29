@@ -167,7 +167,8 @@ async function Home() {
           />
         </ChartFrame>
 
-        <Card>
+        {/* On xl the chart sets the row height; the feed takes that height and scrolls inside. */}
+        <Card className="flex flex-col xl:h-0 xl:min-h-full">
           <CardHeader
             title="Live activity"
             description="Taps, joins and redemptions as they happen"
@@ -177,12 +178,11 @@ async function Home() {
               </Link>
             }
           />
-          <div className="pt-3 pb-2">
+          <div className="min-h-0 flex-1 overflow-y-auto pt-3 pb-2">
             <LiveFeed initial={feed} initialNow={now.getTime()} />
           </div>
         </Card>
       </div>
-
     </>
   );
 }

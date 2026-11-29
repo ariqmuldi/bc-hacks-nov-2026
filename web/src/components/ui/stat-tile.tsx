@@ -39,10 +39,12 @@ export function StatTile({ label, value, delta, deltaLabel, upIsGood = true, hin
         {trend}
       </div>
       {hasDelta ? (
-        <p className="flex items-center gap-1 text-[13px]">
+        // Baseline-aligned and wrapping: the % sits on the label's first line, and a long
+        // comparison drops below it instead of wrapping beside it.
+        <p className="flex flex-wrap items-baseline gap-x-1 text-[13px]">
           <span
             className={cn(
-              "inline-flex items-center gap-0.5 font-medium",
+              "inline-flex items-baseline gap-0.5 font-medium whitespace-nowrap",
               emphasis
                 ? "text-white"
                 : good === null
@@ -52,7 +54,7 @@ export function StatTile({ label, value, delta, deltaLabel, upIsGood = true, hin
                     : "text-bad",
             )}
           >
-            <DeltaIcon className="size-3.5" aria-hidden="true" />
+            <DeltaIcon className="size-3.5 self-center" aria-hidden="true" />
             {direction === "flat" ? "No change" : `${delta > 0 ? "+" : ""}${formatPercent(delta, 0)}`}
           </span>
           {deltaLabel ? <span className={emphasis ? "text-white/60" : "text-muted"}>{deltaLabel}</span> : null}

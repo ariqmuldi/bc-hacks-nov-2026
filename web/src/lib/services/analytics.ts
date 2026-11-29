@@ -24,9 +24,9 @@ export const RANGE_LABELS: Record<RangeKey, string> = {
 };
 export const RANGE_COMPARISON: Record<RangeKey, string> = {
   today: "vs yesterday",
-  "7d": "vs previous 7 days",
-  "30d": "vs previous 30 days",
-  "90d": "vs previous 90 days",
+  "7d": "vs prev. 7 days",
+  "30d": "vs prev. 30 days",
+  "90d": "vs prev. 90 days",
 };
 
 export function rangeDays(range: RangeKey): number {

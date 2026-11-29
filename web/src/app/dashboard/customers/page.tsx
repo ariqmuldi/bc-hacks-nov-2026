@@ -22,7 +22,7 @@ import { SortSelect } from "./_components/sort-select";
 
 export const metadata: Metadata = { title: "Customers" };
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 25;
 
 const SORT_LABELS: Record<CustomerSort, string> = {
   recent: "Most recent visit",
@@ -83,21 +83,26 @@ export default function CustomersPage(props: PageProps<"/dashboard/customers">) 
 
 async function Customers({ searchParams }: Pick<PageProps<"/dashboard/customers">, "searchParams">) {
   const { business, program } = await requireBusiness();
-  const query = parseQuery(await searchParams);
+  const requested = parseQuery(await searchParams);
   const db = await getDb();
   const now = new Date();
   const counts = await segmentCounts(db, business, program, now);
-  const { rows, total } = await listCustomers(db, {
-    business,
-    program,
-    segment: query.segment,
-    search: query.search,
-    sort: query.sort,
-    limit: PAGE_SIZE,
-    offset: (query.page - 1) * PAGE_SIZE,
-    now,
-  });
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const listPage = (page: number) =>
+    listCustomers(db, {
+      business,
+      program,
+      segment: requested.segment,
+      search: requested.search,
+      sort: requested.sort,
+      limit: PAGE_SIZE,
+      offset: (page - 1) * PAGE_SIZE,
+      now,
+    });
+  const firstTry = await listPage(requested.page);
+  const pages = Math.max(1, Math.ceil(firstTry.total / PAGE_SIZE));
+  // A page past the end (an old link, or the list shrank) shows the last page instead of an empty one.
+  const query = requested.page > pages ? { ...requested, page: pages } : requested;
+  const { rows, total } = query.page === requested.page ? firstTry : await listPage(query.page);
   const firstShown = total === 0 ? 0 : (query.page - 1) * PAGE_SIZE + 1;
   const lastShown = Math.min(total, query.page * PAGE_SIZE);
   const spendNote = `Recorded order amounts where staff entered them, otherwise your average order value of ${formatMoney(business.avgOrderValueCents, { alwaysCents: true })} per visit.`;
