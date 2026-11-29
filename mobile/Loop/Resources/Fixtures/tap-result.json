@@ -71,7 +71,15 @@
       "activeOffer": null,
       "walletPassAvailable": false,
       "webCardUrl": "http://localhost:3000/c/act_sample_library_cafe",
-      "nearbyPromotions": []
+      "nearbyPromotions": [],
+      "referral": {
+        "url": "http://localhost:3000/r/K7QX2MPA",
+        "friendStamps": 1,
+        "friendStartStamps": 2,
+        "referrerStamps": 1,
+        "friendsJoined": 2,
+        "friendsRewarded": 1
+      }
     },
     "stampsEarned": 1,
     "rewardEarned": false,

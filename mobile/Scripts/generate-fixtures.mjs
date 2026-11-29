@@ -569,8 +569,17 @@ const cardSeeds = [
     lastVisitAt: ago(2 * DAY + 3 * HOUR),
     marketingOptIn: true,
     scanCode: "LP-7K2M-9QXD",
+    // Two friends joined through this card's invite link, and one has visited so far.
+    referral: { code: "K7QX2MPA", friendStamps: 1, referrerStamps: 1, friendsJoined: 2, friendsRewarded: 1 },
     activity: [
       { type: "stamp", title: "+1 stamp", detail: null, stampsDelta: 1, occurredAt: ago(2 * DAY + 3 * HOUR) },
+      {
+        type: "referral",
+        title: "+1 stamp",
+        detail: "A friend you invited made their first visit",
+        stampsDelta: 1,
+        occurredAt: ago(3 * DAY + 6 * HOUR),
+      },
       { type: "stamp", title: "+1 stamp", detail: null, stampsDelta: 1, occurredAt: ago(4 * DAY + 5 * HOUR) },
       { type: "stamp", title: "+1 stamp", detail: null, stampsDelta: 1, occurredAt: ago(6 * DAY + 2 * HOUR) },
       {
@@ -626,6 +635,8 @@ const cardSeeds = [
     lastVisitAt: ago(5 * DAY + 1 * HOUR),
     marketingOptIn: true,
     scanCode: "LP-3FVT-8HNA",
+    // A bigger welcome for friends, and nobody invited yet.
+    referral: { code: "N3BWL8TR", friendStamps: 2, referrerStamps: 1, friendsJoined: 0, friendsRewarded: 0 },
     activity: [
       { type: "stamp", title: "+1 stamp", detail: null, stampsDelta: 1, occurredAt: ago(5 * DAY + 1 * HOUR) },
       { type: "stamp", title: "+1 stamp", detail: null, stampsDelta: 1, occurredAt: ago(12 * DAY + 2 * HOUR) },
@@ -679,6 +690,8 @@ const cardSeeds = [
         activeHours: null,
       },
     ],
+    // This business has referrals turned off.
+    referral: null,
     activity: [
       { type: "offer", title: "Offer added", detail: "Double stamps", stampsDelta: 0, occurredAt: ago(3 * HOUR) },
       { type: "stamp", title: "+1 stamp", detail: null, stampsDelta: 1, occurredAt: ago(16 * DAY + 6 * HOUR) },
@@ -703,6 +716,8 @@ const cardSeeds = [
 ];
 
 const SERVER = "http://localhost:3000";
+// Every new card starts with one welcome stamp; a referral adds `friendStamps` on top.
+const WELCOME_STAMPS = 1;
 const detailOnlyKeys = ["description", "phone", "website", "hours", "offers", "terms"];
 
 function membershipFor(businessId) {
@@ -738,6 +753,19 @@ function detailOf(business) {
   return detail;
 }
 
+function referralOf(seed) {
+  if (!seed.referral) return null;
+  const { code, friendStamps, referrerStamps, friendsJoined, friendsRewarded } = seed.referral;
+  return {
+    url: `${SERVER}/r/${code}`,
+    friendStamps,
+    friendStartStamps: WELCOME_STAMPS + friendStamps,
+    referrerStamps,
+    friendsJoined,
+    friendsRewarded,
+  };
+}
+
 function cardOf(seed) {
   const business = businesses.find((item) => item.id === seed.businessId);
   const latest = seed.messages[0] ?? null;
@@ -760,6 +788,7 @@ function cardOf(seed) {
     walletPassAvailable: false,
     webCardUrl: `${SERVER}/c/act_sample_${seed.id.replace("crd_", "")}`,
     nearbyPromotions: seed.nearbyPromotions ?? [],
+    referral: referralOf(seed),
   };
 }
 
