@@ -237,11 +237,15 @@ and `LoopTests/Models/ContractDecodingTests.swift` together.
 
   Photos were resized to 1080 px wide. The CC BY and CC BY-SA licences require this credit wherever the
   app is distributed.
-- **Avatars** in `Resources/Assets.xcassets/Avatars` are from [DiceBear](https://www.dicebear.com)'s
-  "Avataaars" style, based on [Avataaars](https://avataaars.com) by Pablo Stanley, free for personal and
-  commercial use.
-- **Debug launch argument:** `-LoopStartTab map` (or any tab name) opens that tab directly in Debug
+- **Avatars** in `Resources/Assets.xcassets/Avatars` are faces from Microsoft's
+  [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (3D style, MIT licence), each set on a
+  pastel circle at 320 px.
+- **Location name.** The Discover title is the neighbourhood or city you're in. `LocationService` asks
+  Apple's geocoder for it on the device, and asks again only after you move 500 m
+  (`Shared/Formatting/AreaName.swift`). Loop's server never gets your coordinates.
+- **Debug launch arguments:** `-LoopStartTab map` (or any tab name) opens that tab directly in Debug
   builds, for screenshots: `xcrun simctl launch booted com.loop.app -LoopStartTab friends`.
+  `-LoopStartBusiness biz_tidewater_tea` opens that business's page.
 
 ## Name and bundle ID
 
