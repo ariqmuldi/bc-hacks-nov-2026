@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { requireBusiness, userActor } from "@/lib/auth/dal";
+import { requirePermission, userActor } from "@/lib/auth/dal";
 import { getDb } from "@/lib/db/client";
 import { formValues, zodFieldErrors } from "@/lib/services/form-result";
 import type { FormResult } from "@/lib/services/form-result";
@@ -16,7 +16,7 @@ const createSchema = z.object({
 });
 
 export async function createTapKeyAction(_previous: FormResult, formData: FormData): Promise<FormResult> {
-  const { business, user } = await requireBusiness();
+  const { business, user } = await requirePermission("tapKeys");
   const parsed = createSchema.safeParse({ name: formData.get("name"), mode: formData.get("mode") });
   if (!parsed.success) return { ok: false, fields: zodFieldErrors(parsed.error), values: formValues(formData) };
   const db = await getDb();
@@ -32,7 +32,7 @@ export async function createTapKeyAction(_previous: FormResult, formData: FormDa
 }
 
 export async function renameTapKeyAction(_previous: FormResult, formData: FormData): Promise<FormResult> {
-  const { business, user } = await requireBusiness();
+  const { business, user } = await requirePermission("tapKeys");
   const parsed = z
     .object({ tapKeyId: z.string().min(1).max(64), name: nameSchema })
     .safeParse({ tapKeyId: formData.get("tapKeyId"), name: formData.get("name") });
@@ -52,7 +52,7 @@ export async function renameTapKeyAction(_previous: FormResult, formData: FormDa
 
 /** Assigns a tap key to one staff member, so its taps are tied to a person (SEC-07). */
 export async function assignTapKeyAction(tapKeyId: string, staffId: string | null): Promise<void> {
-  const { business, user } = await requireBusiness();
+  const { business, user } = await requirePermission("tapKeys");
   const parsed = z
     .object({ tapKeyId: z.string().min(1).max(64), staffId: z.string().min(1).max(64).nullable() })
     .safeParse({ tapKeyId, staffId });
@@ -70,7 +70,7 @@ export async function assignTapKeyAction(tapKeyId: string, staffId: string | nul
 
 /** Switches a key off (lost or stolen) or back on. Works immediately (SEC-03). */
 export async function toggleTapKeyAction(formData: FormData): Promise<void> {
-  const { business, user } = await requireBusiness();
+  const { business, user } = await requirePermission("tapKeys");
   const tapKeyId = String(formData.get("tapKeyId") ?? "").slice(0, 64);
   const active = formData.get("active") === "true";
   const db = await getDb();
@@ -80,7 +80,7 @@ export async function toggleTapKeyAction(formData: FormData): Promise<void> {
 
 /** Deletes a key added by mistake. Keys that have been tapped can only be switched off. */
 export async function deleteTapKeyAction(formData: FormData): Promise<void> {
-  const { business, user } = await requireBusiness();
+  const { business, user } = await requirePermission("tapKeys");
   const tapKeyId = String(formData.get("tapKeyId") ?? "").slice(0, 64);
   const db = await getDb();
   await deleteUnusedTapKey(db, { businessId: business.id, tapKeyId, actor: userActor(user), now: new Date() });

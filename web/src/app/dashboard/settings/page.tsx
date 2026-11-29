@@ -8,10 +8,12 @@ import { Badge, Card, CardBody, CardHeader, PageHeader, PageSkeleton } from "@/c
 import { SubmitButton } from "@/components/ui/submit-button";
 import { LinkTabs } from "@/components/ui/tabs";
 import { requireBusiness } from "@/lib/auth/dal";
+import type { Role } from "@/lib/auth/dal";
 import { databaseMode } from "@/lib/db/client";
 import { CATEGORIES } from "@/lib/db/json-types";
 import type { Business } from "@/lib/db/schema";
 import { CATEGORY_INFO, DEFAULT_HOURS, PLATFORM_MAX_MARKETING_PER_WEEK } from "@/lib/domain/defaults";
+import { can } from "@/lib/domain/roles";
 import { appPushConfig } from "@/lib/push/apns";
 import { getBaseUrl } from "@/lib/request";
 import { aiConfigured } from "@/lib/services/assistant";
@@ -41,7 +43,7 @@ export default function SettingsPage(props: PageProps<"/dashboard/settings">) {
 }
 
 async function Settings({ searchParams }: Pick<PageProps<"/dashboard/settings">, "searchParams">) {
-  const { business } = await requireBusiness();
+  const { business, role } = await requireBusiness();
   const requested = (await searchParams).tab;
   // The audit log moved to Activity; keep old links working.
   if (requested === "audit") redirect("/dashboard/activity?filter=audit");
@@ -58,7 +60,7 @@ async function Settings({ searchParams }: Pick<PageProps<"/dashboard/settings">,
       />
       {tab === "profile" ? <ProfileTab business={business} /> : null}
       {tab === "messaging" ? <MessagingTab business={business} /> : null}
-      {tab === "status" ? <StatusTab business={business} /> : null}
+      {tab === "status" ? <StatusTab business={business} role={role} /> : null}
       {tab === "integrations" ? <IntegrationsTab business={business} /> : null}
     </>
   );
@@ -108,7 +110,7 @@ function MessagingTab({ business }: { business: Business }) {
   );
 }
 
-async function StatusTab({ business }: { business: Business }) {
+async function StatusTab({ business, role }: { business: Business; role: Role }) {
   const baseUrl = await getBaseUrl();
   const links = [
     {
@@ -151,7 +153,9 @@ async function StatusTab({ business }: { business: Business }) {
         <CardHeader title="Program status" action={state.badge} />
         <CardBody className="flex flex-wrap items-center justify-between gap-4">
           <p className="max-w-xl text-sm text-ink-2">{state.text}</p>
-          {business.status === "live" ? (
+          {!can(role, "status") ? (
+            <p className="text-[13px] text-muted">Only an owner can go live or pause the program.</p>
+          ) : business.status === "live" ? (
             <PauseProgramButton />
           ) : (
             <form action={setStatusAction}>

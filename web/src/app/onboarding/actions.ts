@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { requireBusiness, requireUser, userActor } from "@/lib/auth/dal";
+import { requirePermission, requireUser, userActor } from "@/lib/auth/dal";
 import { selectBusiness } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
 import { CATEGORIES } from "@/lib/db/json-types";
@@ -79,7 +79,7 @@ export async function createBusinessAction(_previous: OnboardingState, formData:
 
 /** Switches on Welcome, Reward ready, Reward expiring and Win-back in one go. */
 export async function enableRecommended(): Promise<void> {
-  const { business } = await requireBusiness();
+  const { business } = await requirePermission("campaigns");
   const db = await getDb();
   await activateRecommendedCampaigns(db, business.id, new Date());
   refresh();
@@ -91,7 +91,7 @@ export async function enableRecommended(): Promise<void> {
  * the whole loop can be tried without the admin console.
  */
 export async function goLive(): Promise<void> {
-  const { business, user } = await requireBusiness();
+  const { business, user } = await requirePermission("status");
   const db = await getDb();
   const now = new Date();
   await setBusinessStatus(db, business, "live", userActor(user), now);

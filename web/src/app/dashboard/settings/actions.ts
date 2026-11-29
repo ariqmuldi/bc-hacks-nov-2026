@@ -1,7 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { requireBusiness, userActor } from "@/lib/auth/dal";
+import { requirePermission, userActor } from "@/lib/auth/dal";
 import { getDb } from "@/lib/db/client";
 import { getBaseUrl } from "@/lib/request";
 import { setBusinessStatus, updateBusinessProfile, updateSettings } from "@/lib/services/businesses";
@@ -15,7 +15,7 @@ const getter = (formData: FormData) => (name: string) => {
 };
 
 export async function saveProfileAction(_previous: FormResult, formData: FormData): Promise<FormResult> {
-  const { business, user } = await requireBusiness();
+  const { business, user } = await requirePermission("settings");
   const parsed = parseProfileForm(getter(formData));
   if (!parsed.ok) {
     return { ok: false, message: "Check the highlighted fields.", fields: parsed.fields, values: formValues(formData) };
@@ -27,7 +27,7 @@ export async function saveProfileAction(_previous: FormResult, formData: FormDat
 }
 
 export async function saveGuardrailsAction(_previous: FormResult, formData: FormData): Promise<FormResult> {
-  const { business, user } = await requireBusiness();
+  const { business, user } = await requirePermission("settings");
   const parsed = parseGuardrailsForm(getter(formData), business.settings);
   if (!parsed.ok) {
     return { ok: false, message: "Check the highlighted fields.", fields: parsed.fields, values: formValues(formData) };
@@ -44,7 +44,7 @@ export async function saveGuardrailsAction(_previous: FormResult, formData: Form
 
 /** Go live, pause or resume the program. Pausing stops new joins and stamps from tap keys. */
 export async function setStatusAction(formData: FormData): Promise<void> {
-  const { business, user } = await requireBusiness();
+  const { business, user } = await requirePermission("status");
   const status = formData.get("status");
   if (status !== "live" && status !== "paused") return;
   if (status === business.status) return;
