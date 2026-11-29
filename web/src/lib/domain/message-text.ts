@@ -90,6 +90,25 @@ export function joinMessage(business: string, stamps: number, required: number, 
   return `Welcome to ${business}! ${stamps}/${required}. ${remaining} more for a ${rewardInSentence(rewardTitle)}.`;
 }
 
+/** Welcome for a friend who joined through a member's invite and starts with bonus stamps. */
+export function referredJoinMessage(business: string, stamps: number, required: number, rewardTitle: string): string {
+  const remaining = Math.max(0, required - stamps);
+  return `Welcome to ${business}! ${stamps}/${required} with your friend's bonus. ${remaining} more for a ${rewardInSentence(rewardTitle)}.`;
+}
+
+/** Tells a member that a friend they invited made a first visit, and what it earned them. */
+export function referrerRewardMessage(
+  bonusStamps: number,
+  stamps: number,
+  required: number,
+  rewardTitle: string,
+  rewardsEarned: number,
+): string {
+  const lead = "A friend you invited just visited!";
+  if (rewardsEarned > 0) return `${lead} Your ${rewardInSentence(rewardTitle)} is ready.`;
+  return `${lead} +${bonusStamps} stamp${bonusStamps === 1 ? "" : "s"}. ${stampMessage(stamps, required, rewardTitle)}`;
+}
+
 export function rewardReadyMessage(rewardTitle: string): string {
   return `Your ${rewardInSentence(rewardTitle)} is ready. Grab it anytime.`;
 }
