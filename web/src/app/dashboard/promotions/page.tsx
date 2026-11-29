@@ -13,10 +13,10 @@ import { getDb } from "@/lib/db/client";
 import { SEGMENTS } from "@/lib/db/json-types";
 import type { Segment } from "@/lib/db/json-types";
 import type { Business, Program } from "@/lib/db/schema";
-import { CAMPAIGN_TEMPLATES, findTemplate } from "@/lib/domain/campaign-templates";
+import { CAMPAIGN_TEMPLATES } from "@/lib/domain/campaign-templates";
 import { OFFER_KIND_LABELS } from "@/lib/domain/defaults";
 import { SEGMENT_LABELS } from "@/lib/domain/lifecycle";
-import { MESSAGE_HARD_LIMIT, rewardInSentence, toFriendlyTags } from "@/lib/domain/message-text";
+import { MESSAGE_HARD_LIMIT, rewardInSentence } from "@/lib/domain/message-text";
 import { campaignGroup, nextWindowStart, perkGroup } from "@/lib/domain/promotions";
 import type { PromotionGroup } from "@/lib/domain/promotions";
 import { formatMoney, formatNumber, formatPercent } from "@/lib/format";
@@ -236,7 +236,6 @@ type Upcoming = {
   running: boolean;
   title: string;
   kind: string;
-  detail: string;
   href: string | null;
   cancel: { action: (formData: FormData) => Promise<void>; field: "campaignId" | "offerId"; id: string } | null;
 };
@@ -254,14 +253,12 @@ function upcomingItems(entries: Entry[], now: Date, timeZone: string): Upcoming[
         running: false,
         title: offer.title,
         kind: "Perk starts",
-        detail: offer.description,
         href: null,
         cancel: { action: deleteOfferAction, field: "offerId", id: offer.id },
       });
       continue;
     }
     const { campaign } = entry.stats;
-    const body = campaign.variants[0] ? toFriendlyTags(campaign.variants[0].body) : "";
     if (campaign.kind === "broadcast" && campaign.status === "scheduled" && campaign.scheduledFor) {
       items.push({
         key: campaign.id,
@@ -269,7 +266,6 @@ function upcomingItems(entries: Entry[], now: Date, timeZone: string): Upcoming[
         running: false,
         title: campaign.name,
         kind: `Once · ${SEGMENT_LABELS[campaign.audience.segment]}`,
-        detail: body,
         href: `/dashboard/promotions/${campaign.id}`,
         cancel: { action: cancelBroadcastAction, field: "campaignId", id: campaign.id },
       });
@@ -282,7 +278,6 @@ function upcomingItems(entries: Entry[], now: Date, timeZone: string): Upcoming[
         running: next.running,
         title: campaign.name,
         kind: `Every week · ${triggerLabel(campaign)} · ${SEGMENT_LABELS[campaign.audience.segment]}`,
-        detail: body,
         href: `/dashboard/promotions/${campaign.id}`,
         cancel: null,
       });
@@ -307,7 +302,6 @@ function UpcomingRow({ item, timeZone }: { item: Upcoming; timeZone: string }) {
       <div className="min-w-0 flex-1 basis-64">
         <p className="text-[15px] font-medium text-ink">{item.title}</p>
         <p className="text-[13px] text-muted">{item.kind}</p>
-        {item.detail ? <p className="mt-1 line-clamp-1 text-sm text-ink-2">{item.detail}</p> : null}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {item.href ? (
@@ -343,7 +337,6 @@ function KindLabel({ children }: { children: ReactNode }) {
 
 function CampaignRow({ stats, entry, timeZone, enable, focus }: RowProps & { stats: CampaignStats }) {
   const { campaign } = stats;
-  const template = findTemplate(campaign.templateKey);
   const isAutomation = campaign.kind === "automation";
   const highlighted = (enable !== null && campaign.templateKey === enable) || focus === campaign.id;
   const on = campaign.status === "active";
@@ -383,7 +376,6 @@ function CampaignRow({ stats, entry, timeZone, enable, focus }: RowProps & { sta
             <KindLabel>
               {!isAutomation ? "Once" : campaign.trigger.type === "time_window" ? "Every week" : marketing ? "Automatic" : "Card update"}
             </KindLabel>
-            {template && marketing ? <Badge tone="neutral">Starter</Badge> : null}
             {campaign.variants.length > 1 ? <Badge tone="info">A/B test</Badge> : null}
           </div>
           <p className="mt-0.5 text-[13px] text-muted">
@@ -391,7 +383,6 @@ function CampaignRow({ stats, entry, timeZone, enable, focus }: RowProps & { sta
             {showAudience ? ` · ${SEGMENT_LABELS[campaign.audience.segment]}` : ""}
             {campaign.offerTemplate ? ` · Perk: ${campaign.offerTemplate.title}` : ""}
           </p>
-          <p className="mt-1.5 line-clamp-2 text-sm text-ink-2">“{campaign.variants[0] ? toFriendlyTags(campaign.variants[0].body) : "No message yet"}”</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <LinkButton href={`/dashboard/promotions/${campaign.id}`} variant="secondary" size="sm">
@@ -507,7 +498,6 @@ function PerkRow({ row, entry, timeZone, focus }: RowProps & { row: OfferRow }) 
           {offer.endsAt ? ` · ${status === "ended" ? "ended" : "ends"} ${formatDateTime(offer.endsAt, timeZone)}` : " · no end date"} ·{" "}
           {offer.limitPerCard} per customer
         </p>
-        <p className="mt-1.5 text-sm text-ink-2">{offer.description}</p>
         <p className="mt-1.5 text-[13px] text-muted">
           Used {formatNumber(used)} {used === 1 ? "time" : "times"}
         </p>
