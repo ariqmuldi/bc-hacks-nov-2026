@@ -11,9 +11,10 @@ import {
   DEFAULT_SETTINGS,
   PLATFORM_MAX_MARKETING_PER_WEEK,
   defaultDesign,
-  defaultRewardLine,
   defaultTerms,
+  rewardLineAfterProgramChange,
 } from "@/lib/domain/defaults";
+import { passProfileChanged, passSettingsChanged } from "@/lib/domain/pass-profile";
 import { getSecret } from "@/lib/env";
 import { slugify } from "@/lib/format";
 import { hmac, newId } from "@/lib/ids";
@@ -130,14 +131,16 @@ export async function updateBusinessProfile(
   actor: Actor,
   now: Date,
 ): Promise<void> {
+  const saved = { ...input, name: input.name.trim() };
   await db.transaction(async (tx) => {
     await tx
       .update(businesses)
-      .set({ ...input, name: input.name.trim(), updatedAt: now })
+      .set({ ...saved, updatedAt: now })
       .where(eq(businesses.id, business.id));
     await audit(tx, business.id, actor, "business.profile", "Updated the business profile", now);
   });
-  if (input.name !== business.name || JSON.stringify(input.hours) !== JSON.stringify(business.hours)) {
+  // Only details printed on the pass need a refresh; the tagline or website, say, don't.
+  if (passProfileChanged(business, saved)) {
     await refreshAllPasses(db, business.id, now);
   }
 }
@@ -210,19 +213,21 @@ export async function updateProgram(
   input: ProgramInput,
   actor: Actor,
   now: Date,
+  options: { updateRewardLine?: boolean } = {},
 ): Promise<void> {
   await db.transaction(async (tx) => {
     await tx
       .update(programs)
       .set({ ...input, updatedAt: now })
       .where(eq(programs.id, program.id));
-    const rewardChanged = input.rewardTitle !== program.rewardTitle || input.stampsRequired !== program.stampsRequired;
-    if (rewardChanged && business.design.rewardLine === defaultRewardLine(program.stampsRequired, program.rewardTitle)) {
-      // The reward line was still the generated one, so keep it in step with the rules.
+    const rewardLine = rewardLineAfterProgramChange(business.design.rewardLine, program, input);
+    // A generated reward line keeps in step with the rules on its own. A custom one is
+    // only replaced when the owner chose "Update the reward line" in the review step.
+    if (rewardLine.kind === "follows" || (rewardLine.kind === "stale" && options.updateRewardLine)) {
       await tx
         .update(businesses)
         .set({
-          design: { ...business.design, rewardLine: defaultRewardLine(input.stampsRequired, input.rewardTitle) },
+          design: { ...business.design, rewardLine: rewardLine.suggested },
           designVersion: business.designVersion + 1,
           updatedAt: now,
         })
@@ -253,6 +258,9 @@ export async function updateSettings(
     await tx.update(businesses).set({ settings: safe, updatedAt: now }).where(eq(businesses.id, business.id));
     await audit(tx, business.id, actor, "settings.update", "Changed messaging guardrails", now);
   });
+  if (passSettingsChanged(business.settings, safe)) {
+    await refreshAllPasses(db, business.id, now);
+  }
 }
 
 function clampHour(hour: number): number {

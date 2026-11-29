@@ -190,6 +190,27 @@ export function defaultRewardLine(stampsRequired: number, rewardTitle: string): 
   return `Collect ${stampsRequired} stamps, get ${reward}`;
 }
 
+type RewardRules = { stampsRequired: number; rewardTitle: string };
+
+/**
+ * What a program save means for the card's reward line:
+ * - `unchanged`: the reward rules didn't change, or the line already reads right;
+ * - `follows`: the line is still the generated default, so it moves to `suggested` on its own;
+ * - `stale`: the owner wrote a custom line that may now contradict the rules. `suggested`
+ *   is the generated line for the new rules, offered in the review step.
+ */
+export function rewardLineAfterProgramChange(
+  rewardLine: string,
+  saved: RewardRules,
+  next: RewardRules,
+): { kind: "unchanged" } | { kind: "follows" | "stale"; suggested: string } {
+  const rulesChanged = saved.stampsRequired !== next.stampsRequired || saved.rewardTitle !== next.rewardTitle;
+  const suggested = defaultRewardLine(next.stampsRequired, next.rewardTitle);
+  if (!rulesChanged || rewardLine === suggested) return { kind: "unchanged" };
+  const isCustom = rewardLine !== defaultRewardLine(saved.stampsRequired, saved.rewardTitle);
+  return { kind: isCustom ? "stale" : "follows", suggested };
+}
+
 export function defaultDesign(name: string, category: Category): CardDesign {
   const info = CATEGORY_INFO[category];
   return {

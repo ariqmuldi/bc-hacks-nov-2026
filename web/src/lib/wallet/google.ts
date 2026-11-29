@@ -49,6 +49,7 @@ function objectId(config: GoogleWalletConfig, card: Card): string {
   return `${config.issuerId}.${safeId(card.serial)}`;
 }
 
+// Business columns read here must be listed in `PASS_PROFILE_FIELDS` (domain/pass-profile.ts).
 function loyaltyClass(config: GoogleWalletConfig, business: Business, program: Program, baseUrl: string) {
   return {
     id: classId(config, business),
