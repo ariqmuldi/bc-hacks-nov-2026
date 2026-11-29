@@ -17,6 +17,8 @@ const nextConfig: NextConfig = {
   // node_modules, so it must not be bundled. passkit-generator and node-forge
   // are plain Node libraries used only on the server.
   serverExternalPackages: ["@electric-sql/pglite", "passkit-generator", "node-forge"],
+  // The landing page's device screenshots are mostly text, which softens at the default 75.
+  images: { qualities: [75, 90] },
   // Campaigns became Promotions. Keep old links and bookmarks working, query string included.
   async redirects() {
     return [
