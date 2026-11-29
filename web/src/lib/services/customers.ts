@@ -313,6 +313,22 @@ export async function cardsInSegment(
   return result;
 }
 
+/** Whether one card is in a segment right now, by the same rules as `cardsInSegment`. */
+export async function isCardInSegment(
+  db: DbOrTx,
+  business: Business,
+  program: Program,
+  segment: Segment,
+  cardId: string,
+  now: Date,
+): Promise<boolean> {
+  const found = await rows<{ id: string }>(
+    db,
+    sql`with b as (${baseQuery(business, now)}) select b.id from b where b.id = ${cardId} and ${segmentCondition(segment, program, now)}`,
+  );
+  return found.length > 0;
+}
+
 export type CustomerProfile = {
   card: Card;
   summary: CustomerRow;
