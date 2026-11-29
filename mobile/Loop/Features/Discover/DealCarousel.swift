@@ -124,6 +124,8 @@ struct DealCard: View {
 struct PhotoWash: View {
     let businesses: [BusinessSummary]
     var progress: Double = 0
+    /// How much the colours are boosted. Business pages use the full amount; Discover keeps it gentler.
+    var saturation: Double = 1.7
 
     var body: some View {
         let clamped = min(max(progress, 0), Double(max(businesses.count - 1, 0)))
@@ -137,7 +139,7 @@ struct PhotoWash: View {
                     PlacePhoto(business: business)
                         .scaleEffect(1.5)
                         .blur(radius: 70)
-                        .saturation(1.7)
+                        .saturation(saturation)
                         .opacity(opacity)
                 }
             }
@@ -153,8 +155,8 @@ struct CarouselGlow: View {
     let progress: Double
 
     var body: some View {
-        PhotoWash(businesses: businesses, progress: progress)
-            .overlay(Color(.systemBackground).opacity(0.35))
+        PhotoWash(businesses: businesses, progress: progress, saturation: 1.25)
+            .overlay(Color(.systemBackground).opacity(0.6))
             .mask {
                 LinearGradient(
                     stops: [
