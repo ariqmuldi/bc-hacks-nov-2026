@@ -65,11 +65,4 @@ struct DealPickerTests {
         #expect(DealPicker.endsText(later, now: now, calendar: calendar) == "Ends Dec 15")
         #expect(DealPicker.endsText(nil, now: now, calendar: calendar) == "On now")
     }
-
-    @Test func greetingNamesTheDayAndItsPart() {
-        #expect(DayPart.greeting(for: TestData.vancouverTime(hour: 9), calendar: calendar) == "Wednesday morning")
-        #expect(DayPart.greeting(for: TestData.vancouverTime(hour: 15), calendar: calendar) == "Wednesday afternoon")
-        #expect(DayPart.greeting(for: TestData.vancouverTime(hour: 19), calendar: calendar) == "Wednesday evening")
-        #expect(DayPart.greeting(for: TestData.vancouverTime(hour: 23), calendar: calendar) == "Wednesday night")
-    }
 }

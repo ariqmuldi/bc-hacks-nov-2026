@@ -65,38 +65,46 @@ struct DiscoverView: View {
     }
 }
 
-/// The time of day, where you are, what you've saved, and your account menu.
+/// Where you are, what you've saved, and your account menu.
 private struct DiscoverHeader: View {
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                LocationTitle()
+                SavedLine()
+            }
+            Spacer(minLength: 8)
+            AccountMenu()
+        }
+    }
+}
+
+/// What the user has saved so far, as a plain line under the title. It opens Savings.
+private struct SavedLine: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
         let savings = app.store.savings ?? .empty
-        HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(DayPart.greeting(for: .now))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                LocationTitle()
-            }
-            Spacer(minLength: 8)
+        if savings.totalSavedCents > 0 {
             Button {
                 app.router.show(.savings)
             } label: {
-                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(MoneyFormatting.text(forCents: savings.totalSavedCents, currencyCode: savings.currency))
-                        .font(.callout.weight(.medium))
+                        .fontWeight(.semibold)
                         .monospacedDigit()
                     Text("saved")
-                        .font(.caption)
                         .foregroundStyle(.secondary)
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tertiary)
                 }
-                .padding(.horizontal, 14)
-                .frame(minHeight: 38)
-                .glassSurface(interactive: true)
+                .font(.subheadline)
+                .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
             .accessibilityHint("Shows your savings")
-            AccountMenu()
         }
     }
 }
@@ -120,17 +128,12 @@ private struct LocationTitle: View {
                 }
             }
         } label: {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Image(systemName: symbol(for: location.authorization))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(location.authorization.isAuthorized ? Color(.systemBlue) : Color.secondary)
-                Text(title(for: location))
-                    .font(.title.weight(.medium))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .contentTransition(.opacity)
-            }
-            .animation(.easeOut(duration: 0.25), value: location.areaName)
+            Text(title(for: location))
+                .font(.title.weight(.medium))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .contentTransition(.opacity)
+                .animation(.easeOut(duration: 0.25), value: location.areaName)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(.isHeader)
@@ -143,14 +146,6 @@ private struct LocationTitle: View {
         case .whenInUse, .always: location.areaName ?? "Locating…"
         case .notDetermined: "Set your location"
         case .denied: "Location off"
-        }
-    }
-
-    private func symbol(for authorization: LocationAuthorization) -> String {
-        switch authorization {
-        case .whenInUse, .always: "location.fill"
-        case .notDetermined: "location"
-        case .denied: "location.slash"
         }
     }
 

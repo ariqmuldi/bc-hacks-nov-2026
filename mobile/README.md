@@ -8,7 +8,7 @@ saved. Product spec: [`../PRD.md`](../PRD.md), section 8.7. API contract: [`../d
 
 | Tab | What it does |
 |---|---|
-| **Discover** | Today's deals as a swipeable carousel of photo cards over a wash of the current photo's colours (offers at places you collect at first, then cards close to a reward, then other offers), the reward that's ready (with **Gift** and **Show code**), every place nearby, and an invite row. The header shows the time of day, what you've saved, and your account menu. |
+| **Discover** | Today's deals as a swipeable carousel of photo cards over a wash of the current photo's colours (offers at places you collect at first, then cards close to a reward, then other offers), the reward that's ready (with **Gift** and **Show code**), every place nearby, and an invite row. The header shows the area you're in, what you've saved (tap for Savings), and your account menu. |
 | **Map** | Laid out like Apple Maps: a full-screen map with the system controls, round photo pins (an orange dot means an offer is running), and a glass panel with search and a row of places that follows the selected pin. |
 | **Friends** | Inviting friends, and what friends did recently and where. |
 
