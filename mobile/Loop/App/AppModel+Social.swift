@@ -1,18 +1,20 @@
 extension AppModel {
-    /// Friends appear only with sample data: the API has no social graph yet, and made-up friends
-    /// next to the user's real cards would present sample data as theirs.
-    var showsSampleFriends: Bool {
-        store.source == .sample
-    }
+    // The API has no social graph yet, so friends are hardcoded mock data (`SampleSocial`)
+    // shown with sample and live data alike.
 
     /// Friends who've been to a business, most recent first.
     func friends(visiting business: BusinessSummary) -> [Friend] {
-        showsSampleFriends ? SampleSocial.friends(visiting: business.id) : []
+        SampleSocial.friends(visiting: business.id)
     }
 
-    /// The faces on the invite row. Sample friends only with sample data, for the same reason as above.
+    /// Recent things friends did at the loaded businesses, newest first.
+    var friendActivity: [FriendActivity] {
+        SampleSocial.activity(at: store.businesses)
+    }
+
+    /// The faces on the invite row.
     var inviteRowFriends: [Friend] {
-        showsSampleFriends ? Array(SampleSocial.friends.suffix(3)) : []
+        Array(SampleSocial.friends.suffix(3))
     }
 
     /// The user's cards whose invite link can be shared, in the order the cards are listed.
