@@ -35,7 +35,7 @@ export function StatTile({ label, value, delta, deltaLabel, upIsGood = true, hin
     >
       <p className={cn("text-[13px]", emphasis ? "text-white/70" : "text-muted")}>{label}</p>
       <div className="flex items-end justify-between gap-3">
-        <p className={cn("font-semibold tracking-tight", emphasis ? "text-4xl" : "text-[28px] leading-9")}>{value}</p>
+        <p className="text-[28px] leading-9 font-semibold tracking-tight">{value}</p>
         {trend}
       </div>
       {hasDelta ? (

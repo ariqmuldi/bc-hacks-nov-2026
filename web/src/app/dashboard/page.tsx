@@ -12,7 +12,7 @@ import { LinkTabs } from "@/components/ui/tabs";
 import { requireBusiness } from "@/lib/auth/dal";
 import { getDb } from "@/lib/db/client";
 import { relativeChange } from "@/lib/domain/stats";
-import { formatMoney, formatMoneyCompact, formatNumber, formatPercent } from "@/lib/format";
+import { formatMoney, formatMoneyCompact, formatNumber } from "@/lib/format";
 import {
   RANGES,
   RANGE_COMPARISON,
@@ -62,12 +62,6 @@ async function Home({ searchParams }: Pick<PageProps<"/dashboard">, "searchParam
   const comparison = RANGE_COMPARISON[range];
   const rangeLabel = RANGE_LABELS[range].toLowerCase();
   const firstName = user.name.split(" ")[0];
-  const estimatedShort =
-    stats.estimatedShare >= 0.999
-      ? "Estimated"
-      : stats.estimatedShare > 0
-        ? `${formatPercent(stats.estimatedShare, 0)} estimated`
-        : "Entered at the counter";
 
   return (
     <>
@@ -117,7 +111,6 @@ async function Home({ searchParams }: Pick<PageProps<"/dashboard">, "searchParam
             value={formatMoneyCompact(stats.memberRevenueCents)}
             delta={relativeChange(stats.memberRevenueCents, before.memberRevenueCents)}
             deltaLabel={comparison}
-            hint={estimatedShort}
           />
           <StatTile
             label="Visits"
@@ -143,7 +136,6 @@ async function Home({ searchParams }: Pick<PageProps<"/dashboard">, "searchParam
             value={formatNumber(stats.rewardsRedeemed)}
             delta={relativeChange(stats.rewardsRedeemed, before.rewardsRedeemed)}
             deltaLabel={comparison}
-            hint={`Cost about ${formatMoney(stats.rewardCostCents)}`}
           />
         </div>
       </section>
