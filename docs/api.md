@@ -157,6 +157,39 @@ remote push isn't available.
 
 Response `200`: `{ "savings": Savings }`
 
+### `POST /nearby-promotions/{id}/trigger`
+
+The app calls this when the user walks into one of a nearby promotion's spots
+(`Card.nearbyPromotions`). The request has no body and carries no location: only which
+promotion fired. The server applies the same guardrails as every other promotion (consent,
+audience, the weekly message cap, the promotion's once-a-day cooldown, holdout, quiet hours and
+the promotion's active hours) and answers what to show.
+
+Response `200` when the alert should be shown:
+
+```json
+{ "message": Message, "reason": null }
+```
+
+Post `message.body` as a local notification titled with `message.businessName`. The message is
+also recorded, so it appears in `GET /messages` with `shownAsNearbyAlert: true`.
+
+Response `200` when nothing should be shown:
+
+```json
+{ "message": null, "reason": "frequency_cap" }
+```
+
+`reason` is one of `"ended"`, `"outside_hours"`, `"not_in_audience"`, `"opted_out"`,
+`"card_removed"`, `"blocked"`, `"frequency_cap"`, `"budget"`, `"cooldown"`, `"duplicate"`,
+`"holdout"` or `"quiet_hours"`. Treat any other value the same way: show nothing.
+
+`404 not_found` when the promotion doesn't exist or the caller has no card at its business.
+Limited to 30 calls a minute per device (`429 rate_limited`).
+
+A nearby alert never changes the card's `latestMessage` or its Wallet pass, so the lock screen
+doesn't announce the same message a second time.
+
 ### `POST /taps`
 
 Lets the app handle a Loop tap link itself (a deep link from an NFC tag or the counter QR code)
@@ -343,7 +376,8 @@ time; `null` opens/closes means closed that day.
   "latestMessage": { "body": "7/10. 3 more for a free coffee.", "sentAt": "2026-11-26T17:12:45.000Z" },
   "activeOffer": null,
   "walletPassAvailable": false,
-  "webCardUrl": "http://localhost:3000/c/act_…"
+  "webCardUrl": "http://localhost:3000/c/act_…",
+  "nearbyPromotions": [NearbyPromotion]
 }
 ```
 
@@ -353,6 +387,27 @@ time; `null` opens/closes means closed that day.
 - `activeOffer` is an offer attached to this card, or else the business-wide one, or `null`.
 - `latestMessage` and `lastVisitAt` may be `null`.
 - `business.membership` inside a card is always filled in.
+- `nearbyPromotions` lists the promotions this card should watch for. It is empty when the
+  card has opted out of promotions, is blocked, or isn't in a promotion's audience.
+
+### `NearbyPromotion`
+
+```json
+{
+  "id": "cmp_01HZ…",
+  "spots": [
+    { "id": "s1", "latitude": 49.2667, "longitude": -123.255, "radiusMeters": 200 }
+  ],
+  "activeHours": { "weekdays": [1, 2, 3, 4, 5], "startHour": 14, "endHour": 18, "timeZone": "America/Vancouver" }
+}
+```
+
+- A business picks up to 5 spots anywhere on the map, each a circle of 100–1000 m.
+- `activeHours` is `null` when the promotion runs at any time. Otherwise `weekdays` are
+  `0` (Sunday) to `6`, the hours are whole hours in `timeZone`, and `endHour` `24` means midnight.
+  The app can skip calling the server outside these hours; the server checks them again.
+- Watch each spot with on-device region monitoring and call
+  `POST /nearby-promotions/{id}/trigger` on entry. Never send coordinates to the server.
 
 ### `ActivityItem`
 
@@ -380,11 +435,14 @@ time; `null` opens/closes means closed that day.
   "kind": "marketing",
   "body": "We miss you! Double stamps through Friday.",
   "sentAt": "2026-11-25T19:30:00.000Z",
-  "offer": null
+  "offer": null,
+  "shownAsNearbyAlert": false
 }
 ```
 
 `kind`: `"transactional" | "marketing"`. `offer` is the offer the message carried, or `null`.
+`shownAsNearbyAlert` is `true` for messages the app already showed itself as a nearby alert
+(`POST /nearby-promotions/{id}/trigger`); don't notify about those again.
 
 ### `Savings`
 
