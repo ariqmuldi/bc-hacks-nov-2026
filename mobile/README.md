@@ -8,11 +8,13 @@ saved. Product spec: [`../PRD.md`](../PRD.md), section 8.7. API contract: [`../d
 
 | Tab | What it does |
 |---|---|
-| **Discover** | A feed built from nearby businesses and your cards: *Close to a reward*, *Offers near you*, *Your favorites*, *Nearby*, *New on Loop*, *Popular on campus*. Search, category chips, and filters (open now, has an offer, favorites, distance). |
-| **Map** | Every business as a branded pin. Select one to see a preview and open its page. |
-| **Cards** | Your loyalty cards, closest to a reward first. A card shows its QR code and text code for staff to scan, rewards and when they expire, activity, messages, and settings. |
-| **Savings** | What your rewards have been worth, by business, plus a clearly labeled estimate of what nearby programs could save you. |
-| **Inbox** | Messages from the businesses you've joined, grouped by day, with offer and update filters. |
+| **Discover** | Today's deals as a swipeable carousel of photo cards over a wash of the current photo's colours (offers at places you collect at first, then cards close to a reward, then other offers), the reward that's ready (with **Gift** and **Show code**), every place nearby, and an invite row. The header shows the time of day, what you've saved, and your account menu. |
+| **Map** | Laid out like Apple Maps: a full-screen map with the system controls, round photo pins (an orange dot means an offer is running), and a glass panel with search and a row of places that follows the selected pin. |
+| **Friends** | Inviting friends, and what friends did recently and where. |
+
+**Cards**, **Savings** and **Inbox** are still full screens, opened from Discover's header (the savings
+pill and the account menu) and from links and notifications. The tab bar is a custom glass bar with
+Scan beside the tabs; on iOS 26 and later it uses Liquid Glass, on earlier versions a frosted material.
 
 Also in the app:
 
@@ -209,6 +211,37 @@ node Scripts/generate-fixtures.mjs
 
 Change the script, not the JSON. If the contract changes, update the script, the models in `Loop/Models`
 and `LoopTests/Models/ContractDecodingTests.swift` together.
+
+## Friends, photos and avatars
+
+- **Friends are sample data.** The API has no social graph yet, so friends (who has been where, recent
+  activity) come from `Services/SampleSocial.swift` and only appear while the app shows sample data.
+  With a live server they're hidden, so made-up friends never sit next to someone's real cards. Gift
+  and Invite open the share sheet with a message; nothing is sent to the server.
+- **Photos.** Ten sample businesses have a photo in `Resources/Assets.xcassets/Photos`, named
+  `photo-<slug>`. `PlacePhoto` uses a business's `heroImageUrl` first, then the bundled photo, then
+  its brand colour with the monogram. From Wikimedia Commons:
+
+  | Business | Photo | Author | Licence |
+  |---|---|---|---|
+  | Tidewater Tea | [Thai Iced Bubble Tea, Sonoma Pho](https://commons.wikimedia.org/wiki/File:Thai_Iced_Bubble_Tea_-_Sonoma_Pho_-_Stierch_-_2019.jpg) | Missvain (Sarah Stierch) | CC BY 4.0 |
+  | Noodle Theory | [Tsukemen at a Tokyo restaurant](https://commons.wikimedia.org/wiki/File:Tsukemen_at_a_Tokyo_restaurant.jpg) | City Foodsters | CC BY 2.0 |
+  | The Library Café | [Latte art 4](https://commons.wikimedia.org/wiki/File:Latte_art_4.jpg) | Kim Sanso | CC0 |
+  | Rise & Crumb Bakery | [Arsicault Bakery croissants](https://commons.wikimedia.org/wiki/File:Arsicault_Bakery_croissants_(24690473276).jpg) | Willis Lam | CC BY-SA 2.0 |
+  | Sugar Rush Gelato | [Gelato ice cream](https://commons.wikimedia.org/wiki/File:Gelato_ice_cream.jpg) | rawpixel | CC0 |
+  | Paper Lantern Books | [Interior of Cantys Bookshop](https://commons.wikimedia.org/wiki/File:Interior_of_Cantys_Bookshop_July_2022.jpg) | Nick-D | CC BY-SA 4.0 |
+  | Dumpling Den | [Dumplings at Chinese restaurant in Tokyo Midtown 2](https://commons.wikimedia.org/wiki/File:Dumplings_at_Chinese_restaurant_in_Tokyo_Midtown_2.jpg) | Syced | CC0 |
+  | Slice Society | [Paulie Gee's Slice Shop](https://commons.wikimedia.org/wiki/File:Paulie_Gee%27s_Slice_Shop_(35386).jpg) | Rhododendrites | CC BY-SA 4.0 |
+  | Taqueria Luz | [Tacos on a plate](https://commons.wikimedia.org/wiki/File:Tacos_on_a_plate.jpg) | Evgeny Krivosheev | Public domain |
+  | Kiyomi Sushi | [Sushi platter, Nikko, Japan](https://commons.wikimedia.org/wiki/File:Sushi_platter,_Nikko,_Japan.jpg) | Joli Rumi | CC BY-SA 4.0 |
+
+  Photos were resized to 1080 px wide. The CC BY and CC BY-SA licences require this credit wherever the
+  app is distributed.
+- **Avatars** in `Resources/Assets.xcassets/Avatars` are from [DiceBear](https://www.dicebear.com)'s
+  "Avataaars" style, based on [Avataaars](https://avataaars.com) by Pablo Stanley, free for personal and
+  commercial use.
+- **Debug launch argument:** `-LoopStartTab map` (or any tab name) opens that tab directly in Debug
+  builds, for screenshots: `xcrun simctl launch booted com.loop.app -LoopStartTab friends`.
 
 ## Name and bundle ID
 
