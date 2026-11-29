@@ -1,6 +1,6 @@
 # CLAUDE.md — web
 
-The Next.js web app for our BC Hacks project. Repo-wide git conventions are in `../CLAUDE.md`.
+The Next.js web app for Loop, our BC Hacks project (product spec: `../PRD.md`). The sibling iOS app lives in `../mobile/`. Repo-wide git conventions are in `../CLAUDE.md`.
 
 ## Stack
 
@@ -21,8 +21,43 @@ Next.js 16 has breaking changes that may differ from your training data. Before 
 | `npm run dev` | Dev server at http://localhost:3000 |
 | `npm run lint` | ESLint |
 | `npm run build` | Production build, which also type-checks |
+| `npm test` | Vitest: services run against an in-memory database |
+| `npm run typecheck` | Route types + `tsc`, faster than a full build |
+| `npm run db:generate` | New SQL migration after editing `src/lib/db/schema.ts` |
 
-Before calling a change done, run `npm run lint` and `npm run build`, and make sure both pass.
+Before calling a change done, run `npm run lint`, `npm test` and `npm run build`, and make sure all three pass.
+
+## How this app is put together
+
+Read `README.md` for the map of routes and integrations. The rules below are the ones that are easy to get wrong.
+
+### Where code goes
+- `src/lib/domain/`: business rules as pure functions (stamps, segments, guardrails, statistics). No database, no Next.js imports. Unit-test everything here.
+- `src/lib/services/`: database-backed operations. Each takes `db` (or a transaction) and usually `now`, so tests can run them against an in-memory database at a chosen time. Pages and actions call services; they don't write queries inline unless the query is trivial.
+- `src/lib/auth/dal.ts`: the only place that decides who is calling. Every page, action and route handler starts from `requireBusiness()`, `getSessionUser()`, `getStaffContext()` or the device-token helpers, and every action re-checks that the ids it was given belong to that caller.
+
+### Database
+- Postgres via Drizzle. With no `DATABASE_URL` the app uses PGlite (embedded) in `web/.data`; both must keep working, so there are rules for raw SQL (`rows()` in `src/lib/db/client.ts`):
+  - cast counts and sums (`count(*)::int`, `sum(x)::int`, `avg(x)::float8`);
+  - pass dates with `at(date)` from `src/lib/db/sql.ts`, never a bare `Date`;
+  - select instants as epoch milliseconds, never raw timestamps.
+- Inside `db.transaction(async (tx) => ...)` use `tx` for every query. Using `db` there deadlocks the embedded database.
+- In a Drizzle query on a single table, a column interpolated into `sql\`...\`` is written without its table name. That silently breaks correlated subqueries (the inner and outer column look the same). Write those subqueries as raw SQL with explicit aliases.
+- Schema changes: edit `src/lib/db/schema.ts`, run `npm run db:generate`, commit the new file in `drizzle/`. Migrations run at startup. Don't edit a migration that has shipped.
+- Never open the database during `next build` (the client throws if you do).
+
+### Rendering with Cache Components
+- Page and layout default exports stay synchronous and wrap an async component in `<Suspense>`.
+- Reading the clock or the database is request-time work. The auth helpers call `connection()` for you; on public pages call `await requestNow()` from `src/lib/request.ts` first. A stray `new Date()` before that shows up as a "Blocking Route" issue in the dev overlay.
+- After a mutation in a Server Action, call `refresh()` from `next/cache` (or `redirect`).
+- `error.tsx` receives `{ error, retry }`.
+
+### Messaging
+- Anything sent to a customer goes through `dispatchCampaignMessage` or `recordSentMessage`, so consent, the weekly cap, quiet hours and holdouts are applied in one place. Don't write to `cards.currentMessage` directly.
+- Changing `cards.currentMessage` is what notifies a lock screen. Design and profile changes must not touch it.
+
+### Charts
+- Use the components in `src/components/charts/` (`ChartFrame` gives every chart a table view). One hue for magnitude, a legend for two or more series, values at bar tips, never two y-axes. Chart colors are the `series-*` tokens in `globals.css`.
 
 ## Project structure
 
@@ -40,9 +75,11 @@ src/
 │   │   └── _components/  # private folder: components used only by this route
 │   └── api/<name>/route.ts   # route handlers (only for external/webhook APIs)
 ├── components/           # shared React components (components/ui/ for primitives)
-├── lib/                  # helpers, API clients, server-side data access
+├── lib/                  # auth/, db/, domain/, services/, wallet/, push/ (see below)
 ├── hooks/                # shared client hooks (use-*.ts)
-└── types/                # shared TypeScript types
+├── test/                 # test helpers (in-memory database)
+├── proxy.ts              # optimistic redirects for signed-out visitors
+└── instrumentation.ts    # starts the background scheduler
 ```
 
 Create these folders when you first need them. Keep `app/` about routing and put reusable code in the other folders.
@@ -64,7 +101,7 @@ Create these folders when you first need them. Keep `app/` about routing and put
 ### Data fetching, mutations and caching
 - Fetch data in Server Components with `async`/`await`. Don't fetch initial data in `useEffect`.
 - Mutate data with **Server Actions** (`"use server"`), usually in an `actions.ts` next to the route. Validate every input and check auth inside the action, because actions are public endpoints.
-- Use route handlers (`route.ts`) only for things that need a URL, such as webhooks or external clients.
+- Use route handlers (`route.ts`) only for things that need a URL, such as webhooks, external clients or the mobile app.
 - Cache Components is on: cache with the `"use cache"` directive plus `cacheLife` and `cacheTag`, and wrap dynamic or uncached data in `<Suspense>` with a fallback. Read `01-app/01-getting-started/08-caching.md` before changing caching.
 - Use `loading.tsx` or `<Suspense>` for loading states and `error.tsx` (a Client Component) for errors.
 
