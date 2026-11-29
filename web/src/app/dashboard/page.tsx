@@ -144,7 +144,7 @@ async function Home({ searchParams }: Pick<PageProps<"/dashboard">, "searchParam
         <CardHeader
           title="Suggested next steps"
           action={
-            <Link href="/dashboard/assistant" className="text-[13px] font-medium text-ink-2 hover:underline">
+            <Link href="/dashboard/assistant" className="text-[13px] font-medium text-ink-2 hover:underline app:text-brand-ink">
               Open assistant
             </Link>
           }
@@ -156,8 +156,8 @@ async function Home({ searchParams }: Pick<PageProps<"/dashboard">, "searchParam
             </p>
           ) : (
             suggestions.map((item) => (
-              <div key={item.id} className="flex flex-wrap items-start gap-3 rounded-xl border border-line p-4">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sunken text-ink-2">
+              <div key={item.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-canvas p-4">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-ink">
                   {item.kind === "campaign" ? (
                     <Megaphone className="size-4" aria-hidden="true" />
                   ) : (
@@ -206,7 +206,7 @@ async function Home({ searchParams }: Pick<PageProps<"/dashboard">, "searchParam
           <CardHeader
             title="Live activity"
             action={
-              <Link href="/dashboard/activity" className="text-[13px] font-medium text-ink-2 hover:underline">
+              <Link href="/dashboard/activity" className="text-[13px] font-medium text-ink-2 hover:underline app:text-brand-ink">
                 See all
               </Link>
             }

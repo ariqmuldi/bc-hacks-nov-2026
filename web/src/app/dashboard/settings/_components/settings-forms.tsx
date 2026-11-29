@@ -130,7 +130,7 @@ export function ProfileForm({ initial, categories }: ProfileProps) {
                     type="checkbox"
                     name={`hours.${day}.closed`}
                     defaultChecked={closed}
-                    className="size-4 rounded border-line-strong accent-ink"
+                    className="size-4 rounded border-line-strong accent-brand"
                   />
                   Closed<span className="sr-only"> on {WEEKDAY_NAMES[day]}</span>
                 </label>

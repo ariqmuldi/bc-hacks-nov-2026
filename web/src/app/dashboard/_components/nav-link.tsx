@@ -22,7 +22,10 @@ export function NavLink({ href, icon, children, exact }: Props) {
       aria-current={active ? "page" : undefined}
       className={cn(
         "flex h-9 shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors [&_svg]:size-4 [&_svg]:shrink-0",
-        active ? "bg-ink font-medium text-white" : "text-ink-2 hover:bg-sunken",
+        "app:rounded-full app:px-3 app:pointer-coarse:h-11",
+        active
+          ? "bg-ink font-medium text-white app:bg-ink/7 app:font-semibold app:text-brand-ink"
+          : "text-ink-2 hover:bg-sunken app:hover:bg-ink/5",
       )}
     >
       {icon}

@@ -190,7 +190,7 @@ export function MessageFields({ businessName, vars, defaults, showShare, errors,
           <LockScreenPreview key={previewing} title={businessName} body={preview} />
         </PhoneFrame>
         {testing ? (
-          <div className="flex gap-1 rounded-lg bg-sunken p-0.5 text-[13px]" role="group" aria-label="Version to preview">
+          <div className="flex gap-1 rounded-full bg-sunken p-0.5 text-[13px]" role="group" aria-label="Version to preview">
             {(["a", "b"] as const).map((version) => (
               <button
                 key={version}
@@ -198,7 +198,7 @@ export function MessageFields({ businessName, vars, defaults, showShare, errors,
                 aria-pressed={previewing === version}
                 onClick={() => setPreviewing(version)}
                 className={cn(
-                  "h-7 rounded-md px-3",
+                  "h-7 rounded-full px-3 pointer-coarse:h-11",
                   previewing === version ? "bg-surface font-medium text-ink shadow-card" : "text-muted",
                 )}
               >

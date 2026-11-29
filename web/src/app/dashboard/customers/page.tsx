@@ -123,7 +123,7 @@ async function Customers({ searchParams }: Pick<PageProps<"/dashboard/customers"
       />
 
       <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           <LinkTabs
             label="Segments"
             active={query.segment}
@@ -135,7 +135,7 @@ async function Customers({ searchParams }: Pick<PageProps<"/dashboard/customers"
             }))}
           />
           {query.segment === "removed" ? null : (
-            <MoreMenu label="More segments" align="start">
+            <MoreMenu label="More segments">
               <Link href={hrefFor(query, { segment: "removed", page: 1 })} className={buttonClass("ghost", "sm")}>
                 {SEGMENT_LABELS.removed} ({formatNumber(counts.removed)})
               </Link>
@@ -190,7 +190,7 @@ async function Customers({ searchParams }: Pick<PageProps<"/dashboard/customers"
             description={query.search ? "Try a shorter name." : EMPTY_SEGMENT[query.segment]}
           />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full min-w-[820px] text-left text-sm">
               <thead className="text-[13px] text-muted">
                 <tr className="border-b border-line">

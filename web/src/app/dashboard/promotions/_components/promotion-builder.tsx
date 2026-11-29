@@ -127,8 +127,8 @@ export function PromotionBuilder(props: Props) {
                 <label
                   key={item.key}
                   className={cn(
-                    "flex cursor-pointer flex-col gap-1 rounded-xl border p-3",
-                    selected ? "border-ink bg-canvas" : "border-line hover:bg-canvas",
+                    "flex cursor-pointer flex-col gap-1 rounded-2xl border p-3",
+                    selected ? "border-brand bg-brand-soft" : "border-line hover:bg-canvas",
                   )}
                 >
                   <span className="flex items-center gap-2 text-sm font-medium text-ink [&>svg]:size-4">
@@ -160,8 +160,8 @@ export function PromotionBuilder(props: Props) {
                 <label
                   key={item.key}
                   className={cn(
-                    "flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm",
-                    mode === item.key ? "border-ink bg-canvas font-medium text-ink" : "border-line text-ink-2 hover:bg-canvas",
+                    "flex min-h-10 cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-sm pointer-coarse:min-h-11",
+                    mode === item.key ? "border-brand bg-brand-soft font-medium text-ink" : "border-line text-ink-2 hover:bg-canvas",
                   )}
                 >
                   <input
@@ -217,8 +217,8 @@ export function PromotionBuilder(props: Props) {
                   <label
                     key={item.key}
                     className={cn(
-                      "flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm",
-                      nearbyHours === item.key ? "border-ink bg-canvas font-medium text-ink" : "border-line text-ink-2 hover:bg-canvas",
+                      "flex min-h-10 cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-sm pointer-coarse:min-h-11",
+                      nearbyHours === item.key ? "border-brand bg-brand-soft font-medium text-ink" : "border-line text-ink-2 hover:bg-canvas",
                     )}
                   >
                     <input
@@ -437,7 +437,7 @@ function WeeklyHoursFields({ errors, value, onChange }: WeeklyHoursProps) {
         <legend className="text-[13px] font-medium text-ink-2">Days</legend>
         <div className="flex flex-wrap gap-2">
           {WEEKDAY_LABELS.map((label, day) => (
-            <label key={label} className="flex cursor-pointer items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm text-ink hover:bg-canvas has-checked:border-ink has-checked:bg-canvas">
+            <label key={label} className="flex cursor-pointer items-center gap-2 rounded-full border border-line px-4 py-2 text-sm text-ink hover:bg-canvas has-checked:border-brand has-checked:bg-brand-soft">
               <input
                 type="checkbox"
                 name="weekdays"

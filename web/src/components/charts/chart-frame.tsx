@@ -25,7 +25,7 @@ type Props = {
 export function ChartFrame({ title, subtitle, legend, table, children, className }: Props) {
   const [showTable, setShowTable] = useState(false);
   return (
-    <figure className={cn("min-w-0 rounded-2xl border border-line bg-surface shadow-card", className)}>
+    <figure className={cn("min-w-0 rounded-2xl border border-line bg-surface shadow-card app:border-white/80 app:bg-surface/75", className)}>
       <div className="flex items-start justify-between gap-4 px-5 pt-5">
         <figcaption className="min-w-0">
           <p className="text-[15px] font-semibold text-ink">{title}</p>

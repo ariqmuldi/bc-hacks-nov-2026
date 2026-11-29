@@ -159,11 +159,11 @@ async function Team() {
         </CardBody>
       </Card>
 
-      <details className="rounded-2xl border border-line bg-surface">
+      <details className="rounded-2xl bg-surface/75 shadow-card">
         <summary className="cursor-pointer px-5 py-3 text-sm font-semibold text-ink">What each role can do</summary>
         <dl className="grid gap-3 border-t border-line p-5 sm:grid-cols-3">
           {ROLES.map((item) => (
-            <div key={item.name} className="rounded-xl border border-line p-4">
+            <div key={item.name} className="rounded-xl bg-canvas p-4">
               <dt className="text-sm font-semibold text-ink">{item.name}</dt>
               <dd className="mt-1 text-[13px] text-muted">{item.can}</dd>
             </div>

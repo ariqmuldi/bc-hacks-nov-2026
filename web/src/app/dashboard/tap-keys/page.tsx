@@ -63,7 +63,7 @@ async function TapKeys() {
         }
       />
 
-      <details className="rounded-2xl border border-line bg-surface">
+      <details className="rounded-2xl bg-surface/75 shadow-card">
         <summary className="cursor-pointer px-5 py-3 text-sm font-semibold text-ink">How secure is each type?</summary>
         <div className="flex flex-col gap-1.5 border-t border-line px-5 py-4 text-[13px] text-ink-2">
           <p>
@@ -176,7 +176,7 @@ function TapKeyCard({ tapKey, baseUrl, now, staff, editable }: CardProps) {
             href={`/counter/${tapKey.publicId}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-[13px] text-ink hover:bg-sunken"
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-[13px] font-medium text-brand-ink hover:bg-sunken pointer-coarse:h-11"
           >
             <MonitorSmartphone className="size-4" aria-hidden="true" />
             Open counter display

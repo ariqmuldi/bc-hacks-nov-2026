@@ -16,12 +16,14 @@ import {
   Users,
   Wrench,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { logout } from "@/app/(auth)/actions";
 import { Logo } from "@/components/logo";
 import { Badge } from "@/components/ui/card";
 import { requireBusiness } from "@/lib/auth/dal";
+import { businessPhoto } from "./business-photo";
 import { BusinessSwitcher } from "./business-switcher";
 import { NavGroup } from "./nav-group";
 import { NavLink } from "./nav-link";
@@ -41,6 +43,7 @@ export async function Sidebar() {
     background: business.design.backgroundColor,
     color: business.design.accentColor,
   } as CSSProperties;
+  const photo = businessPhoto(business);
 
   return (
     <div className="flex h-full flex-col gap-4 p-4">
@@ -53,7 +56,7 @@ export async function Sidebar() {
             <button
               type="submit"
               aria-label="Sign out"
-              className="flex size-8 items-center justify-center rounded-lg text-muted hover:bg-sunken hover:text-ink"
+              className="flex size-8 items-center justify-center rounded-lg text-muted hover:bg-sunken hover:text-ink app:rounded-full app:pointer-coarse:size-11"
             >
               <LogOut className="size-4" aria-hidden="true" />
             </button>
@@ -61,14 +64,19 @@ export async function Sidebar() {
         </div>
       </div>
 
-      <div className="flex items-center gap-2.5 rounded-xl border border-line bg-surface p-2">
-        <span
-          aria-hidden="true"
-          style={swatch}
-          className="flex size-9 shrink-0 items-center justify-center rounded-full text-[12px] font-bold"
-        >
-          {business.design.logoText}
-        </span>
+      <div className="flex items-center gap-2.5 rounded-xl border border-line bg-surface p-2 app:rounded-2xl app:border-transparent app:shadow-card">
+        {photo ? (
+          // Ringed like the photo pins on the app's map.
+          <Image src={photo} alt="" width={40} height={40} unoptimized className="size-10 shrink-0 rounded-full border-2 border-white object-cover shadow-card" />
+        ) : (
+          <span
+            aria-hidden="true"
+            style={swatch}
+            className="flex size-9 shrink-0 items-center justify-center rounded-full text-[12px] font-bold"
+          >
+            {business.design.logoText}
+          </span>
+        )}
         <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
           {businesses.length > 1 ? (
             <div className="w-full">
@@ -127,7 +135,7 @@ export async function Sidebar() {
           href={`/staff/${business.slug}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm text-ink-2 hover:bg-sunken"
+          className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm text-ink-2 hover:bg-sunken app:rounded-full app:px-3 app:pointer-coarse:h-11"
         >
           <ScanLine className="size-4" aria-hidden="true" />
           Open staff mode
@@ -135,7 +143,7 @@ export async function Sidebar() {
         {user.isAdmin ? (
           <Link
             href="/admin"
-            className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm text-ink-2 hover:bg-sunken"
+            className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm text-ink-2 hover:bg-sunken app:rounded-full app:px-3 app:pointer-coarse:h-11"
           >
             <ShieldCheck className="size-4" aria-hidden="true" />
             Admin console
@@ -150,7 +158,7 @@ export async function Sidebar() {
             <button
               type="submit"
               aria-label="Sign out"
-              className="flex size-8 items-center justify-center rounded-lg text-muted hover:bg-sunken hover:text-ink"
+              className="flex size-8 items-center justify-center rounded-lg text-muted hover:bg-sunken hover:text-ink app:rounded-full app:pointer-coarse:size-11"
             >
               <LogOut className="size-4" aria-hidden="true" />
             </button>

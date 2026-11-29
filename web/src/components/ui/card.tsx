@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 type CardProps = { children: ReactNode; className?: string; as?: "section" | "div" | "article" };
 
 export function Card({ children, className, as: Tag = "section" }: CardProps) {
-  return <Tag className={cn("min-w-0 rounded-2xl border border-line bg-surface shadow-card", className)}>{children}</Tag>;
+  return <Tag className={cn("min-w-0 rounded-2xl border border-line bg-surface shadow-card app:border-white/80 app:bg-surface/75", className)}>{children}</Tag>;
 }
 
 type CardHeaderProps = { title: string; description?: ReactNode; action?: ReactNode; className?: string };
@@ -13,7 +13,7 @@ export function CardHeader({ title, description, action, className }: CardHeader
   return (
     <div className={cn("flex items-start justify-between gap-4 px-5 pt-5", className)}>
       <div className="min-w-0">
-        <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
+        <h2 className="text-[15px] font-semibold text-ink app:text-[17px]">{title}</h2>
         {description ? <p className="mt-0.5 text-[13px] text-muted">{description}</p> : null}
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
@@ -34,7 +34,7 @@ const BADGE_TONES: Record<BadgeTone, string> = {
   warn: "bg-warn-soft text-warn",
   bad: "bg-bad-soft text-bad",
   info: "bg-info-soft text-info",
-  ink: "bg-ink text-white",
+  ink: "bg-ink text-white app:bg-brand-ink",
 };
 
 export function Badge({ tone = "neutral", children, className }: { tone?: BadgeTone; children: ReactNode; className?: string }) {
@@ -58,10 +58,10 @@ export function PageHeader({ title, description, actions, eyebrow }: PageHeaderP
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
         {eyebrow ? <div className="mb-1 text-[13px] text-muted">{eyebrow}</div> : null}
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-ink app:text-4xl app:font-semibold">{title}</h1>
         {description ? <p className="mt-1 max-w-2xl text-sm text-muted">{description}</p> : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2">{actions}</div> : null}
     </header>
   );
 }

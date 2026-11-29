@@ -6,8 +6,8 @@ export type ButtonVariant = "primary" | "brand" | "secondary" | "ghost" | "dange
 export type ButtonSize = "sm" | "md" | "lg";
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-ink text-white hover:bg-ink-2 disabled:bg-faint",
-  brand: "bg-brand text-white hover:bg-brand-strong disabled:bg-faint",
+  primary: "bg-ink text-white hover:bg-ink-2 disabled:bg-faint app:not-disabled:bg-brand-ink app:not-disabled:hover:bg-brand-strong",
+  brand: "bg-brand text-white hover:bg-brand-strong disabled:bg-faint app:not-disabled:bg-brand-ink app:not-disabled:hover:bg-brand-strong",
   secondary: "border border-line-strong bg-surface text-ink hover:bg-sunken disabled:text-faint",
   ghost: "text-ink-2 hover:bg-sunken disabled:text-faint",
   danger: "border border-bad/30 bg-surface text-bad hover:bg-bad-soft disabled:text-faint",
@@ -23,6 +23,7 @@ export function buttonClass(variant: ButtonVariant = "primary", size: ButtonSize
   return cn(
     "inline-flex shrink-0 items-center justify-center font-medium whitespace-nowrap transition-colors",
     "disabled:cursor-not-allowed [&_svg]:size-4 [&_svg]:shrink-0",
+    "app:rounded-full app:pointer-coarse:min-h-11",
     VARIANTS[variant],
     SIZES[size],
     className,

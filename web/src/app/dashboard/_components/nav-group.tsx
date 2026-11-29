@@ -22,7 +22,7 @@ export function NavGroup({ label, icon, paths, children }: Props) {
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setToggled(!open)}
-        className="flex h-9 shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-sm text-ink-2 hover:bg-sunken [&_svg]:size-4 [&_svg]:shrink-0"
+        className="flex h-9 shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-sm text-ink-2 hover:bg-sunken app:rounded-full app:px-3 app:pointer-coarse:h-11 [&_svg]:size-4 [&_svg]:shrink-0"
       >
         {icon}
         <span className="whitespace-nowrap">{label}</span>

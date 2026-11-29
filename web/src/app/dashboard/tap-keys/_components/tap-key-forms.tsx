@@ -47,7 +47,7 @@ export function CreateTapKeyForm() {
             key={mode.value}
             className={cn(
               "flex cursor-pointer items-start gap-3 rounded-xl border border-line-strong p-3",
-              "has-checked:border-ink has-checked:bg-sunken",
+              "has-checked:border-brand has-checked:bg-brand-soft",
             )}
           >
             <input

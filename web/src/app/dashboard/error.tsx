@@ -8,7 +8,7 @@ export default function DashboardError({ error, retry }: { error: unknown; retry
   const digest =
     error instanceof Error && "digest" in error && typeof error.digest === "string" ? error.digest : null;
   return (
-    <div className="rounded-2xl border border-line bg-surface">
+    <div className="rounded-2xl bg-surface shadow-card">
       <EmptyState
         icon={<TriangleAlert aria-hidden="true" />}
         title="This page couldn't load"
