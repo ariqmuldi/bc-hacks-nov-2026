@@ -130,14 +130,17 @@ describe("a friend joining through an invite", () => {
     expect(joined.card.source).toBe("referral");
     expect(joined.card.currentMessage).toContain("with your friend's bonus");
 
+    // Both events share a timestamp, so look them up by type rather than by order.
     const log = await eventsOf(joined.card.id);
-    expect(log.map((event) => [event.type, event.stampsDelta])).toEqual([
+    expect(log.map((event) => [event.type, event.stampsDelta]).sort()).toEqual([
       ["join", 1],
       ["referral_bonus", 1],
     ]);
+    const join = log.find((event) => event.type === "join");
+    const bonus = log.find((event) => event.type === "referral_bonus");
     // The join event still says how they joined (the poster), even though the card is tagged as a referral.
-    expect(log[0].source).toBe("qr");
-    expect(log[1].meta?.referralRole).toBe("friend");
+    expect(join?.source).toBe("qr");
+    expect(bonus?.meta?.referralRole).toBe("friend");
 
     const referral = await referralFor(joined.card.id);
     expect(referral).toMatchObject({ status: "pending", referrerCardId: maya.id, friendStamps: 1, referrerStamps: 1 });
