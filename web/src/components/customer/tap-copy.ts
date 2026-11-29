@@ -1,7 +1,7 @@
 // Wording and small decisions for the customer screens. Pure functions, shared by the
 // server actions and the client components, and covered by tap-copy.test.ts.
 import { lowerFirst } from "@/lib/format";
-import type { CardView, DevicePlatform, TapErrorReason, WalletSupport } from "./types";
+import type { CardView, DevicePlatform, TapErrorReason, TapState, WalletSupport } from "./types";
 
 export const MONTHS = [
   "January",
@@ -194,6 +194,32 @@ export function pickSecondaryPrompt(
   }
   if (!card.hasBackup) return "backup";
   return "app";
+}
+
+/**
+ * Where to send a phone for its pass once the join form has been answered, or null to
+ * stay on the page. The form's button reads "Add to Apple Wallet", so the pass follows
+ * whenever that press ends with the customer holding their card: a first join, or
+ * someone who had left coming back (who gets a stamp rather than "joined"). It does
+ * not depend on whether we think the pass is installed: that can be out of date, and
+ * Wallet shows the pass it already has instead of adding a second one. Refusals (a
+ * blocked card, an expired join screen) hand over nothing. On a computer the customer
+ * picks a wallet themselves.
+ */
+export function passHandoffUrl(state: TapState, platform: DevicePlatform, wallets: WalletSupport): string | null {
+  if (platform === "desktop") return null;
+  if (state.status !== "joined" && state.status !== "stamped") return null;
+  const wallet = walletChoices(platform, wallets)[0];
+  return wallet ? walletUrl(wallet, state.card.accessToken) : null;
+}
+
+/**
+ * Dead ends a customer without a card can leave by signing up through the poster link
+ * (/j/<business>) instead of scanning again: the code or the join screen timed out, or
+ * the page was reloaded after its code was used.
+ */
+export function joinRescue(reason: TapErrorReason): boolean {
+  return reason === "session_expired" || reason === "used_code" || reason === "expired_code";
 }
 
 /** Order for "my cards": a reward waiting first, then fewest stamps to go. */

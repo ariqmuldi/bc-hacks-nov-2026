@@ -4,7 +4,7 @@ import { Check, ChevronRight, CircleAlert, Clock, Gift, PartyPopper, Sparkles, S
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, LinkButton } from "@/components/ui/button";
 import { WalletCard } from "@/components/wallet-card";
 import { cn } from "@/lib/cn";
 import { lowerFirst } from "@/lib/format";
@@ -13,6 +13,7 @@ import {
   REDEMPTION_LIVE_MS,
   errorCopy,
   formatElapsed,
+  joinRescue,
   newestStampIndex,
   pickSecondaryPrompt,
   progressLine,
@@ -258,7 +259,13 @@ export function StampedView({ brand, platform, wallets, state }: Shared & { stat
   );
 }
 
-export function JoinedView({ brand, platform, wallets, card }: Shared & { card: CardView }) {
+export function JoinedView({
+  brand,
+  platform,
+  wallets,
+  card,
+  returning = false,
+}: Shared & { card: CardView; returning?: boolean }) {
   const hasWallet = pickSecondaryPrompt(card, platform, wallets).endsWith("_wallet");
   return (
     <CustomerShell
@@ -267,7 +274,9 @@ export function JoinedView({ brand, platform, wallets, card }: Shared & { card: 
         <div className="flex flex-col gap-5">
           <BrandLine brand={brand} />
           <div aria-live="polite">
-            <h1 className="animate-pop text-5xl leading-none font-semibold tracking-tight">You&apos;re in!</h1>
+            <h1 className="animate-pop text-5xl leading-none font-semibold tracking-tight">
+              {returning ? "Welcome back!" : "You\u2019re in!"}
+            </h1>
             <p className="mt-3 text-[19px] leading-snug text-[var(--brand-label)]">
               {card.stamps > 0
                 ? `${card.stamps} of ${card.stampsRequired} already. ${progressLine(card.stamps, card.stampsRequired, card.rewardTitle, 0)}.`
@@ -379,9 +388,20 @@ export function RedeemedView({ brand, state }: { brand: BrandView; state: Extrac
   );
 }
 
-export function ErrorView({ brand, state }: { brand: BrandView; state: Extract<TapState, { status: "error" }> }) {
+export function ErrorView({
+  brand,
+  platform,
+  wallets,
+  state,
+}: Shared & { state: Extract<TapState, { status: "error" }> }) {
   const copy = errorCopy(state.reason, { businessName: brand.name, retryAfterSeconds: state.retryAfterSeconds });
   const Icon = copy.tone === "wait" ? Clock : CircleAlert;
+  const card = state.card;
+  // Whatever went wrong with this tap, a member whose pass isn't in their wallet yet can still add it.
+  const offerWallet =
+    card !== null && state.reason !== "blocked" && pickSecondaryPrompt(card, platform, wallets).endsWith("_wallet");
+  // Someone without a card needn't walk back to the counter display: the poster sign-up gives them one.
+  const offerJoin = card === null && brand.live && joinRescue(state.reason);
   return (
     <CustomerShell
       design={brand.design}
@@ -396,7 +416,13 @@ export function ErrorView({ brand, state }: { brand: BrandView; state: Extract<T
         </div>
       }
     >
-      {state.card ? <CardVisual brand={brand} card={state.card} /> : null}
+      {card ? <CardVisual brand={brand} card={card} /> : null}
+      {card && offerWallet ? <WalletButtons accessToken={card.accessToken} platform={platform} wallets={wallets} /> : null}
+      {offerJoin ? (
+        <LinkButton href={`/j/${brand.slug}`} variant="brand" size="lg" className="h-14 w-full text-[17px]">
+          Get my card
+        </LinkButton>
+      ) : null}
       {copy.staffHint ? (
         <Panel className="py-4">
           <p className="text-xs font-semibold tracking-wider text-muted uppercase">For staff</p>
@@ -404,10 +430,10 @@ export function ErrorView({ brand, state }: { brand: BrandView; state: Extract<T
         </Panel>
       ) : null}
       <Link
-        href={state.card ? `/c/${state.card.accessToken}` : "/wallet"}
+        href={card ? `/c/${card.accessToken}` : "/wallet"}
         className="self-center text-sm font-medium text-ink-2 underline underline-offset-4"
       >
-        {state.card ? "Open my card" : "See my cards"}
+        {card ? "Open my card" : "See my cards"}
       </Link>
     </CustomerShell>
   );

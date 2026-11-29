@@ -205,6 +205,7 @@ export const cards = pgTable(
     blockedAt: ts("blocked_at"),
     /** The customer deleted the pass or left the program. */
     removedAt: ts("removed_at"),
+    /** Since when a device has held the Apple Wallet pass; null again once none does. */
     appleInstalledAt: ts("apple_installed_at"),
     googleSavedAt: ts("google_saved_at"),
     /** Text in the card's offer area; changing it is what notifies the lock screen. */

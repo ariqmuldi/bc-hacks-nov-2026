@@ -15,7 +15,7 @@ import {
   registerDevice,
 } from "./cards";
 import type { StampResult } from "./cards";
-import { findCardForConsumer, toCardView } from "./customer-view";
+import { findCardForConsumer, loadTapKeyContext, toCardView } from "./customer-view";
 import { consumeTapSession, openTapSession, verifyTap } from "./taps";
 import type { TapFailure, TapParams, TapProofKind } from "./taps";
 
@@ -75,6 +75,25 @@ async function stamp(
   return stampState(db, result, ctx, now);
 }
 
+/** A real code from this counter that can no longer be claimed: already used, or timed out. */
+const SPENT_PROOF: ReadonlySet<TapFailure> = new Set(["used_code", "expired_code"]);
+
+/**
+ * The card this browser already holds at the tap key's business, if any. A reloaded
+ * tap page re-posts a code that was used up the first time; showing the member their
+ * card (and its "Add to Wallet" button) keeps that from being a dead end. Only the
+ * browser's own card is ever returned, so this tells a stranger nothing.
+ */
+async function memberCardForKey(db: Db, key: string, deviceToken: string | null, now: Date): Promise<CardView | null> {
+  const consumer = await consumerForDeviceToken(db, deviceToken);
+  if (!consumer) return null;
+  const found = await loadTapKeyContext(db, key);
+  if (!found) return null;
+  const card = await findCardForConsumer(db, found.business.id, consumer.consumerId);
+  if (!card || card.removedAt) return null;
+  return toCardView(db, card, { business: found.business, program: found.program }, now);
+}
+
 export type ClaimInput = {
   /** The tap key id from the URL path. */
   key: string;
@@ -94,7 +113,10 @@ export type ClaimInput = {
 export async function claimTap(db: Db, input: ClaimInput): Promise<TapState> {
   const { now } = input;
   const verified = await verifyTap(db, input.key, input.params, now);
-  if (!verified.ok) return failure(FAILURE_REASONS[verified.reason]);
+  if (!verified.ok) {
+    const card = SPENT_PROOF.has(verified.reason) ? await memberCardForKey(db, input.key, input.deviceToken, now) : null;
+    return failure(FAILURE_REASONS[verified.reason], card);
+  }
 
   const ctx = await loadProgramContext(db, verified.tapKey.businessId);
   if (!ctx) return failure("unavailable");
@@ -176,10 +198,13 @@ export async function joinFromTap(
   });
   if (!joined.created) {
     // They had left and came back: the card is restored, and this visit earns its stamp.
-    return {
-      state: await stamp(db, joined.card, ctx, { tapKeyId: session.tapKeyId, proof: session.proof }, now),
-      newDeviceToken,
-    };
+    const state = await stamp(db, joined.card, ctx, { tapKeyId: session.tapKeyId, proof: session.proof }, now);
+    // Too soon for another stamp (they left and returned the same day): they asked for
+    // their card and have it back, so say that instead of showing a refusal.
+    if (state.status === "error" && state.card && (state.reason === "cooldown" || state.reason === "daily_limit")) {
+      return { state: { status: "joined", card: state.card, returning: true }, newDeviceToken };
+    }
+    return { state, newDeviceToken };
   }
   return { state: { status: "joined", card: await toCardView(db, joined.card, ctx, now) }, newDeviceToken };
 }

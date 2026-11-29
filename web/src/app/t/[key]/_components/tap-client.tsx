@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { CustomerShell, Panel } from "@/components/customer/brand";
 import { JoinForm } from "@/components/customer/join-form";
-import { WALLET_LABELS, walletChoices, walletUrl } from "@/components/customer/tap-copy";
+import { WALLET_LABELS, passHandoffUrl, walletChoices } from "@/components/customer/tap-copy";
 import {
   ChooseView,
   ClaimingView,
@@ -64,8 +64,12 @@ export function TapClient({ brand, tapKey, proof, platform, wallets, appLink }: 
         return "We couldn't add your card. Check your connection and try again.";
       }
       setState(next);
-      // The button said "Add to Wallet", so hand over the pass right away.
-      if (next.status === "joined" && wallet) window.location.assign(walletUrl(wallet, next.card.accessToken));
+      // The button said "Add to Wallet", so hand over the pass right away. Someone who
+      // had left comes back as a stamp (or a refused one) rather than "joined", and is
+      // owed the pass just the same. If the browser ignores this, the screen that
+      // follows carries the same link as a button.
+      const pass = passHandoffUrl(next, platform, wallets);
+      if (pass) window.location.assign(pass);
       return null;
     };
     return (
@@ -96,11 +100,13 @@ export function TapClient({ brand, tapKey, proof, platform, wallets, appLink }: 
   }
 
   if (state.status === "joined") {
-    return <JoinedView brand={brand} platform={platform} wallets={wallets} card={state.card} />;
+    return (
+      <JoinedView brand={brand} platform={platform} wallets={wallets} card={state.card} returning={state.returning} />
+    );
   }
   if (state.status === "stamped") {
     return <StampedView brand={brand} platform={platform} wallets={wallets} state={state} />;
   }
   if (state.status === "redeemed") return <RedeemedView brand={brand} state={state} />;
-  return <ErrorView brand={brand} state={state} />;
+  return <ErrorView brand={brand} platform={platform} wallets={wallets} state={state} />;
 }
