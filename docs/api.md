@@ -171,8 +171,13 @@ Response `200` when the alert should be shown:
 { "message": Message, "reason": null }
 ```
 
-Post `message.body` as a local notification titled with `message.businessName`. The message is
+Post `message.body` as a local notification titled with `message.businessName`, with the
+identifier `message-<message.id>` so showing it twice replaces rather than stacks. The message is
 also recorded, so it appears in `GET /messages` with `shownAsNearbyAlert: true`.
+
+Calling again on the same day (in the business's time zone) after a message was sent answers the
+**same** message, and nothing new is sent or counted. That lets the app retry when the first
+response was lost. The app shows at most one nearby alert per business per day on its own.
 
 Response `200` when nothing should be shown:
 
@@ -183,6 +188,9 @@ Response `200` when nothing should be shown:
 `reason` is one of `"ended"`, `"outside_hours"`, `"not_in_audience"`, `"opted_out"`,
 `"card_removed"`, `"blocked"`, `"frequency_cap"`, `"budget"`, `"cooldown"`, `"duplicate"`,
 `"holdout"` or `"quiet_hours"`. Treat any other value the same way: show nothing.
+
+A refused entry is not stored, so the business never sees when a member walked by. The dashboard
+shows only totals for nearby promotions.
 
 `404 not_found` when the promotion doesn't exist or the caller has no card at its business.
 Limited to 30 calls a minute per device (`429 rate_limited`).
