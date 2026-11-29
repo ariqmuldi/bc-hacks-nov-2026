@@ -2,7 +2,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Db } from "@/lib/db/client";
 import { SEGMENTS } from "@/lib/db/json-types";
-import { businesses, campaigns, cards, events, messages, programs, rewards } from "@/lib/db/schema";
+import { businesses, campaigns, cards, events, messages, programs, rewards, staffMembers, tapKeys } from "@/lib/db/schema";
 import type { Business, Program } from "@/lib/db/schema";
 import { runAutomations } from "@/lib/services/automations";
 import { listCustomers, segmentCounts } from "@/lib/services/customers";
@@ -31,6 +31,22 @@ beforeAll(async () => {
 });
 
 describe("demo seed", () => {
+  it("shows tap keys and staff as used when the event log says so", async () => {
+    const [counter] = await db
+      .select()
+      .from(tapKeys)
+      .where(and(eq(tapKeys.businessId, cafe.id), eq(tapKeys.name, "Front counter")));
+    const [logged] = await db
+      .select({ taps: sql<number>`count(*)::int` })
+      .from(events)
+      .where(and(eq(events.tapKeyId, counter.id), sql`${events.type} in ('join', 'stamp')`));
+    expect(counter.tapCount).toBeGreaterThan(0);
+    expect(counter.tapCount).toBe(logged.taps);
+    expect(counter.lastUsedAt).not.toBeNull();
+    const staff = await db.select().from(staffMembers).where(eq(staffMembers.businessId, cafe.id));
+    expect(staff.every((member) => member.lastActiveAt !== null)).toBe(true);
+  });
+
   it("creates every demo business, live and verified", async () => {
     const all = await db.select().from(businesses);
     expect(all).toHaveLength(SEED_BUSINESSES.length);

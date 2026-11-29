@@ -856,6 +856,7 @@ export async function seedDemo(db: Db, now: Date): Promise<void> {
     await insertInChunks((chunk) => db.insert(messages).values(chunk), rows.messages, 400);
     await insertInChunks((chunk) => db.insert(cardOffers).values(chunk), rows.cardOffers, 400);
 
+    await seedLastUse(db, business.id);
     if (isMain) await seedManualAdjustments(db, business, rows, ownerId, nowMs);
     await refreshVipFlags(db, business.id, now);
   }
@@ -880,6 +881,24 @@ function startOfLocalWeek(instantMs: number): number {
 function zonedLocalInstant(instantMs: number, hour: number, minute: number): number {
   const local = zonedParts(new Date(instantMs), TIME_ZONE);
   return zonedTimeToUtc(TIME_ZONE, local.year, local.month, local.day, hour, minute).getTime();
+}
+
+/** Tap counts and staff sign-ins have to agree with the seeded event log. */
+async function seedLastUse(db: Db, businessId: string): Promise<void> {
+  await db.execute(sql`
+    update tap_keys k set tap_count = e.taps, last_used_at = e.last_at
+    from (
+      select tap_key_id, count(*) filter (where type in ('join', 'stamp'))::int as taps, max(created_at) as last_at
+      from events where business_id = ${businessId} and tap_key_id is not null group by tap_key_id
+    ) e
+    where k.id = e.tap_key_id`);
+  await db.execute(sql`
+    update staff_members s set last_active_at = e.last_at
+    from (
+      select staff_id, max(created_at) as last_at
+      from events where business_id = ${businessId} and staff_id is not null group by staff_id
+    ) e
+    where s.id = e.staff_id`);
 }
 
 async function seedManualAdjustments(
