@@ -17,6 +17,7 @@ import type { EventTone } from "@/lib/domain/event-text";
 import { atRiskAfterDays } from "@/lib/domain/lifecycle";
 import { formatMoney, formatNumber } from "@/lib/format";
 import { campaignNames, skipReasonLabel } from "@/lib/services/campaigns";
+import { designForCard } from "@/lib/domain/vip-card";
 import { getCustomerProfile } from "@/lib/services/customers";
 import { formatDateTime, formatRelative, formatShortDate } from "@/lib/time";
 import { LifecycleBadge, SOURCE_NAMES, SegmentBadge, customerName } from "../_components/customer-bits";
@@ -155,7 +156,7 @@ async function Profile({ params }: Pick<PageProps<"/dashboard/customers/[id]">, 
         <div className="flex flex-col gap-4">
           <div className="mx-auto w-full max-w-[340px] [zoom:0.65]">
             <WalletCard
-              design={business.design}
+              design={designForCard(business, card)}
               businessName={business.name}
               stamps={card.stamps}
               stampsRequired={program.stampsRequired}

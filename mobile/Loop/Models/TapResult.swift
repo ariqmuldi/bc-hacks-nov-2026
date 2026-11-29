@@ -26,6 +26,22 @@ struct TapResult: Codable, Sendable, Hashable {
     let retryAfterSeconds: Double?
     /// Passed back to finish the tap. Only set for `.rewardAvailable`.
     var tapSession: String?
+    /// Whether this tap switched the card to the VIP design. Read `becameVip` instead.
+    var becameVipStatus: Bool? = nil
+
+    /// True only on the tap that turned the card into the business's VIP card.
+    var becameVip: Bool { becameVipStatus ?? false }
+
+    private enum CodingKeys: String, CodingKey {
+        case outcome
+        case message
+        case card
+        case stampsEarned
+        case rewardEarned
+        case retryAfterSeconds
+        case tapSession
+        case becameVipStatus = "becameVip"
+    }
 
     /// What the customer chose when a tap found a reward waiting.
     enum Completion: String, Codable, Sendable, Hashable {

@@ -81,6 +81,10 @@ export type ApiCard = {
   id: string;
   businessId: string;
   business: ApiBusinessSummary;
+  /** True while the card shows the business's VIP design. */
+  vip: boolean;
+  /** How this card is drawn: the VIP design for a VIP card, otherwise `business.brand`. */
+  brand: ApiBrand;
   stamps: number;
   stampsRequired: number;
   rewardsAvailable: number;
@@ -145,6 +149,8 @@ export type ApiTapResult = {
   retryAfterSeconds: number | null;
   /** Set only for `reward_available`: pass it to POST /taps/complete. */
   tapSession: string | null;
+  /** This tap switched the card to the VIP design. */
+  becameVip: boolean;
 };
 
 export type ApiErrorCode =

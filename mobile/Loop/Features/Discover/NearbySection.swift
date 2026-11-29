@@ -98,7 +98,7 @@ struct ReadyRewardCard: View {
     let card: LoyaltyCard
 
     var body: some View {
-        let brand = card.business.brand
+        let brand = card.brand
         let reward = card.rewards.first?.title ?? card.business.program.rewardTitle
 
         HStack(spacing: 0) {

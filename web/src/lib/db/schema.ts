@@ -69,6 +69,8 @@ export const businesses = pgTable(
     avgOrderValueCents: integer("avg_order_value_cents").notNull().default(650),
     design: jsonb("design").$type<CardDesign>().notNull(),
     designVersion: integer("design_version").notNull().default(1),
+    /** The look VIP members' cards switch to at their next tap; null when the business has none. */
+    vipDesign: jsonb("vip_design").$type<CardDesign>(),
     settings: jsonb("settings").$type<BusinessSettings>().notNull(),
     isDemo: boolean("is_demo").notNull().default(false),
     createdAt: ts("created_at").notNull().defaultNow(),
@@ -202,6 +204,8 @@ export const cards = pgTable(
     tags: jsonb("tags").$type<string[]>().notNull().default([]),
     notes: text("notes"),
     isVip: boolean("is_vip").notNull().default(false),
+    /** Since when the card shows the VIP design. Set or cleared at a tap, so the look changes on a visit. */
+    vipCardAt: ts("vip_card_at"),
     blockedAt: ts("blocked_at"),
     /** The customer deleted the pass or left the program. */
     removedAt: ts("removed_at"),

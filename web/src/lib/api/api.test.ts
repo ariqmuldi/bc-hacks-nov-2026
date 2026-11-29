@@ -246,6 +246,32 @@ describe("tap links", () => {
     expect(kept.card?.stamps).toBe(1);
     expect(kept.card?.rewardsAvailable).toBe(1);
   });
+
+  it("switches a VIP's card to the VIP design at their next tap, and says so once", async () => {
+    const vipDesign = { ...cafe.design, backgroundColor: "#141414", accentColor: "#D4AF37" };
+    await db.update(businesses).set({ vipDesign }).where(eq(businesses.id, cafe.id));
+    try {
+      const caller = await newCaller();
+      const joined = await handleTap({ db, caller, now: T0, options: options(T0) }, tapUrl());
+      expect(joined.card?.vip).toBe(false);
+      expect(joined.card?.brand).toEqual(joined.card?.business.brand);
+      expect(joined.becameVip).toBe(false);
+      await db.update(cards).set({ isVip: true }).where(eq(cards.id, joined.card?.id ?? ""));
+
+      const first = await handleTap({ db, caller, now: at(45), options: options(at(45)) }, tapUrl());
+      expect(first).toMatchObject({ outcome: "stamped", becameVip: true });
+      expect(first.card?.vip).toBe(true);
+      expect(first.card?.brand).toMatchObject({ backgroundColor: "#141414", accentColor: "#D4AF37" });
+      // The business itself still looks the same everywhere else in the app.
+      expect(first.card?.business.brand.backgroundColor).toBe(cafe.design.backgroundColor);
+
+      const next = await handleTap({ db, caller, now: at(90), options: options(at(90)) }, tapUrl());
+      expect(next.becameVip).toBe(false);
+      expect(next.card?.vip).toBe(true);
+    } finally {
+      await db.update(businesses).set({ vipDesign: null }).where(eq(businesses.id, cafe.id));
+    }
+  });
 });
 
 describe("cards", () => {
@@ -259,7 +285,7 @@ describe("cards", () => {
     expect(mine.map((card) => card.id)).toEqual([cardId]);
     expect(Object.keys(mine[0]).sort()).toEqual(
       [
-        "id", "businessId", "business", "stamps", "stampsRequired", "rewardsAvailable", "rewards",
+        "id", "businessId", "business", "vip", "brand", "stamps", "stampsRequired", "rewardsAvailable", "rewards",
         "lifetimeVisits", "totalSavedCents", "joinedAt", "lastVisitAt", "marketingOptIn", "scanCode",
         "latestMessage", "activeOffer", "walletPassAvailable", "webCardUrl",
       ].sort(),

@@ -50,7 +50,7 @@ export function CardLive({ brand, initial }: { brand: BrandView; initial: CardVi
     <>
       <div>
         <WalletCard
-          design={brand.design}
+          design={card.design}
           businessName={brand.name}
           stamps={card.stamps}
           stampsRequired={card.stampsRequired}

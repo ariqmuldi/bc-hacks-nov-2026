@@ -169,6 +169,72 @@ export async function publishDesign(
   await refreshAllPasses(db, business.id, now, baseUrl);
 }
 
+/**
+ * Saves the VIP card's design, or turns the VIP card off with `null`. Cards already
+ * showing the VIP design are refreshed quietly. Members who are VIPs but haven't
+ * tapped since get the new card at their next tap. Turning it off puts every card back
+ * on the normal design straight away.
+ */
+export async function publishVipDesign(
+  db: Db,
+  business: Business,
+  design: CardDesign | null,
+  actor: Actor,
+  now: Date,
+): Promise<void> {
+  const showing = await db
+    .select({ id: cards.id, apple: cards.appleInstalledAt, google: cards.googleSavedAt })
+    .from(cards)
+    .where(and(eq(cards.businessId, business.id), isNotNull(cards.vipCardAt)));
+  await db.transaction(async (tx) => {
+    await tx
+      .update(businesses)
+      .set({ vipDesign: design, designVersion: business.designVersion + 1, updatedAt: now })
+      .where(eq(businesses.id, business.id));
+    await tx
+      .update(cards)
+      .set(design ? { passUpdatedAt: now } : { vipCardAt: null, passUpdatedAt: now })
+      .where(and(eq(cards.businessId, business.id), isNotNull(cards.vipCardAt)));
+    await audit(
+      tx,
+      business.id,
+      actor,
+      "design.publish",
+      design ? `Published the VIP card design` : "Turned off the VIP card",
+      now,
+    );
+  });
+  for (const card of showing) if (card.apple || card.google) queueCardDelivery(card.id, null);
+}
+
+export type VipCardCounts = {
+  /** Members ranked VIP right now. */
+  vipMembers: number;
+  /** Cards already showing the VIP design. */
+  showing: number;
+  /** Of those, how many sit in each wallet (what a publish pushes to). */
+  appleWallet: number;
+  googleWallet: number;
+};
+
+export async function vipCardCounts(db: DbOrTx, businessId: string): Promise<VipCardCounts> {
+  const [row] = await db
+    .select({
+      vipMembers: sql<number>`count(*) filter (where ${cards.isVip})::int`,
+      showing: sql<number>`count(*) filter (where ${cards.vipCardAt} is not null)::int`,
+      appleWallet: sql<number>`count(*) filter (where ${cards.vipCardAt} is not null and ${cards.appleInstalledAt} is not null)::int`,
+      googleWallet: sql<number>`count(*) filter (where ${cards.vipCardAt} is not null and ${cards.googleSavedAt} is not null)::int`,
+    })
+    .from(cards)
+    .where(and(eq(cards.businessId, businessId), sql`${cards.removedAt} is null`));
+  return {
+    vipMembers: row?.vipMembers ?? 0,
+    showing: row?.showing ?? 0,
+    appleWallet: row?.appleWallet ?? 0,
+    googleWallet: row?.googleWallet ?? 0,
+  };
+}
+
 export type ProgramInput = {
   name: string;
   stampsRequired: number;

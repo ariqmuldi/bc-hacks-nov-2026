@@ -123,10 +123,8 @@ private struct TapOutcomeView: View {
                     RedemptionProof()
                 }
                 if let card = result.card {
-                    LoyaltyCardView(
-                        business: card.business, stamps: shownStamps, rewardsAvailable: card.rewardsAvailable
-                    )
-                    .padding(.top, 4)
+                    LoyaltyCardView(card: card, stamps: shownStamps)
+                        .padding(.top, 4)
                 }
                 VStack(spacing: 10) {
                     if isAwaitingChoice {

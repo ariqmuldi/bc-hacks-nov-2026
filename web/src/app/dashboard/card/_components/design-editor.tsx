@@ -14,9 +14,7 @@ import { STAMP_ICONS } from "@/lib/db/json-types";
 import type { CardDesign } from "@/lib/db/json-types";
 import { CATEGORY_INFO, designWarnings, isHexColor, mixColors, readableOn } from "@/lib/domain/defaults";
 import { rewardReadyMessage, stampMessage } from "@/lib/domain/message-text";
-import { publishReachText } from "@/lib/domain/publish-reach";
-import type { PublishReach } from "@/lib/domain/publish-reach";
-import { saveDesign } from "../actions";
+import { saveDesign, saveVipDesign, turnOffVipCard } from "../actions";
 import type { DesignState } from "../actions";
 
 type Props = {
@@ -24,9 +22,15 @@ type Props = {
   businessName: string;
   stampsRequired: number;
   rewardTitle: string;
-  reach: PublishReach;
+  /** What publishing updates, shown next to the button. */
+  reachNote: string;
   /** False for managers: only an owner can publish a design. */
   canPublish: boolean;
+  /**
+   * Edits the VIP card instead of the normal one. `enabled` is false until the VIP
+   * card is first turned on, while `initial` is only a suggested starting point.
+   */
+  vip?: { enabled: boolean };
 };
 
 const PRESETS = Object.values(CATEGORY_INFO).map((info) => info.palette);
@@ -84,7 +88,7 @@ async function dominantColors(dataUrl: string): Promise<[string, string] | null>
   return [primary, secondary];
 }
 
-export function DesignEditor({ initial, businessName, stampsRequired, rewardTitle, reach, canPublish }: Props) {
+export function DesignEditor({ initial, businessName, stampsRequired, rewardTitle, reachNote, canPublish, vip }: Props) {
   const [design, setDesign] = useState(initial);
   const [state, setState] = useState<DesignState>(null);
   const [imageError, setImageError] = useState<string | null>(null);
@@ -98,7 +102,10 @@ export function DesignEditor({ initial, businessName, stampsRequired, rewardTitl
     setState(null);
   };
   const warnings = designWarnings(design);
-  const changed = JSON.stringify(design) !== JSON.stringify(initial);
+  // A VIP card that isn't on yet can be published as suggested, without any edits.
+  const changed = JSON.stringify(design) !== JSON.stringify(initial) || (vip !== undefined && !vip.enabled);
+  const publish = vip ? saveVipDesign : saveDesign;
+  const publishLabel = vip ? (vip.enabled ? "Publish VIP card" : "Turn on VIP card") : "Publish design";
   const previewStamps = previewReady ? 0 : Math.max(1, stampsRequired - 3);
   const previewMessage = previewReady
     ? rewardReadyMessage(rewardTitle)
@@ -283,14 +290,21 @@ export function DesignEditor({ initial, businessName, stampsRequired, rewardTitl
                 onChange={(event) => update({ programName: event.target.value })}
               />
             </Field>
-            <Field label="Reward line" htmlFor={`${ids}-line`} hint={`${design.rewardLine.length}/44 characters`}>
-              <Input
-                id={`${ids}-line`}
-                value={design.rewardLine}
-                maxLength={60}
-                onChange={(event) => update({ rewardLine: event.target.value })}
-              />
-            </Field>
+            {vip ? (
+              <div className="flex flex-col gap-1.5">
+                <p className="text-[13px] font-medium text-ink-2">Reward line</p>
+                <p className="text-sm text-muted">Same as your normal card: {design.rewardLine}</p>
+              </div>
+            ) : (
+              <Field label="Reward line" htmlFor={`${ids}-line`} hint={`${design.rewardLine.length}/44 characters`}>
+                <Input
+                  id={`${ids}-line`}
+                  value={design.rewardLine}
+                  maxLength={60}
+                  onChange={(event) => update({ rewardLine: event.target.value })}
+                />
+              </Field>
+            )}
           </CardBody>
         </Card>
 
@@ -312,14 +326,27 @@ export function DesignEditor({ initial, businessName, stampsRequired, rewardTitl
               size="lg"
               disabled={!changed || pending}
               aria-busy={pending}
-              onClick={() => startTransition(async () => setState(await saveDesign(design)))}
+              onClick={() => startTransition(async () => setState(await publish(design)))}
             >
-              {pending ? "Publishing…" : "Publish design"}
+              {pending ? "Publishing…" : publishLabel}
             </Button>
-            <Button variant="ghost" disabled={!changed || pending} onClick={() => update(initial)}>
+            <Button
+              variant="ghost"
+              disabled={JSON.stringify(design) === JSON.stringify(initial) || pending}
+              onClick={() => update(initial)}
+            >
               Discard changes
             </Button>
-            <p className="text-[13px] text-muted">{publishReachText(reach)}</p>
+            {vip?.enabled ? (
+              <Button
+                variant="ghost"
+                disabled={pending}
+                onClick={() => startTransition(async () => setState(await turnOffVipCard()))}
+              >
+                Turn off VIP card
+              </Button>
+            ) : null}
+            <p className="text-[13px] text-muted">{reachNote}</p>
           </div>
         ) : (
           <p className="text-[13px] text-muted">Only an owner can publish.</p>

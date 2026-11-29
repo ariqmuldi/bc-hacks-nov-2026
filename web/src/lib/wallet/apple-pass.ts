@@ -6,6 +6,7 @@ import { businesses, programs } from "@/lib/db/schema";
 import type { Business, Card, Program } from "@/lib/db/schema";
 import { hexToRgb } from "@/lib/domain/defaults";
 import { rewardInSentence } from "@/lib/domain/message-text";
+import { designForCard } from "@/lib/domain/vip-card";
 import { availableRewards } from "@/lib/services/cards";
 import { WEEKDAY_NAMES, formatClock } from "@/lib/time";
 import { appleWalletConfig } from "./apple-config";
@@ -166,7 +167,7 @@ export function createApplePass(
   config: AppleWalletConfig,
 ): PKPass {
   const { business, program, card, rewardsAvailable, baseUrl } = input;
-  const design = business.design;
+  const design = designForCard(business, card);
   const pass = new PKPass(
     images,
     {
@@ -243,7 +244,7 @@ export async function buildApplePassForCard(
   // Loaded on demand: the image renderer pulls in next/og, which only exists inside Next.
   const { renderPassImages } = await import("./pass-images");
   const images = await renderPassImages({
-    design: found.business.design,
+    design: designForCard(found.business, card),
     stamps: card.stamps,
     stampsRequired: found.program.stampsRequired,
     rewardTitle: found.program.rewardTitle,

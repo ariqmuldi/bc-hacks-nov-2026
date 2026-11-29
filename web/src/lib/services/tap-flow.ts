@@ -49,6 +49,7 @@ async function stampState(db: Db, result: StampResult, ctx: ProgramContext, now:
       offerTitle: result.offerApplied?.title ?? null,
       perk: result.perk,
       limitedByDailyMax: result.limitedByDailyMax,
+      becameVipCard: result.becameVipCard,
     };
   }
   if (result.reason === "not_found") return failure("unavailable");

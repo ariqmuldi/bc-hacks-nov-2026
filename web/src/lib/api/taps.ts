@@ -46,7 +46,9 @@ function result(
   outcome: ApiTapOutcome,
   message: string,
   card: ApiCard | null,
-  extra: Partial<Pick<ApiTapResult, "stampsEarned" | "rewardEarned" | "retryAfterSeconds" | "tapSession">> = {},
+  extra: Partial<
+    Pick<ApiTapResult, "stampsEarned" | "rewardEarned" | "retryAfterSeconds" | "tapSession" | "becameVip">
+  > = {},
 ): ApiTapResult {
   return {
     outcome,
@@ -56,6 +58,7 @@ function result(
     rewardEarned: extra.rewardEarned ?? false,
     retryAfterSeconds: extra.retryAfterSeconds ?? null,
     tapSession: extra.tapSession ?? null,
+    becameVip: extra.becameVip ?? false,
   };
 }
 
@@ -81,6 +84,7 @@ async function stampOutcome(
     return result("stamped", stamped.message.body, fresh, {
       stampsEarned: stamped.earned,
       rewardEarned: stamped.rewardsEarned > 0,
+      becameVip: stamped.becameVipCard,
     });
   }
   switch (stamped.reason) {

@@ -3,23 +3,29 @@ import SwiftUI
 /// A loyalty card drawn the way it looks in a wallet: brand colors, stamps and the next reward.
 struct LoyaltyCardView: View {
     let business: BusinessSummary
+    let brand: Brand
+    let isVip: Bool
     let stamps: Int
     let rewardsAvailable: Int
 
-    init(card: LoyaltyCard) {
+    /// The user's card, in its own design. `stamps` overrides the count, for animating a tap.
+    init(card: LoyaltyCard, stamps: Int? = nil) {
         business = card.business
-        stamps = card.stamps
+        brand = card.brand
+        isVip = card.isVip
+        self.stamps = stamps ?? card.stamps
         rewardsAvailable = card.rewardsAvailable
     }
 
     /// A card for a business the user hasn't joined, to preview the program.
     init(business: BusinessSummary, stamps: Int = 0, rewardsAvailable: Int = 0) {
         self.business = business
+        brand = business.brand
+        isVip = false
         self.stamps = stamps
         self.rewardsAvailable = rewardsAvailable
     }
 
-    private var brand: Brand { business.brand }
     private var stampsRequired: Int { business.program.stampsRequired }
     private var stampsRemaining: Int { max(stampsRequired - stamps, 0) }
 
@@ -32,10 +38,15 @@ struct LoyaltyCardView: View {
                         .font(.headline)
                         .foregroundStyle(brand.foreground)
                         .lineLimit(1)
-                    Text(business.program.name)
-                        .font(.caption)
-                        .foregroundStyle(brand.label)
-                        .lineLimit(1)
+                    HStack(spacing: 6) {
+                        if isVip {
+                            VipBadge(brand: brand)
+                        }
+                        Text(business.program.name)
+                            .font(.caption)
+                            .foregroundStyle(brand.label)
+                            .lineLimit(1)
+                    }
                 }
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 0) {
@@ -73,13 +84,29 @@ struct LoyaltyCardView: View {
     }
 
     private var accessibilityText: String {
-        var parts = ["\(business.name) \(business.program.name)", "\(stamps) of \(stampsRequired) stamps"]
+        var parts = [
+            "\(business.name) \(isVip ? "VIP " : "")\(business.program.name)", "\(stamps) of \(stampsRequired) stamps",
+        ]
         if rewardsAvailable > 0 {
             parts.append(rewardsAvailable == 1 ? "1 reward ready" : "\(rewardsAvailable) rewards ready")
         } else {
             parts.append("\(stampsRemaining) more for \(business.program.rewardTitle)")
         }
         return parts.joined(separator: ", ")
+    }
+}
+
+/// Marks a VIP card, in the card's own accent color.
+private struct VipBadge: View {
+    let brand: Brand
+
+    var body: some View {
+        Label("VIP", systemImage: "crown.fill")
+            .font(.caption2.weight(.bold))
+            .foregroundStyle(brand.onAccent)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(brand.accent, in: .capsule)
     }
 }
 

@@ -20,6 +20,7 @@ import {
   walletChoices,
   walletUrl,
 } from "./tap-copy";
+import { LOOP_DESIGN } from "./brand";
 import type { CardView, TapErrorReason, TapState } from "./types";
 
 describe("stamp wording", () => {
@@ -157,6 +158,8 @@ describe("handing over the pass after the join form", () => {
     inAppleWallet: false,
     inGoogleWallet: false,
     removed: false,
+    design: LOOP_DESIGN,
+    vip: false,
     version: 1,
     ...over,
   });
@@ -169,6 +172,7 @@ describe("handing over the pass after the join form", () => {
     offerTitle: null,
     perk: null,
     limitedByDailyMax: false,
+    becameVipCard: false,
   });
   const refused = (reason: TapErrorReason, card: CardView | null): TapState => ({
     status: "error",
@@ -240,6 +244,8 @@ describe("joining straight from the scan", () => {
       inAppleWallet: true,
       inGoogleWallet: false,
       removed: false,
+      design: LOOP_DESIGN,
+      vip: false,
       version: 1,
     };
     const stamped: TapState = {
@@ -251,6 +257,7 @@ describe("joining straight from the scan", () => {
       offerTitle: null,
       perk: null,
       limitedByDailyMax: false,
+      becameVipCard: false,
     };
     expect(passHandoffUrl(stamped, "ios", { apple: true, google: false })).toBe("/api/passes/tok");
     // Mid-decision and confirmation screens are for the counter, not for a wallet sheet.
