@@ -738,6 +738,114 @@ export async function adjustStamps(
   return result;
 }
 
+export type ResetResult =
+  | { ok: true; card: Card; removedStamps: number; voidedRewards: number }
+  | { ok: false; reason: "not_found" | "no_change" };
+
+const RESET_REASON = "Card reset to 0";
+
+/**
+ * Starts a card over at 0 stamps with no rewards waiting, for a demo or a card that
+ * was stamped by mistake. Each part is logged like its manual counterpart (an
+ * adjustment and a voided reward), and the card's "Latest" line is replaced so the
+ * pass doesn't keep saying how close the old total was.
+ */
+export async function resetCardStamps(
+  db: Db,
+  input: { businessId: string; cardId: string; actor: Actor; now: Date },
+): Promise<ResetResult> {
+  const { now, actor } = input;
+  let messageId: string | null = null;
+  const result = await db.transaction(async (tx): Promise<ResetResult> => {
+    const [card] = await tx
+      .select()
+      .from(cards)
+      .where(and(eq(cards.id, input.cardId), eq(cards.businessId, input.businessId)))
+      .for("update")
+      .limit(1);
+    if (!card) return { ok: false, reason: "not_found" };
+    const ctx = await loadProgramContext(tx, card.businessId);
+    if (!ctx) return { ok: false, reason: "not_found" };
+
+    const voided = await tx
+      .update(rewards)
+      .set({ voidedAt: now })
+      .where(
+        and(
+          eq(rewards.cardId, card.id),
+          isNull(rewards.redeemedAt),
+          isNull(rewards.voidedAt),
+          or(isNull(rewards.expiresAt), gt(rewards.expiresAt, now)),
+        ),
+      )
+      .returning();
+    if (card.stamps === 0 && voided.length === 0) return { ok: false, reason: "no_change" };
+
+    const who = {
+      staffId: actor.type === "staff" ? actor.id : null,
+      userId: actor.type === "user" ? actor.id : null,
+      source: actor.type === "staff" ? ("staff" as const) : ("dashboard" as const),
+    };
+    for (const reward of voided) {
+      await tx.insert(events).values({
+        id: newId("evt"),
+        businessId: card.businessId,
+        cardId: card.id,
+        type: "reward_voided",
+        rewardId: reward.id,
+        ...who,
+        reason: RESET_REASON,
+        meta: { rewardTitle: reward.title },
+        createdAt: now,
+      });
+    }
+    if (card.stamps > 0) {
+      await tx
+        .update(cards)
+        .set({ stamps: 0, lifetimeStamps: Math.max(0, card.lifetimeStamps - card.stamps), updatedAt: now })
+        .where(eq(cards.id, card.id));
+      await tx.insert(events).values({
+        id: newId("evt"),
+        businessId: card.businessId,
+        cardId: card.id,
+        type: "adjust",
+        stampsDelta: -card.stamps,
+        ...who,
+        reason: RESET_REASON,
+        createdAt: now,
+      });
+    }
+    const message = await recordSentMessage(tx, {
+      businessId: card.businessId,
+      cardId: card.id,
+      body: adjustedMessage(0, ctx.program.stampsRequired),
+      kind: "transactional",
+      now,
+    });
+    messageId = message.id;
+    const [updated] = await tx
+      .update(cards)
+      .set({ passUpdatedAt: now, updatedAt: now })
+      .where(eq(cards.id, card.id))
+      .returning();
+    const parts = [
+      card.stamps > 0 ? `removed ${card.stamps} stamp${card.stamps === 1 ? "" : "s"}` : null,
+      voided.length > 0 ? `voided ${voided.length} reward${voided.length === 1 ? "" : "s"}` : null,
+    ].filter(Boolean);
+    await writeAudit(tx, {
+      businessId: card.businessId,
+      actor,
+      action: "card.reset",
+      targetId: card.id,
+      summary: `Reset the card to 0: ${parts.join(", ")}`,
+      now,
+    });
+    return { ok: true, card: updated, removedStamps: card.stamps, voidedRewards: voided.length };
+  });
+  if (result.ok) queueCardDelivery(result.card.id, messageId);
+  return result;
+}
+
 export async function grantReward(
   db: Db,
   input: { businessId: string; cardId: string; reason: string; actor: Actor; notify: boolean; now: Date },
