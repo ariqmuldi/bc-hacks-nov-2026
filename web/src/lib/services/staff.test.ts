@@ -16,6 +16,7 @@ import {
   addTapKey,
   changeStaffPin,
   findCardByScanCode,
+  countAuditLog,
   listAuditLog,
   listManagers,
   listTapKeys,
@@ -259,6 +260,19 @@ describe("tap keys", () => {
     expect(entries.every((entry) => entry.actorName === "Olive Owner" || entry.actorName === "Maya")).toBe(true);
     const all = await db.select().from(auditLog).where(eq(auditLog.businessId, "biz_someone_else"));
     expect(all).toHaveLength(0);
+  });
+
+  it("pages the audit log newest first", async () => {
+    const total = await countAuditLog(db, business.id);
+    const everything = await listAuditLog(db, business.id, 1000);
+    expect(total).toBe(everything.length);
+    expect(total).toBeGreaterThan(2);
+
+    const first = await listAuditLog(db, business.id, 2, 0);
+    const second = await listAuditLog(db, business.id, 2, 2);
+    expect(first.map((entry) => entry.id)).toEqual(everything.slice(0, 2).map((entry) => entry.id));
+    expect(second.map((entry) => entry.id)).toEqual(everything.slice(2, 4).map((entry) => entry.id));
+    expect(await countAuditLog(db, "biz_someone_else")).toBe(0);
   });
 });
 

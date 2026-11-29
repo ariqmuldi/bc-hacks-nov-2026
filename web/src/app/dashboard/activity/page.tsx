@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Download, History } from "lucide-react";
+import { Download, History } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -17,10 +17,11 @@ import { recentActivity } from "@/lib/services/analytics";
 import { memberLabel } from "@/lib/services/staff";
 import { formatDateTime } from "@/lib/time";
 import { AuditLog } from "./_components/audit-log";
+import { Pager } from "./_components/pager";
 
 export const metadata: Metadata = { title: "Activity" };
 
-const PAGE_SIZE = 25;
+const PAGE_SIZE = 15;
 
 const TONES: Record<EventTone, BadgeTone> = {
   good: "good",
@@ -85,7 +86,7 @@ async function Activity({ searchParams }: Pick<PageProps<"/dashboard/activity">,
       />
 
       {showAudit ? (
-        <AuditLog business={business} />
+        <AuditLog business={business} requestedPage={requestedPage} />
       ) : (
       <Card>
         <CardHeader
@@ -157,27 +158,7 @@ async function Activity({ searchParams }: Pick<PageProps<"/dashboard/activity">,
             </table>
           </div>
         )}
-        {pages > 1 ? (
-          <nav aria-label="Pages" className="flex items-center justify-between gap-3 border-t border-line px-5 py-3">
-            <p className="text-[13px] text-muted">
-              Page {page} of {formatNumber(pages)}
-            </p>
-            <div className="flex gap-2">
-              {page > 1 ? (
-                <Link href={href(page - 1)} className={buttonClass("secondary", "sm")}>
-                  <ChevronLeft aria-hidden="true" />
-                  Newer
-                </Link>
-              ) : null}
-              {page < pages ? (
-                <Link href={href(page + 1)} className={buttonClass("secondary", "sm")}>
-                  Older
-                  <ChevronRight aria-hidden="true" />
-                </Link>
-              ) : null}
-            </div>
-          </nav>
-        ) : null}
+        <Pager page={page} pages={pages} href={href} />
       </Card>
       )}
     </>

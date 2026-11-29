@@ -551,11 +551,25 @@ export async function deleteUnusedTapKey(
 
 // --- Audit log (DASH-24) --------------------------------------------------------------------------------
 
-export async function listAuditLog(db: DbOrTx, businessId: string, limit = 100): Promise<AuditEntry[]> {
+export async function listAuditLog(
+  db: DbOrTx,
+  businessId: string,
+  limit = 100,
+  offset = 0,
+): Promise<AuditEntry[]> {
   return db
     .select()
     .from(auditLog)
     .where(eq(auditLog.businessId, businessId))
-    .orderBy(desc(auditLog.createdAt))
-    .limit(limit);
+    .orderBy(desc(auditLog.createdAt), desc(auditLog.id))
+    .limit(limit)
+    .offset(offset);
+}
+
+export async function countAuditLog(db: DbOrTx, businessId: string): Promise<number> {
+  const [row] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(auditLog)
+    .where(eq(auditLog.businessId, businessId));
+  return row?.count ?? 0;
 }
