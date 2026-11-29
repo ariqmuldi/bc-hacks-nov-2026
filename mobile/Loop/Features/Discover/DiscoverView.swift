@@ -5,11 +5,11 @@ import SwiftUI
 struct DiscoverView: View {
     @Environment(AppModel.self) private var app
     @State private var focusedPickID: String?
+    @State private var scrollProgress = 0.0
 
     var body: some View {
         @Bindable var router = app.router
         let picks = DealPicker.picks(businesses: app.businesses, cards: app.store.cards, now: .now)
-        let focused = picks.first { $0.id == focusedPickID } ?? picks.first
 
         NavigationStack(path: $router.discoverPath) {
             ScrollView {
@@ -25,30 +25,37 @@ struct DiscoverView: View {
                         DiscoverEmptyState(errorMessage: app.store.errorMessage)
                     } else {
                         if !picks.isEmpty {
-                            DealCarousel(picks: picks, focusedID: $focusedPickID)
+                            DealCarousel(picks: picks, focusedID: $focusedPickID, progress: $scrollProgress)
                                 .padding(.top, 14)
                         }
                         VStack(spacing: 0) {
                             if let card = app.store.cards.first(where: \.hasRewardReady) {
-                                ReadyRewardRow(card: card)
-                                    .padding(.top, 14)
+                                ReadyRewardCard(card: card)
+                                    .padding(.top, 18)
                             }
-                            NearbySection(businesses: FeedComposer.sortedByDistance(app.businesses))
-                                .padding(.top, 24)
                             InviteRow()
-                                .padding(.top, 10)
+                                .padding(.top, 12)
+                            NearbySection(businesses: FeedComposer.sortedByDistance(app.businesses))
+                                .padding(.top, 26)
                         }
                         .padding(.horizontal, 20)
                     }
                 }
                 .padding(.top, 8)
                 .padding(.bottom, 24)
+                .background(alignment: .top) {
+                    // Behind the header and the deals only. It reaches up under the status bar and the
+                    // pull-to-refresh space, and fades out just below the cards.
+                    if app.store.hasLoaded && !picks.isEmpty {
+                        CarouselGlow(businesses: picks.map(\.business), progress: scrollProgress)
+                            .frame(height: 820)
+                            .offset(y: -340)
+                    }
+                }
             }
             .scrollIndicators(.hidden)
             .tabBarClearance()
-            .background {
-                AmbientBackground(business: focused?.business)
-            }
+            .background(Color(.systemBackground))
             .refreshable {
                 await app.refresh()
             }
@@ -59,7 +66,7 @@ struct DiscoverView: View {
     }
 }
 
-/// The day, the title, what you've saved, and your account menu.
+/// The time of day, where you are, what you've saved, and your account menu.
 private struct DiscoverHeader: View {
     @Environment(AppModel.self) private var app
 
@@ -70,9 +77,7 @@ private struct DiscoverHeader: View {
                 Text(DayPart.greeting(for: .now))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                Text("Today")
-                    .font(.title.weight(.medium))
-                    .accessibilityAddTraits(.isHeader)
+                LocationTitle()
             }
             Spacer(minLength: 8)
             Button {
@@ -94,6 +99,67 @@ private struct DiscoverHeader: View {
             .accessibilityHint("Shows your savings")
             AccountMenu()
         }
+    }
+}
+
+/// Where you are, as the page's title. It opens the map, or asks for location when it's off.
+private struct LocationTitle: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        let location = app.location
+        Button {
+            switch location.authorization {
+            case .whenInUse, .always:
+                app.router.selectedTab = .map
+            case .notDetermined:
+                app.requestLocationAccess()
+            case .denied:
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    openURL(url)
+                }
+            }
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Image(systemName: symbol(for: location.authorization))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(location.authorization.isAuthorized ? Color(.systemBlue) : Color.secondary)
+                Text(title(for: location))
+                    .font(.title.weight(.medium))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .contentTransition(.opacity)
+            }
+            .animation(.easeOut(duration: 0.25), value: location.areaName)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityLabel(accessibilityLabel(for: location))
+        .accessibilityHint(location.authorization.isAuthorized ? "Opens the map" : "")
+    }
+
+    private func title(for location: LocationService) -> String {
+        switch location.authorization {
+        case .whenInUse, .always: location.areaName ?? "Locating…"
+        case .notDetermined: "Set your location"
+        case .denied: "Location off"
+        }
+    }
+
+    private func symbol(for authorization: LocationAuthorization) -> String {
+        switch authorization {
+        case .whenInUse, .always: "location.fill"
+        case .notDetermined: "location"
+        case .denied: "location.slash"
+        }
+    }
+
+    private func accessibilityLabel(for location: LocationService) -> String {
+        if location.authorization.isAuthorized, let name = location.areaName {
+            return "You're in \(name)"
+        }
+        return title(for: location)
     }
 }
 

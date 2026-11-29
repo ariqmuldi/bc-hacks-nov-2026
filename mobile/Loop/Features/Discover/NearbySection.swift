@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// Every place nearby, nearest first, with what you get and which friends have been.
+/// Every place nearby, nearest first, as a grid of photos.
 struct NearbySection: View {
     @Environment(AppModel.self) private var app
     let businesses: [BusinessSummary]
 
+    private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Near you")
                     .font(.title3.weight(.medium))
@@ -20,98 +22,142 @@ struct NearbySection: View {
             }
             .padding(.horizontal, 2)
 
-            VStack(spacing: 0) {
+            LazyVGrid(columns: columns, alignment: .leading, spacing: 18) {
                 ForEach(businesses) { business in
                     NavigationLink(value: Route.business(id: business.id)) {
-                        NearbyPlaceRow(business: business, friends: app.friends(visiting: business))
+                        NearbyTile(business: business, friends: app.friends(visiting: business))
                     }
                     .buttonStyle(.plain)
-                    if business.id != businesses.last?.id {
-                        Divider()
-                            .padding(.leading, 60)
-                    }
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 2)
-            .glassSurface(in: .rect(cornerRadius: 24, style: .continuous))
         }
     }
 }
 
-/// A place in the nearby list.
-struct NearbyPlaceRow: View {
+/// A place in the nearby grid: its photo, with friends who've been tucked into the corner.
+struct NearbyTile: View {
     let business: BusinessSummary
     var friends: [Friend] = []
 
     var body: some View {
-        HStack(spacing: 12) {
-            PlacePhoto(business: business)
-                .frame(width: 48, height: 48)
-                .clipShape(.rect(cornerRadius: 13, style: .continuous))
-            VStack(alignment: .leading, spacing: 1) {
-                Text(business.name)
-                    .font(.callout.weight(.medium))
-                    .lineLimit(1)
-                Text(dealText)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 8)
-            if !friends.isEmpty {
-                FriendStack(friends: friends)
-            }
+        VStack(alignment: .leading, spacing: 0) {
+            Color.clear
+                .aspectRatio(1, contentMode: .fit)
+                .overlay {
+                    PlacePhoto(business: business)
+                }
+                .clipShape(.rect(cornerRadius: 22, style: .continuous))
+                .overlay(alignment: .topLeading) {
+                    if let offer = business.activeOffer {
+                        Text(offer.title)
+                            .font(.caption2.weight(.semibold))
+                            .lineLimit(1)
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 8)
+                            .frame(height: 22)
+                            .glassSurface()
+                            .environment(\.colorScheme, .dark)
+                            .padding(8)
+                    }
+                }
+                .overlay(alignment: .bottomLeading) {
+                    if !friends.isEmpty {
+                        FriendStack(friends: friends, size: 26)
+                            .padding(8)
+                    }
+                }
+                .shadow(color: .black.opacity(0.12), radius: 10, y: 6)
+
+            Text(business.name)
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+                .padding(.top, 8)
+            Text(business.program.summary)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .padding(.top, 1)
         }
-        .padding(.vertical, 9)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
         .accessibilityValue(FriendsSummary.text(for: friends) ?? "")
     }
-
-    /// The offer running now, or the program when there isn't one.
-    private var dealText: String {
-        if let offer = business.activeOffer {
-            return offer.title
-        }
-        return business.program.summary
-    }
 }
 
-/// The reward that's ready to use, with a way to pass it to a friend.
-struct ReadyRewardRow: View {
+/// The reward that's ready to use, in the business's own colours so it can't be missed.
+struct ReadyRewardCard: View {
     let card: LoyaltyCard
 
     var body: some View {
+        let brand = card.business.brand
         let reward = card.rewards.first?.title ?? card.business.program.rewardTitle
-        HStack(spacing: 10) {
-            PlacePhoto(business: card.business)
-                .frame(width: 44, height: 44)
-                .clipShape(.rect(cornerRadius: 14, style: .continuous))
-            VStack(alignment: .leading, spacing: 1) {
+
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Ready to use")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(brand.accent)
                 Text(reward)
-                    .font(.subheadline.weight(.medium))
+                    .font(.title2.weight(.semibold))
+                    .foregroundStyle(brand.foreground)
                     .lineLimit(1)
-                Text("Ready at \(card.business.name)")
+                    .minimumScaleFactor(0.8)
+                    .padding(.top, 2)
+                Text("at \(card.business.name)")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(brand.label)
                     .lineLimit(1)
+                Spacer(minLength: 12)
+                HStack(spacing: 8) {
+                    NavigationLink(value: Route.card(id: card.id)) {
+                        Text("Show code")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(brand.background)
+                            .padding(.horizontal, 14)
+                            .frame(minHeight: 36)
+                            .background(brand.foreground, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    ShareLink(
+                        item:
+                            "I've got a \(reward.lowercased()) waiting at \(card.business.name). It's yours if you want it.",
+                        subject: Text(reward)
+                    ) {
+                        Text("Gift to a friend")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(brand.foreground)
+                            .padding(.horizontal, 14)
+                            .frame(minHeight: 36)
+                            .background(brand.foreground.opacity(0.16), in: Capsule())
+                            .overlay(Capsule().strokeBorder(brand.foreground.opacity(0.25), lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                }
             }
-            Spacer(minLength: 4)
-            ShareLink(
-                item: "I've got a \(reward.lowercased()) waiting at \(card.business.name). It's yours if you want it.",
-                subject: Text(reward)
-            ) {
-                Text("Gift")
-            }
-            .buttonStyle(PillButtonStyle())
-            NavigationLink(value: Route.card(id: card.id)) {
-                Text("Show code")
-            }
-            .buttonStyle(PillButtonStyle(isProminent: true))
+            .padding(18)
+            Spacer(minLength: 0)
         }
-        .padding(8)
-        .glassSurface(in: .rect(cornerRadius: 22, style: .continuous))
+        .frame(maxWidth: .infinity, minHeight: 150, alignment: .leading)
+        .background {
+            ZStack(alignment: .trailing) {
+                brand.background
+                PlacePhoto(business: card.business)
+                    .frame(width: 170)
+                    .mask {
+                        LinearGradient(
+                            colors: [.clear, .black.opacity(0.85), .black], startPoint: .leading, endPoint: .trailing)
+                    }
+                LinearGradient(
+                    colors: [brand.background, brand.background.opacity(0)], startPoint: .leading, endPoint: .center)
+            }
+        }
+        .clipShape(.rect(cornerRadius: 26, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 26, style: .continuous)
+                .strokeBorder(.white.opacity(0.18), lineWidth: 1)
+        }
+        .shadow(color: brand.background.opacity(0.45), radius: 18, y: 10)
+        .accessibilityElement(children: .contain)
     }
 }
 
@@ -123,7 +169,7 @@ struct InviteRow: View {
             subject: Text("Join me on Loop")
         ) {
             HStack(spacing: 12) {
-                FriendStack(friends: Array(SampleSocial.friends.suffix(3)), size: 28)
+                FriendStack(friends: Array(SampleSocial.friends.suffix(3)), size: 30)
                 Text("Invite a friend and you both get a free stamp")
                     .font(.subheadline)
                     .multilineTextAlignment(.leading)
@@ -147,10 +193,15 @@ struct InviteRow: View {
 #Preview("Nearby") {
     NavigationStack {
         ScrollView {
-            NearbySection(businesses: SampleData.businesses)
-                .padding()
+            VStack(spacing: 20) {
+                if let card = SampleData.cards.first(where: \.hasRewardReady) {
+                    ReadyRewardCard(card: card)
+                }
+                NearbySection(businesses: SampleData.businesses)
+            }
+            .padding()
         }
-        .background(.orange.opacity(0.2))
+        .background(.orange.opacity(0.15))
     }
     .environment(AppModel.preview(source: .sample))
 }

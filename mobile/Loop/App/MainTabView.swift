@@ -42,10 +42,15 @@ struct MainTabView: View {
             TapResultSheet(url: tap.url, store: app.store)
         }
         #if DEBUG
-            // `-LoopStartTab map` as a launch argument opens a tab directly, for screenshots and demos.
+            // `-LoopStartTab map` as a launch argument opens a tab directly, and
+            // `-LoopStartBusiness <id>` opens a business page on Discover, for screenshots and demos.
             .onAppear {
                 if let raw = UserDefaults.standard.string(forKey: "LoopStartTab"), let tab = AppTab(rawValue: raw) {
                     router.selectedTab = tab
+                }
+                if let id = UserDefaults.standard.string(forKey: "LoopStartBusiness") {
+                    router.selectedTab = .discover
+                    router.discoverPath.append(Route.business(id: id))
                 }
             }
         #endif
@@ -114,15 +119,15 @@ struct GlassTabBar: View {
             Spacer(minLength: 0)
 
             Button(action: onScan) {
-                Text("Scan")
-                    .font(.subheadline.weight(.semibold))
+                Image(systemName: "qrcode.viewfinder")
+                    .font(.title2.weight(.medium))
                     .foregroundStyle(Color(.systemBackground))
-                    .padding(.horizontal, 22)
-                    .frame(minHeight: 52)
-                    .background(Color.primary, in: Capsule())
+                    .frame(width: 52, height: 52)
+                    .background(Color(.label), in: Circle())
                     .shadow(color: .black.opacity(0.25), radius: 12, y: 8)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Scan")
             .accessibilityHint("Scan the code at the counter to collect a stamp")
         }
         .padding(.horizontal, 20)

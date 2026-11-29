@@ -2,18 +2,26 @@ import SwiftUI
 
 /// Today's deals as big photo cards, one centred with its neighbours peeking in at the edges.
 struct DealCarousel: View {
+    /// The gap between cards, which the scroll progress has to account for.
+    private static let spacing: CGFloat = 12
+    /// The space either side of the centred card, where its neighbours peek in.
+    private static let margin: CGFloat = 72
+
     let picks: [DealPick]
     @Binding var focusedID: String?
+    /// How far through the cards the user has scrolled: 0 on the first, 1.5 halfway from the second to the third.
+    @Binding var progress: Double
 
     var body: some View {
         ScrollView(.horizontal) {
-            LazyHStack(spacing: 12) {
+            LazyHStack(spacing: Self.spacing) {
                 ForEach(picks) { pick in
                     NavigationLink(value: Route.business(id: pick.business.id)) {
                         DealCard(pick: pick)
                     }
                     .buttonStyle(.plain)
-                    .containerRelativeFrame(.horizontal) { width, _ in max(width - 120, 220) }
+                    // The container is already the width between the margins, so each card fills it.
+                    .containerRelativeFrame(.horizontal)
                     .scrollTransition(.interactive, axis: .horizontal) { content, phase in
                         content
                             .scaleEffect(phase.isIdentity ? 1 : 0.86)
@@ -23,10 +31,19 @@ struct DealCarousel: View {
             }
             .scrollTargetLayout()
         }
-        .contentMargins(.horizontal, 60, for: .scrollContent)
+        .contentMargins(.horizontal, Self.margin, for: .scrollContent)
         .scrollTargetBehavior(.viewAligned)
         .scrollPosition(id: $focusedID)
+        .onScrollGeometryChange(for: Double.self) { geometry in
+            // The container is the space between the margins, so it's one card wide.
+            let page = geometry.containerSize.width + Self.spacing
+            return page > 0 ? (geometry.contentOffset.x + geometry.contentInsets.leading) / page : 0
+        } action: { _, value in
+            progress = min(max(value, 0), Double(max(picks.count - 1, 0)))
+        }
         .scrollIndicators(.hidden)
+        // Let the cards' shadows spill past the row instead of ending in a hard line.
+        .scrollClipDisabled()
         .frame(height: DealCard.height)
         .sensoryFeedback(.selection, trigger: focusedID)
     }
@@ -100,21 +117,66 @@ struct DealCard: View {
     }
 }
 
-/// The current deal's photo, blurred into a soft wash of its colours behind the whole screen.
+/// Photos blurred into a soft wash of their colours.
+///
+/// It follows the scroll position: the next photo fades in over the current one as the user drags, so
+/// the colour shifts with their finger instead of jumping when a card lands.
+struct PhotoWash: View {
+    let businesses: [BusinessSummary]
+    var progress: Double = 0
+
+    var body: some View {
+        let clamped = min(max(progress, 0), Double(max(businesses.count - 1, 0)))
+        let base = Int(clamped.rounded(.down))
+        let blend = clamped - Double(base)
+
+        ZStack {
+            ForEach(Array(businesses.enumerated()), id: \.element.id) { index, business in
+                let opacity = index == base ? 1 : (index == base + 1 ? blend : 0)
+                if opacity > 0.001 {
+                    PlacePhoto(business: business)
+                        .scaleEffect(1.5)
+                        .blur(radius: 70)
+                        .saturation(1.7)
+                        .opacity(opacity)
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// The current deal's colours glowing behind the top of Discover, fading out under the cards so the
+/// rest of the page sits on a plain background.
+struct CarouselGlow: View {
+    let businesses: [BusinessSummary]
+    let progress: Double
+
+    var body: some View {
+        PhotoWash(businesses: businesses, progress: progress)
+            .overlay(Color(.systemBackground).opacity(0.35))
+            .mask {
+                LinearGradient(
+                    stops: [
+                        .init(color: .black, location: 0),
+                        .init(color: .black, location: 0.62),
+                        .init(color: .clear, location: 1),
+                    ],
+                    startPoint: .top, endPoint: .bottom)
+            }
+            .clipped()
+            .allowsHitTesting(false)
+    }
+}
+
+/// One place's photo as a soft wash of its colours behind the whole screen.
 struct AmbientBackground: View {
     let business: BusinessSummary?
 
     var body: some View {
         ZStack {
             Color(.systemBackground)
-            if let business {
-                PlacePhoto(business: business)
-                    .scaleEffect(1.5)
-                    .blur(radius: 70)
-                    .saturation(1.7)
-                    .id(business.id)
-                    .transition(.opacity)
-            }
+            PhotoWash(businesses: business.map { [$0] } ?? [])
             LinearGradient(
                 colors: [
                     Color(.systemBackground).opacity(0.45),
@@ -124,7 +186,6 @@ struct AmbientBackground: View {
                 ],
                 startPoint: .top, endPoint: .bottom)
         }
-        .animation(.easeInOut(duration: 0.45), value: business?.id)
         .ignoresSafeArea()
         .accessibilityHidden(true)
     }
@@ -132,11 +193,12 @@ struct AmbientBackground: View {
 
 #Preview("Deal carousel") {
     @Previewable @State var focused: String?
+    @Previewable @State var progress = 0.0
     let app = AppModel.preview(source: .sample)
     NavigationStack {
         DealCarousel(
             picks: DealPicker.picks(businesses: SampleData.businesses, cards: SampleData.cards, now: .now),
-            focusedID: $focused)
+            focusedID: $focused, progress: $progress)
     }
     .environment(app)
 }
