@@ -6,7 +6,7 @@ import Testing
 struct SampleFixturesTests {
     @Test func loadsEveryBusinessAndCard() throws {
         let fixtures = try SampleFixtures.load()
-        #expect(fixtures.businesses.count == 8)
+        #expect(fixtures.businesses.count == 12)
         #expect(fixtures.cardDetails.count == 3)
         #expect(fixtures.savings.totalSavedCents == 3250)
     }

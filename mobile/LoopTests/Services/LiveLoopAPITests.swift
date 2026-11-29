@@ -54,7 +54,7 @@ struct LiveLoopAPITests {
         }
 
         #expect(try await harness.api.health().name == "loop")
-        #expect(try await harness.api.businesses(near: nil, category: nil, query: nil).count == 8)
+        #expect(try await harness.api.businesses(near: nil, category: nil, query: nil).count == 12)
         #expect(try await harness.api.cards().count == 3)
         #expect(try await harness.api.messages(since: nil).count == 7)
         #expect(try await harness.api.savings().totalSavedCents == 3250)

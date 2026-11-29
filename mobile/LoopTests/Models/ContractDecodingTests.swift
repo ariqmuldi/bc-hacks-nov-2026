@@ -18,7 +18,7 @@ struct ContractDecodingTests {
 
     @Test func businessSummariesDecode() throws {
         let response: APIResponse.Businesses = try TestData.decodeFixture("businesses")
-        #expect(response.businesses.count == 8)
+        #expect(response.businesses.count == 12)
 
         let cafe = try #require(response.businesses.first { $0.id == "biz_library_cafe" })
         #expect(cafe.slug == "the-library-cafe")

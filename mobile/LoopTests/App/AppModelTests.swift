@@ -61,7 +61,7 @@ struct AppModelTests {
         let (model, cleanUp) = try makeModel()
         defer { cleanUp() }
         // Tests never grant location, so the list keeps the server's (absent) distances.
-        #expect(model.businesses.count == 8)
+        #expect(model.businesses.count == 12)
         #expect(model.businesses.allSatisfy { $0.distanceMeters == nil })
         #expect(model.business(id: "biz_library_cafe")?.name == "The Library Café")
         #expect(model.business(id: "biz_missing") == nil)
