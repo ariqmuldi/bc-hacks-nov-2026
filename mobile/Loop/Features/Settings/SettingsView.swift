@@ -180,6 +180,10 @@ private struct NotificationSettingsSection: View {
         } footer: {
             Text(footerText)
         }
+        // Promotion spots are only watched while offer notifications are on.
+        .task(id: app.preferences.notifiesAboutOffers) {
+            await app.updateNearbyAlertRegions()
+        }
     }
 
     private var mutedSummary: String {
