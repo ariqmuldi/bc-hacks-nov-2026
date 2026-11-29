@@ -133,7 +133,82 @@ describe("createPromotionAction", () => {
     expect(result.redirect).toMatch(/^\/dashboard\/promotions\/cmp_[^?]+\?notice=draft$/);
   });
 
+  it("creates a nearby promotion from the map picker's spots", async () => {
+    const spots = [
+      { label: "Koerner Library", latitude: 49.2663, longitude: -123.2551, radiusMeters: 250 },
+      { label: "", latitude: 49.2667, longitude: -123.2498, radiusMeters: 1000 },
+    ];
+    const result = await submit({ when: "nearby", spots: JSON.stringify(spots), nearbyHours: "any", segment: "regular", ...message });
+    expect(result.redirect).toMatch(/^\/dashboard\/promotions\?notice=started&focus=cmp_/);
+    const id = new URL(result.redirect ?? "", "http://x").searchParams.get("focus") ?? "";
+    const [saved] = await db.select().from(campaigns).where(eq(campaigns.id, id));
+    expect(saved).toMatchObject({
+      kind: "automation",
+      status: "active",
+      messageKind: "marketing",
+      name: "Afternoon boost",
+      audience: { segment: "regular" },
+      holdoutPercent: 10,
+      cooldownDays: 1,
+      trigger: {
+        type: "nearby",
+        activeHours: null,
+        spots: [
+          { id: "s1", label: "Koerner Library", latitude: 49.2663, longitude: -123.2551, radiusMeters: 250 },
+          { id: "s2", label: "", latitude: 49.2667, longitude: -123.2498, radiusMeters: 1000 },
+        ],
+      },
+    });
+  });
+
+  it("keeps a nearby promotion's active hours from the weekly fields", async () => {
+    const spots = [{ label: "Shop", latitude: 49.26, longitude: -123.25, radiusMeters: 200 }];
+    const result = await submit({
+      when: "nearby",
+      spots: JSON.stringify(spots),
+      nearbyHours: "window",
+      weekdays: ["1", "2", "3", "4", "5"],
+      startHour: "11",
+      endHour: "14",
+      segment: "all",
+      ...message,
+    });
+    const id = new URL(result.redirect ?? "", "http://x").searchParams.get("focus") ?? "";
+    const [saved] = await db.select().from(campaigns).where(eq(campaigns.id, id));
+    expect(saved.trigger).toMatchObject({ type: "nearby", activeHours: { weekdays: [1, 2, 3, 4, 5], startHour: 11, endHour: 14 } });
+  });
+
+  it("returns the map and hours errors of a nearby promotion as fields", async () => {
+    const before = (await db.select().from(campaigns)).length;
+    const none = await submit({ when: "nearby", spots: "[]", nearbyHours: "any", segment: "all", ...message });
+    expect(none.state).toMatchObject({ ok: false, fields: { spots: "Drop at least one spot on the map." } });
+    const missing = await submit({ when: "nearby", nearbyHours: "any", segment: "all", ...message });
+    expect(missing.state?.fields?.spots).toBe("Drop at least one spot on the map.");
+    const garbage = await submit({ when: "nearby", spots: "{not json", nearbyHours: "any", segment: "all", ...message });
+    expect(garbage.state?.fields?.spots).toBe("Drop at least one spot on the map.");
+    const spot = { label: "", latitude: 49.26, longitude: -123.25, radiusMeters: 200 };
+    const tooMany = await submit({ when: "nearby", spots: JSON.stringify(Array(6).fill(spot)), nearbyHours: "any", segment: "all", ...message });
+    expect(tooMany.state?.fields?.spots).toMatch(/5 spots or fewer/);
+    const tiny = await submit({ when: "nearby", spots: JSON.stringify([{ ...spot, radiusMeters: 50 }]), nearbyHours: "any", segment: "all", ...message });
+    expect(tiny.state?.fields?.spots).toMatch(/100 to 1000 m/);
+    const hours = await submit({
+      when: "nearby",
+      spots: JSON.stringify([spot]),
+      nearbyHours: "window",
+      startHour: "14",
+      endHour: "9",
+      segment: "all",
+      ...message,
+      bodyA: "Hi",
+    });
+    expect(hours.state?.fields).toMatchObject({ weekdays: "Pick at least one day.", endHour: "End after it starts, on the same day." });
+    expect(hours.state?.fields?.bodyA).toBeTruthy();
+    const removed = await submit({ when: "nearby", spots: JSON.stringify([spot]), nearbyHours: "any", segment: "removed", ...message });
+    expect(removed.state?.fields).toEqual({ segment: "Pick a different audience." });
+    expect((await db.select().from(campaigns)).length).toBe(before);
+  });
+
   it("refuses an unknown kind of promotion", async () => {
-    expect((await submit({ when: "nearby", ...message })).state).toEqual({ ok: false, message: "Pick when the promotion should happen." });
+    expect((await submit({ when: "teleport", ...message })).state).toEqual({ ok: false, message: "Pick when the promotion should happen." });
   });
 });
