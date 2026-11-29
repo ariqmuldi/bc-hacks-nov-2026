@@ -102,7 +102,7 @@ Everything in the table above works on a fresh checkout. These integrations swit
 | **Apple Wallet passes** | Customers get the web card and the in-app card. The "Add to Apple Wallet" button is hidden, not faked. | Implemented and unit-tested. With a real Pass Type ID certificate, passes verify against Apple's root CA, the update web service answers correctly, and Apple's push service accepts the certificate. **Not yet added to, or updated on, a real iPhone.** |
 | **Google Wallet** | No "Add to Google Wallet" button. | Implemented against Google's documented API; **not run with real Google credentials.** |
 | **Push to the iOS app** | The app polls while open and posts local notifications. | Implemented; **not run with a real APNs key.** |
-| **AI assistant** | Summaries and message drafts come from built-in rules and templates. | Uses the Anthropic API when `ANTHROPIC_API_KEY` is set; **not run with a real key.** |
+| **AI assistant** | Summaries and message drafts come from built-in rules and templates. | Uses the Anthropic API when `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` is set; **not run with a real key.** |
 | **Hosted Postgres** | Embedded database in `web/.data`. | Verified against a local PostgreSQL 17 server: the full test suite, and the production build booting, migrating, seeding and serving the API. **Not tried on a managed service** such as Neon. |
 
 ### Apple Wallet setup

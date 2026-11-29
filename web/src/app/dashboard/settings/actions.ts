@@ -34,7 +34,11 @@ export async function saveGuardrailsAction(_previous: FormResult, formData: Form
   const db = await getDb();
   await updateSettings(db, business, parsed.data, userActor(user), new Date());
   refresh();
-  return { ok: true, message: "Messaging limits saved. They apply to every message from now on." };
+  return {
+    ok: true,
+    message:
+      "Messaging limits saved. The weekly limit, quiet hours and auto-pause apply to every message from now on. Holdout and conversion window are defaults for new campaigns; existing campaigns keep their own.",
+  };
 }
 
 /** Go live, pause or resume the program. Pausing stops new joins and stamps from tap keys. */

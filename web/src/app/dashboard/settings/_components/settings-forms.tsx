@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { Checkbox, Field, FormMessage, Input, Select, Textarea } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -235,7 +236,16 @@ export function GuardrailsForm({ settings, platformMax }: GuardrailsProps) {
           label="Holdout group (%)"
           htmlFor="holdoutPercent"
           error={errors.holdoutPercent}
-          hint="Share of each campaign's audience that gets nothing, so you can see what the message really changed."
+          hint={
+            <>
+              Default for new campaigns: the share of the audience that gets nothing, so you can see what the message
+              really changed. Existing campaigns keep their own; change one on its page in{" "}
+              <Link href="/dashboard/campaigns" className="text-ink underline underline-offset-2 hover:text-ink-2">
+                Campaigns
+              </Link>
+              .
+            </>
+          }
         >
           <Input
             id="holdoutPercent"
@@ -248,7 +258,7 @@ export function GuardrailsForm({ settings, platformMax }: GuardrailsProps) {
           label="Conversion window (days)"
           htmlFor="conversionWindowDays"
           error={errors.conversionWindowDays}
-          hint="A visit this soon after a message counts toward that campaign."
+          hint="Default for new campaigns: a visit this soon after a message counts toward that campaign. Existing campaigns keep the window they started with."
         >
           <Input
             id="conversionWindowDays"
