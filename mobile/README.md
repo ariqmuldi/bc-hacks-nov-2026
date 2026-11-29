@@ -137,11 +137,16 @@ once `APPLE_TEAM_ID` is set there.
   100 to 1000 m a business drops anywhere on the map, like a library or a bus stop. Rewards come first,
   then promotions, then near misses, then offers, nearest first. Promotion spots are only watched for cards
   that accept promotions, in categories you haven't muted, with offer notifications on.
-- **On entry**, the app posts at most one alert per business per day and three per day in total, never
-  while the app is open and never between 9pm and 9am. Business alerts are written on the device. For a
-  promotion spot, the app also skips it outside the promotion's active hours, then calls
+- **On entry**, the app posts at most one alert per business per day and three per day in total, and never
+  while you're looking at the app (it checks when you walk in, so an app iOS relaunched in the background
+  still alerts). Business alerts are written on the device and never come between 9pm and 9am, phone
+  time. For a promotion spot, the business's own quiet hours apply instead, in its time zone, and the
+  server checks them. The app skips the spot outside the promotion's active hours or when "Offers and
+  promotions" is off in Settings (turning it off also stops watching the spots), then calls
   `POST /nearby-promotions/{id}/trigger`; the server applies its own guardrails and answers with the
-  message to show, or a reason to show nothing. The app posts that message as a local notification. The
+  message to show, or a reason to show nothing. If the request gets no answer at all (a timeout), the
+  app sends it once more; the server answers a repeat the same day with the same message, and the
+  notification replaces rather than stacks. The app posts that message as a local notification. The
   server never pushes it and the Wallet card doesn't change, so there's no second notification, and the
   message comes back from `GET /messages` with `shownAsNearbyAlert: true`, which the app doesn't notify
   about again. Alerts when the app is closed need location set to "Always"; with "While Using" they only
