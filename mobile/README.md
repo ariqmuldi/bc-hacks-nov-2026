@@ -225,8 +225,9 @@ and `LoopTests/Models/ContractDecodingTests.swift` together.
   With a live server they're hidden, so made-up friends never sit next to someone's real cards. Gift
   and Invite open the share sheet with a message; nothing is sent to the server.
 - **Photos.** Ten sample businesses have a photo in `Resources/Assets.xcassets/Photos`, named
-  `photo-<slug>`. `PlacePhoto` uses a business's `heroImageUrl` first, then the bundled photo, then
-  its brand colour with the monogram. From Wikimedia Commons:
+  `photo-<slug>`. `PlacePhoto` uses a business's `heroImageUrl` first, then the photo named
+  after its slug, then a bundled photo for its category (so the web app's demo businesses, whose slugs
+  differ, and any new business still get a picture), then its brand colour with the monogram. From Wikimedia Commons:
 
   | Business | Photo | Author | Licence |
   |---|---|---|---|
