@@ -65,6 +65,10 @@ struct TapViewModelTests {
         func messages(since date: Date?) async throws -> [LoopMessage] { try await backing.messages(since: date) }
         func savings() async throws -> Savings { try await backing.savings() }
         func updatePushToken(_ pushToken: String?) async throws {}
+
+        func triggerNearbyPromotion(id: String) async throws -> NearbyPromotionTrigger {
+            try await backing.triggerNearbyPromotion(id: id)
+        }
     }
 
     private func makeStore(result: TapResult) async throws -> (store: LoopStore, server: TapServer) {

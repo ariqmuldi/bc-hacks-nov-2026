@@ -187,7 +187,14 @@ async function PromotionAnalytics({ searchParams }: Pick<PageProps<"/dashboard/a
 
 function PromotionResult({ entry, timeZone }: { entry: CampaignStats; timeZone: string }) {
   const { campaign, lift } = entry;
-  const kind = campaign.kind === "broadcast" ? "Once" : campaign.trigger.type === "time_window" ? "Every week" : "Automatic";
+  const kind =
+    campaign.kind === "broadcast"
+      ? "Once"
+      : campaign.trigger.type === "time_window"
+        ? "Every week"
+        : campaign.trigger.type === "nearby"
+          ? "Near a spot"
+          : "Automatic";
   const when =
     campaign.kind === "broadcast"
       ? campaign.sentAt

@@ -1,4 +1,4 @@
-import { ArrowLeft, Clock, Send, TriangleAlert, Trophy } from "lucide-react";
+import { ArrowLeft, Clock, Send, ShieldCheck, TriangleAlert, Trophy } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -11,18 +11,23 @@ import { FormMessage } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { requireBusiness } from "@/lib/auth/dal";
 import { getDb } from "@/lib/db/client";
+import type { CampaignTrigger, Segment } from "@/lib/db/json-types";
 import { findTemplate } from "@/lib/domain/campaign-templates";
 import { OFFER_KIND_LABELS } from "@/lib/domain/defaults";
 import { SEGMENT_LABELS } from "@/lib/domain/lifecycle";
 import { rewardInSentence, toFriendlyTags } from "@/lib/domain/message-text";
+import { draftsFromSpots, MAP_FALLBACK_CENTER, spotName } from "@/lib/domain/nearby-spots";
+import type { LatLng } from "@/lib/domain/nearby-spots";
+import { describeWindow } from "@/lib/domain/promotion-triggers";
 import { formatMoney, formatNumber, formatPercent } from "@/lib/format";
 import { campaignStats } from "@/lib/services/analytics";
 import type { CampaignStats } from "@/lib/services/analytics";
 import { campaignMessages, skipReasonLabel } from "@/lib/services/campaigns";
 import type { CampaignMessageRow } from "@/lib/services/campaigns";
-import { formatDateTime, formatRelative } from "@/lib/time";
+import { formatClock, formatDateTime, formatRelative } from "@/lib/time";
 import { AutomationSwitch } from "../_components/automation-switch";
 import { CampaignStatusBadge, ConfidenceBadge, KindBadge, formatPoints, triggerLabel } from "../_components/campaign-bits";
+import { LazySpotMap } from "../_components/lazy-spot-map";
 import { cancelBroadcastAction, promoteVariantAction, sendBroadcastAction } from "../actions";
 import { CampaignEditor } from "./_components/campaign-editor";
 
@@ -52,7 +57,9 @@ async function CampaignDetail({ params, searchParams }: Pick<PageProps<"/dashboa
   const [entry] = await campaignStats(db, business, program, { campaignId: id });
   if (!entry) notFound();
   const { campaign } = entry;
-  const log = await campaignMessages(db, business.id, campaign.id, 10);
+  // Who got a nearby promotion, and when, would say when they were near a spot: totals only (SEC-12).
+  const nearby = campaign.trigger.type === "nearby";
+  const log = nearby ? [] : await campaignMessages(db, business.id, campaign.id, 10);
   const template = findTemplate(campaign.templateKey);
   const tz = business.timezone;
   const automation = campaign.kind === "automation";
@@ -74,7 +81,7 @@ async function CampaignDetail({ params, searchParams }: Pick<PageProps<"/dashboa
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               <CampaignStatusBadge campaign={campaign} />
               <KindBadge campaign={campaign} />
-              <Badge>{automation ? "Automatic" : "Once"}</Badge>
+              <Badge>{campaign.trigger.type === "nearby" ? "Near a spot" : automation ? "Automatic" : "Once"}</Badge>
               {campaign.variants.length > 1 ? <Badge tone="info">A/B test</Badge> : null}
             </div>
             <p className="mt-2 max-w-2xl text-sm text-muted">
@@ -127,6 +134,14 @@ async function CampaignDetail({ params, searchParams }: Pick<PageProps<"/dashboa
           <Clock className="size-4 shrink-0" aria-hidden="true" />
           Goes out {formatDateTime(campaign.scheduledFor, tz)} ({formatRelative(campaign.scheduledFor, now)}).
         </p>
+      ) : null}
+
+      {campaign.trigger.type === "nearby" ? (
+        <NearbySpots
+          trigger={campaign.trigger}
+          segment={campaign.audience.segment}
+          shop={business.latitude !== null && business.longitude !== null ? { latitude: business.latitude, longitude: business.longitude } : null}
+        />
       ) : null}
 
       <Results entry={entry} marketing={marketing} timeZone={tz} />
@@ -186,7 +201,19 @@ async function CampaignDetail({ params, searchParams }: Pick<PageProps<"/dashboa
         </CardBody>
       </Card>
 
-      <MessageLog rows={log} now={now} timeZone={tz} showVersion={campaign.variants.length > 1} />
+      {nearby ? (
+        <Card>
+          <CardHeader title="Recent messages" />
+          <CardBody>
+            <p className="flex items-start gap-2 text-[13px] text-muted">
+              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-good" aria-hidden="true" />
+              To protect members&rsquo; privacy, Loop shows only totals for nearby promotions.
+            </p>
+          </CardBody>
+        </Card>
+      ) : (
+        <MessageLog rows={log} now={now} timeZone={tz} showVersion={campaign.variants.length > 1} />
+      )}
     </>
   );
 }
@@ -489,5 +516,72 @@ function Fact({ label, value, note }: { label: string; value: ReactNode; note?: 
       <dd className="text-lg font-semibold text-ink">{value}</dd>
       {note ? <dd className="text-xs text-muted">{note}</dd> : null}
     </div>
+  );
+}
+
+const hourText = (hour: number) => formatClock(`${String(hour).padStart(2, "0")}:00`);
+
+/** Where and when a nearby promotion can fire, on a map the owner can look at but not change. */
+function NearbySpots({
+  trigger,
+  segment,
+  shop,
+}: {
+  trigger: Extract<CampaignTrigger, { type: "nearby" }>;
+  segment: Segment;
+  shop: LatLng | null;
+}) {
+  const spots = draftsFromSpots(trigger.spots);
+  return (
+    <Card>
+      <CardHeader
+        title="Where it fires"
+        description={`${spots.length} ${spots.length === 1 ? "spot" : "spots"} · ${
+          trigger.activeHours ? describeWindow(trigger.activeHours, hourText) : "Any time"
+        } · ${SEGMENT_LABELS[segment]}`}
+      />
+      <CardBody className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div className="h-64 w-full overflow-hidden rounded-xl border border-line sm:h-80">
+          <LazySpotMap
+            className="size-full"
+            readOnly
+            label={`Map of this promotion's ${spots.length === 1 ? "spot" : "spots"}`}
+            center={spots[0] ?? shop ?? MAP_FALLBACK_CENTER}
+            shop={shop}
+            spots={spots}
+          />
+        </div>
+        <div className="flex flex-col gap-4">
+          <ol className="flex flex-col gap-2">
+            {spots.map((spot, index) => (
+              <li key={spot.key} className="flex items-center gap-3 text-sm">
+                <span
+                  className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-semibold text-white"
+                  aria-hidden="true"
+                >
+                  {index + 1}
+                </span>
+                <span className="min-w-0 flex-1 truncate font-medium text-ink">{spotName(spot, index)}</span>
+                <span className="tabular-nums text-muted">{spot.radiusMeters} m</span>
+              </li>
+            ))}
+          </ol>
+          <dl className="grid gap-3 text-sm">
+            <div>
+              <dt className="text-xs text-muted">When it counts</dt>
+              <dd className="text-ink">{trigger.activeHours ? describeWindow(trigger.activeHours, hourText) : "Any time"}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted">Who can get it</dt>
+              <dd className="text-ink">{SEGMENT_LABELS[segment]}, with nearby alerts on in the Loop iPhone app</dd>
+            </div>
+          </dl>
+          <p className="flex items-start gap-2 text-[13px] text-muted">
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-good" aria-hidden="true" />
+            At most once a day per person, never in quiet hours. Loop never learns where anyone is.
+          </p>
+        </div>
+      </CardBody>
+    </Card>
   );
 }

@@ -95,6 +95,15 @@ export type ApiCard = {
   activeOffer: ApiOffer | null;
   walletPassAvailable: boolean;
   webCardUrl: string;
+  nearbyPromotions: ApiNearbyPromotion[];
+};
+
+/** A promotion the app should watch for: a few circles on the map, and when they count. */
+export type ApiNearbyPromotion = {
+  id: string;
+  spots: Array<{ id: string; latitude: number; longitude: number; radiusMeters: number }>;
+  /** null = any time. Hours are in `timeZone`; endHour 24 means midnight. */
+  activeHours: { weekdays: number[]; startHour: number; endHour: number; timeZone: string } | null;
 };
 
 export type ApiActivityType = "join" | "stamp" | "reward_earned" | "redeem" | "adjust" | "offer" | "other";
@@ -117,6 +126,8 @@ export type ApiMessage = {
   body: string;
   sentAt: string;
   offer: ApiOffer | null;
+  /** The app already showed this as a nearby alert, so it shouldn't notify about it again. */
+  shownAsNearbyAlert: boolean;
 };
 
 export type ApiSavings = {

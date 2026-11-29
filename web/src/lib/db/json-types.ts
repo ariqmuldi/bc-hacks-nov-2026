@@ -107,7 +107,25 @@ export type CampaignTrigger =
   | { type: "birthday" }
   | { type: "time_window"; weekdays: number[]; startHour: number; endHour: number }
   | { type: "became_vip" }
-  | { type: "manual" };
+  | { type: "manual" }
+  /**
+   * The Loop app watches these spots and asks the server when a member walks into one.
+   * The server never learns where anyone is; it only hears which promotion fired.
+   */
+  | { type: "nearby"; spots: NearbySpot[]; activeHours: WeeklyWindow | null };
+
+/** A circle on the map, picked by the business, that sets off a nearby promotion. */
+export type NearbySpot = {
+  id: string;
+  /** Optional name shown to the owner, e.g. "Koerner Library". */
+  label: string;
+  latitude: number;
+  longitude: number;
+  radiusMeters: number;
+};
+
+/** Days (0 = Sunday) and whole hours, in the business's time zone. End hour 24 means midnight. */
+export type WeeklyWindow = { weekdays: number[]; startHour: number; endHour: number };
 
 export type CampaignAudience = {
   segment: Segment;

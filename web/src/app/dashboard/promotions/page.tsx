@@ -363,7 +363,7 @@ function CampaignRow({ stats, entry, timeZone, enable, focus }: RowProps & { sta
   } else {
     when = triggerLabel(campaign);
   }
-  const showAudience = !isAutomation || campaign.trigger.type === "time_window";
+  const showAudience = !isAutomation || campaign.trigger.type === "time_window" || campaign.trigger.type === "nearby";
 
   return (
     <li
@@ -385,7 +385,15 @@ function CampaignRow({ stats, entry, timeZone, enable, focus }: RowProps & { sta
               <CampaignStatusBadge campaign={campaign} />
             )}
             <KindLabel>
-              {!isAutomation ? "Once" : campaign.trigger.type === "time_window" ? "Every week" : marketing ? "Automatic" : "Card update"}
+              {!isAutomation
+                ? "Once"
+                : campaign.trigger.type === "time_window"
+                  ? "Every week"
+                  : campaign.trigger.type === "nearby"
+                    ? "Near a spot"
+                    : marketing
+                      ? "Automatic"
+                      : "Card update"}
             </KindLabel>
             {campaign.variants.length > 1 ? <Badge tone="info">A/B test</Badge> : null}
           </div>
@@ -531,6 +539,11 @@ async function BuilderLoader({
       timeZoneLabel={`${business.timezone.split("/").pop()?.replace(/_/g, " ") ?? business.timezone} time`}
       minSchedule={asLocal(soon)}
       nowLocal={asLocal(local)}
+      shop={
+        business.latitude !== null && business.longitude !== null
+          ? { latitude: business.latitude, longitude: business.longitude }
+          : null
+      }
     />
   );
 }

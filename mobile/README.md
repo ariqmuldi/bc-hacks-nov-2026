@@ -131,12 +131,29 @@ once `APPLE_TEAM_ID` is set there.
   `PATCH /devices/me`, which fails harmlessly without the push entitlement. To turn it on, add the Push
   Notifications capability (it needs a paid developer team, so it isn't in `project.yml`) and have the
   server send pushes to the stored tokens.
-- **Nearby alerts** run entirely on the device with Core Location region monitoring. The app watches up to
-  20 places, posts at most one alert per place per day and three per day in total, and stays quiet between
-  9pm and 9am. Alerts when the app is closed need location set to "Always"; with "While Using" they only
+- **Nearby alerts** use Core Location region monitoring on the device. The app watches up to 20 circles in
+  total: one around each business you've joined where a reward is waiting, you're a stamp or two away, or
+  there's an offer, plus one per spot of each nearby promotion (`Card.nearbyPromotions`), the circles of
+  100 to 1000 m a business drops anywhere on the map, like a library or a bus stop. Rewards come first,
+  then promotions, then near misses, then offers, nearest first. Promotion spots are only watched for cards
+  that accept promotions, in categories you haven't muted, with offer notifications on.
+- **On entry**, the app posts at most one alert per business per day and three per day in total, and never
+  while you're looking at the app (it checks when you walk in, so an app iOS relaunched in the background
+  still alerts). Business alerts are written on the device and never come between 9pm and 9am, phone
+  time. For a promotion spot, the business's own quiet hours apply instead, in its time zone, and the
+  server checks them. The app skips the spot outside the promotion's active hours or when "Offers and
+  promotions" is off in Settings (turning it off also stops watching the spots), then calls
+  `POST /nearby-promotions/{id}/trigger`; the server applies its own guardrails and answers with the
+  message to show, or a reason to show nothing. If the request gets no answer at all (a timeout), the
+  app sends it once more; the server answers a repeat the same day with the same message, and the
+  notification replaces rather than stacks. The app posts that message as a local notification. The
+  server never pushes it and the Wallet card doesn't change, so there's no second notification, and the
+  message comes back from `GET /messages` with `shownAsNearbyAlert: true`, which the app doesn't notify
+  about again. Alerts when the app is closed need location set to "Always"; with "While Using" they only
   arrive while the app is open.
 - **Location never leaves the phone.** Distances are worked out on the device, and the app does not send
-  `lat`/`lng` to the server.
+  `lat`/`lng` to the server. For a nearby promotion the server learns which promotion fired, not where you
+  are or which spot.
 
 ## Apple Wallet
 

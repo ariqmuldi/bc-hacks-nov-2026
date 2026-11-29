@@ -255,5 +255,10 @@ export function describeTrigger(trigger: CampaignTrigger): string {
       return "When a member becomes a VIP";
     case "manual":
       return "Sent once";
+    case "nearby": {
+      const named = trigger.spots.length === 1 ? trigger.spots[0].label : "";
+      if (named) return `Near ${named}`;
+      return trigger.spots.length === 1 ? "Near a spot on the map" : `Near ${trigger.spots.length} spots on the map`;
+    }
   }
 }

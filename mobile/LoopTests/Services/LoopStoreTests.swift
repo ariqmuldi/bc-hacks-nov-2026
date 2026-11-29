@@ -245,6 +245,192 @@ struct LoopStoreTests {
         store.stop()
     }
 
+    // MARK: - Nearby promotions
+
+    private func nearbyMessage(id: String = "msg_nearby") -> LoopMessage {
+        TestData.message(
+            id: id, cardID: "crd_live", businessID: "biz_live", kind: .marketing,
+            sentAt: TestData.now.addingTimeInterval(120), shownAsNearbyAlert: true)
+    }
+
+    @Test func aNearbyPromotionMessageGoesStraightIntoTheInbox() async throws {
+        let (store, server, snapshots) = try makeStore(isReachable: true)
+        await store.start()
+        await server.answerNearbyPromotion(id: "cmp_1", with: nearbyMessage())
+
+        let message = await store.triggerNearbyPromotion(id: "cmp_1")
+
+        #expect(message?.id == "msg_nearby")
+        #expect(store.messages.map(\.id) == ["msg_nearby", "msg_live_1"])
+        #expect(await server.triggeredPromotionIDs == ["cmp_1"])
+        let saved = try #require(await snapshots.load(forServer: serverURL))
+        #expect(saved.messages.map(\.id) == ["msg_nearby", "msg_live_1"])
+        // The server records it too, but it's already known, so it isn't reported as new again.
+        #expect(await store.refreshAll().isEmpty)
+        #expect(await store.pollMessages().isEmpty)
+        #expect(store.messages.map(\.id) == ["msg_nearby", "msg_live_1"])
+        store.stop()
+    }
+
+    @Test func triggeringTheSameMessageTwiceKeepsOneCopy() async throws {
+        let (store, server, _) = try makeStore(isReachable: true)
+        await store.start()
+        await server.answerNearbyPromotion(id: "cmp_1", with: nearbyMessage())
+
+        _ = await store.triggerNearbyPromotion(id: "cmp_1")
+        _ = await store.triggerNearbyPromotion(id: "cmp_1")
+        #expect(store.messages.map(\.id) == ["msg_nearby", "msg_live_1"])
+        store.stop()
+    }
+
+    @Test func aSuppressedPromotionShowsNothingAndIsNotAnError() async throws {
+        let (store, server, _) = try makeStore(isReachable: true)
+        await store.start()
+        await server.suppressNearbyPromotion(id: "cmp_1", reason: "frequency_cap")
+
+        #expect(await store.triggerNearbyPromotion(id: "cmp_1") == nil)
+        #expect(store.messages.map(\.id) == ["msg_live_1"])
+        #expect(store.errorMessage == nil)
+        #expect(store.source == .live)
+        store.stop()
+    }
+
+    @Test func aPromotionTheServerDoesNotKnowShowsNothingAndIsNotAnError() async throws {
+        let (store, server, snapshots) = try makeStore(isReachable: true)
+        await store.start()
+
+        #expect(await store.triggerNearbyPromotion(id: "cmp_gone") == nil)
+        #expect(await server.triggeredPromotionIDs == ["cmp_gone"])
+        #expect(store.errorMessage == nil)
+        #expect(store.source == .live)
+        // An error would stop the snapshot from being saved; this one mustn't.
+        await server.answerNearbyPromotion(id: "cmp_1", with: nearbyMessage())
+        _ = await store.triggerNearbyPromotion(id: "cmp_1")
+        #expect(try #require(await snapshots.load(forServer: serverURL)).messages.first?.id == "msg_nearby")
+        store.stop()
+    }
+
+    @Test func anUnreachableServerShowsNothing() async throws {
+        let (store, server, _) = try makeStore(isReachable: true)
+        await store.start()
+        await server.answerNearbyPromotion(id: "cmp_1", with: nearbyMessage())
+        await server.setReachable(false)
+
+        #expect(await store.triggerNearbyPromotion(id: "cmp_1") == nil)
+        #expect(store.messages.map(\.id) == ["msg_live_1"])
+        guard case .offline = store.source else {
+            Issue.record("Expected the store to go offline, got \(store.source).")
+            return
+        }
+        store.stop()
+    }
+
+    /// The server may have sent the message and only the answer got lost. It answers a repeat
+    /// with the same message, so asking once more is safe.
+    @Test(arguments: [
+        APIError.unreachable("The request timed out.") as any Error,
+        URLError(.timedOut) as any Error,
+    ])
+    func aLostAnswerIsAskedForOnceMore(failure: any Error) async throws {
+        let (store, server, _) = try makeStore(isReachable: true)
+        await store.start()
+        await server.answerNearbyPromotion(id: "cmp_1", with: nearbyMessage())
+        await server.failNextNearbyTriggers(with: [failure])
+
+        #expect(await store.triggerNearbyPromotion(id: "cmp_1")?.id == "msg_nearby")
+        #expect(await server.triggeredPromotionIDs == ["cmp_1", "cmp_1"])
+        #expect(store.messages.map(\.id) == ["msg_nearby", "msg_live_1"])
+        #expect(store.source == .live)
+        store.stop()
+    }
+
+    @Test func aLostAnswerIsAskedForOnceMoreBeforeTheStoreStarts() async throws {
+        let (store, server, _) = try makeStore(isReachable: true)
+        await server.answerNearbyPromotion(id: "cmp_1", with: nearbyMessage())
+        await server.failNextNearbyTriggers(with: [APIError.unreachable("The request timed out.")])
+
+        #expect(await store.triggerNearbyPromotion(id: "cmp_1")?.id == "msg_nearby")
+        #expect(await server.triggeredPromotionIDs == ["cmp_1", "cmp_1"])
+        store.stop()
+    }
+
+    @Test func aLostAnswerIsAskedForOnlyOnceMore() async throws {
+        let (store, server, _) = try makeStore(isReachable: true)
+        await store.start()
+        await server.answerNearbyPromotion(id: "cmp_1", with: nearbyMessage())
+        let lost = APIError.unreachable("The request timed out.")
+        await server.failNextNearbyTriggers(with: [lost, lost, lost])
+
+        #expect(await store.triggerNearbyPromotion(id: "cmp_1") == nil)
+        #expect(await server.triggeredPromotionIDs == ["cmp_1", "cmp_1"])
+        store.stop()
+    }
+
+    /// An HTTP error is the server's answer, so asking again wouldn't change it.
+    @Test func anErrorFromTheServerIsNotAskedAgain() async throws {
+        let (store, server, _) = try makeStore(isReachable: true)
+        await store.start()
+        await server.answerNearbyPromotion(id: "cmp_1", with: nearbyMessage())
+        await server.failNextNearbyTriggers(with: [APIError.server("Something went wrong on the server (500).")])
+
+        #expect(await store.triggerNearbyPromotion(id: "cmp_1") == nil)
+        #expect(await server.triggeredPromotionIDs == ["cmp_1"])
+        #expect(store.source == .live)
+        store.stop()
+    }
+
+    @Test func whileOfflineTheServerIsStillAskedBecauseItMayBeBack() async throws {
+        let (store, server, _) = try makeStore(isReachable: false, snapshot: savedSnapshot())
+        await store.start()
+        #expect(store.source == .offline(lastUpdated: TestData.now))
+        await server.setReachable(true)
+        await server.answerNearbyPromotion(id: "cmp_1", with: nearbyMessage())
+
+        #expect(await store.triggerNearbyPromotion(id: "cmp_1")?.id == "msg_nearby")
+        #expect(store.messages.map(\.id) == ["msg_nearby", "msg_saved"])
+        store.stop()
+    }
+
+    @Test func beforeTheStoreStartsTheServerIsAskedDirectly() async throws {
+        // A region event can relaunch the app in the background before anything else runs.
+        let (store, server, snapshots) = try makeStore(isReachable: true)
+        await server.answerNearbyPromotion(id: "cmp_1", with: nearbyMessage())
+
+        #expect(await store.triggerNearbyPromotion(id: "cmp_1")?.id == "msg_nearby")
+        #expect(store.source == .connecting)
+        // Nothing is saved over the real snapshot before it has been loaded.
+        #expect(await snapshots.load(forServer: serverURL) == nil)
+        store.stop()
+    }
+
+    @Test func beforeTheStoreStartsAnUnreachableServerDoesNotSwitchToSampleData() async throws {
+        let (store, server, _) = try makeStore(isReachable: false)
+        await server.answerNearbyPromotion(id: "cmp_1", with: nearbyMessage())
+
+        #expect(await store.triggerNearbyPromotion(id: "cmp_1") == nil)
+        #expect(store.source == .connecting)
+        #expect(!store.hasLoaded)
+        #expect(store.cards.isEmpty)
+        store.stop()
+    }
+
+    @Test func sampleDataNeverAlerts() async throws {
+        let (store, server, _) = try makeStore(isReachable: false)
+        await store.start()
+        #expect(store.source == .sample)
+
+        #expect(await store.triggerNearbyPromotion(id: "cmp_tidewater_nearby") == nil)
+        #expect(await server.triggeredPromotionIDs.isEmpty)
+        store.stop()
+    }
+
+    @Test func theSampleServerNeverAlertsEither() async throws {
+        let sample = SampleLoopAPI(fixtures: try SampleFixtures.load())
+        let answer = try await sample.triggerNearbyPromotion(id: "cmp_tidewater_nearby")
+        #expect(answer.message == nil)
+        #expect(answer.reason == "ended")
+    }
+
     @Test func pollingDoesNothingOnSampleData() async throws {
         let (store, _, _) = try makeStore(isReachable: false)
         await store.start()

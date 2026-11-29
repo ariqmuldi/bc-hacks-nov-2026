@@ -180,6 +180,10 @@ private struct NotificationSettingsSection: View {
         } footer: {
             Text(footerText)
         }
+        // Promotion spots are only watched while offer notifications are on.
+        .task(id: app.preferences.notifiesAboutOffers) {
+            await app.updateNearbyAlertRegions()
+        }
     }
 
     private var mutedSummary: String {
@@ -232,7 +236,7 @@ private struct NearbyAlertSettingsSection: View {
             }
 
             if app.preferences.isNearbyAlertsEnabled {
-                LabeledContent("Places being watched", value: "\(app.nearbyAlerts.monitoredBusinessIDs.count)")
+                LabeledContent("Places being watched", value: "\(app.nearbyAlerts.monitoredRegionIDs.count)")
                 if let problem = app.nearbyAlerts.monitoringProblem {
                     Label(
                         "iOS isn't watching them right now: \(problem).", systemImage: "exclamationmark.triangle.fill"
@@ -269,8 +273,9 @@ private struct NearbyAlertSettingsSection: View {
     private var footerText: String {
         let rules =
             "A reminder when you walk past a place where a reward is waiting, you're a stamp or two away, "
-            + "or there's an offer. At most one per place per day, never between 9pm and 9am. "
-            + "Your location stays on your phone."
+            + "or there's an offer, or into a spot a business you've joined picked for a promotion, like "
+            + "a library or bus stop. At most one per business per day, never between 9pm and 9am. "
+            + "Your location stays on your phone: for a promotion, Loop only tells the server which one fired."
         guard app.preferences.isNearbyAlertsEnabled else { return rules }
         switch app.location.authorization {
         case .always:

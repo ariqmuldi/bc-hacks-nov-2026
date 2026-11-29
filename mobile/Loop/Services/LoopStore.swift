@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 import Observation
 
 /// The app's shared data (businesses, cards, messages, savings) and where it currently comes from.
@@ -48,6 +49,7 @@ final class LoopStore {
     @ObservationIgnored private var reconnectTask: Task<Void, Never>?
     /// `false` until messages have been loaded once, so the first load doesn't count as "new".
     @ObservationIgnored private var hasMessageBaseline = false
+    @ObservationIgnored private let logger = Logger(subsystem: "com.loop.app", category: "store")
 
     init(
         serverURL: URL,
@@ -257,6 +259,76 @@ final class LoopStore {
         } catch {
             record(error)
         }
+    }
+
+    /// Tells the server the user walked into one of a nearby promotion's spots, and returns the
+    /// message to show, or `nil` when nothing should be shown.
+    ///
+    /// Only the promotion's id is sent, never a location. The message is added to the inbox right
+    /// away, so the next refresh doesn't count it as new. Failures (offline, a promotion that no
+    /// longer exists, too many calls) just mean no alert: they aren't shown as an error, because
+    /// the user didn't ask for anything. A request that gets no answer at all is sent once more:
+    /// the server may have sent the message already, and answers a repeat the same day with it.
+    func triggerNearbyPromotion(id: String) async -> LoopMessage? {
+        let result: NearbyPromotionTrigger
+        do {
+            switch source {
+            case .sample:
+                // Sample data is never the user's own, so it never alerts.
+                return nil
+            case .connecting, .offline:
+                // A region event can relaunch the app in the background before the store has
+                // started, or wake it while the store still thinks the server is away. Ask the
+                // server directly, without switching to sample or saved data on a failure.
+                result = try await Self.askingAgainIfUnanswered { [live] in
+                    try await live.triggerNearbyPromotion(id: id)
+                }
+            case .live:
+                result = try await perform { api in
+                    try await Self.askingAgainIfUnanswered { try await api.triggerNearbyPromotion(id: id) }
+                }
+            }
+        } catch {
+            logger.notice(
+                "Nearby promotion \(id, privacy: .public) not triggered: \(String(describing: error), privacy: .public)"
+            )
+            return nil
+        }
+        guard let message = result.message else {
+            logger.notice(
+                "Nearby promotion \(id, privacy: .public) not shown: \(result.reason ?? "no reason", privacy: .public)")
+            return nil
+        }
+        if !messages.contains(where: { $0.id == message.id }) {
+            messages = Array(([message] + messages).sorted { $0.sentAt > $1.sentAt }.prefix(200))
+            await saveSnapshotIfLive()
+        }
+        return message
+    }
+
+    /// Sends a request once more when it got no answer at all, for example because it timed out.
+    ///
+    /// Only for requests the server treats as idempotent: it may have handled the first one and
+    /// only the answer got lost. An HTTP error is an answer, so it isn't sent again.
+    private nonisolated static func askingAgainIfUnanswered<Value: Sendable>(
+        _ request: @Sendable () async throws -> Value
+    ) async throws -> Value {
+        do {
+            return try await request()
+        } catch let error where isUnanswered(error) {
+            return try await request()
+        }
+    }
+
+    /// Whether a request failed in transit, rather than with an answer from the server.
+    nonisolated static func isUnanswered(_ error: any Error) -> Bool {
+        if let apiError = error as? APIError {
+            return apiError.isUnreachable
+        }
+        if let urlError = error as? URLError {
+            return [.timedOut, .networkConnectionLost, .cannotConnectToHost].contains(urlError.code)
+        }
+        return false
     }
 
     /// Stops background work. Call before replacing the store.

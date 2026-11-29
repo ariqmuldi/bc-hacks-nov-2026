@@ -103,6 +103,11 @@ extension APIEndpoint {
             method: .post, path: "/taps/complete",
             body: try encode(CompleteTapBody(tapSession: session, action: action)))
     }
+
+    /// Carries no body: the server learns which promotion fired, not where the user is.
+    static func triggerNearbyPromotion(id: String) -> APIEndpoint {
+        APIEndpoint(method: .post, path: "/nearby-promotions/\(encodedPathComponent(id))/trigger")
+    }
 }
 
 // MARK: - Helpers

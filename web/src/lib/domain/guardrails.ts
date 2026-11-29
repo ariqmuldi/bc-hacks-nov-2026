@@ -2,7 +2,15 @@
 import type { CampaignVariant } from "@/lib/db/json-types";
 import { isQuietHours, quietHoursEnd } from "@/lib/time";
 
-export type SkipReason = "opted_out" | "card_removed" | "blocked" | "frequency_cap" | "budget" | "cooldown";
+export type SkipReason =
+  | "opted_out"
+  | "card_removed"
+  | "blocked"
+  | "frequency_cap"
+  | "budget"
+  | "cooldown"
+  /** Only for messages that are pointless later, such as nearby alerts. Others wait instead. */
+  | "quiet_hours";
 
 export type SendDecision =
   | { action: "send" }

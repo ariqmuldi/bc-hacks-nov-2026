@@ -102,6 +102,10 @@ actor LiveLoopAPI: LoopAPI {
         _ = try await data(for: .updatePushToken(pushToken))
     }
 
+    func triggerNearbyPromotion(id: String) async throws -> NearbyPromotionTrigger {
+        try await send(.triggerNearbyPromotion(id: id))
+    }
+
     // MARK: - Requests
 
     private func send<Response: Decodable>(_ endpoint: APIEndpoint) async throws -> Response {

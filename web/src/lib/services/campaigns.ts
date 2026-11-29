@@ -10,7 +10,7 @@ import { newId } from "@/lib/ids";
 import { DAY_MS } from "@/lib/time";
 import { sendBroadcast } from "./automations";
 import type { BroadcastSummary } from "./automations";
-import { cardsInSegment } from "./customers";
+import { cardsInSegment, notNearbyCampaign } from "./customers";
 
 async function audit(
   tx: DbOrTx,
@@ -269,7 +269,9 @@ export async function createAutomation(
     "marketing",
   );
   if (settings.variants.length === 0) return { ok: false, reason: "no_message" };
-  const segment = type === "time_window" && automation.segment !== "removed" ? automation.segment : "all";
+  // Weekly and nearby promotions reach an audience the owner picks; event triggers pick their own people.
+  const picksAudience = type === "time_window" || type === "nearby";
+  const segment = picksAudience && automation.segment !== "removed" ? automation.segment : "all";
   const campaign = await db.transaction(async (tx) => {
     const [created] = await tx
       .insert(campaigns)
@@ -485,6 +487,10 @@ export type CampaignMessageRow = {
   convertedAt: Date | null;
 };
 
+/**
+ * The latest messages of one campaign, one row per customer. Empty for a nearby promotion:
+ * a named row with a time would say when that person was near a spot (PRD SEC-12).
+ */
 export async function campaignMessages(
   db: DbOrTx,
   businessId: string,
@@ -508,7 +514,8 @@ export async function campaignMessages(
     })
     .from(messages)
     .innerJoin(cards, eq(cards.id, messages.cardId))
-    .where(and(eq(messages.businessId, businessId), eq(messages.campaignId, campaignId)))
+    .innerJoin(campaigns, eq(campaigns.id, messages.campaignId))
+    .where(and(eq(messages.businessId, businessId), eq(messages.campaignId, campaignId), notNearbyCampaign))
     .orderBy(desc(messages.createdAt), desc(messages.id))
     .limit(limit);
 }
@@ -537,6 +544,8 @@ export function skipReasonLabel(reason: string | null): string {
       return "Weekly offer budget used up";
     case "cooldown":
       return "Got this campaign too recently";
+    case "quiet_hours":
+      return "Walked by during quiet hours";
     case "campaign_paused":
       return "The campaign was paused before it went out";
     default:

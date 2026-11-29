@@ -21,6 +21,8 @@ enum MessageNotificationPlanner {
     ) -> [LocalNotification] {
         messages
             .filter { message in
+                // The app already showed it, as a nearby alert, when the user walked past.
+                guard !message.shownAsNearbyAlert else { return false }
                 switch message.kind {
                 case .transactional:
                     return settings.notifiesAboutUpdates
@@ -32,13 +34,17 @@ enum MessageNotificationPlanner {
             }
             .sorted { $0.sentAt > $1.sentAt }
             .prefix(maximumPerBatch)
-            .map { message in
-                LocalNotification(
-                    id: "message-\(message.id)",
-                    title: message.businessName,
-                    body: message.body,
-                    link: .card(id: message.cardID),
-                    threadID: message.businessID)
-            }
+            .map(notification(for:))
+    }
+
+    /// The notification for one message. Nearby promotion alerts use it too, so the same message
+    /// posted twice replaces the first notification instead of stacking.
+    static func notification(for message: LoopMessage) -> LocalNotification {
+        LocalNotification(
+            id: "message-\(message.id)",
+            title: message.businessName,
+            body: message.body,
+            link: .card(id: message.cardID),
+            threadID: message.businessID)
     }
 }

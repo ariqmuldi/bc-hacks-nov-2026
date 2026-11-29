@@ -4,7 +4,9 @@ import type { Db } from "@/lib/db/client";
 import { businesses, cards, tapKeys, users, walletRegistrations } from "@/lib/db/schema";
 import type { Business } from "@/lib/db/schema";
 import { createBusiness } from "@/lib/services/businesses";
+import { createAutomation } from "@/lib/services/campaigns";
 import { addStamps, loadProgramContext, registerDevice } from "@/lib/services/cards";
+import { triggerNearbyPromotion } from "@/lib/services/nearby";
 import { currentDisplayCode } from "@/lib/services/taps";
 import { DAY_MS, MINUTE_MS } from "@/lib/time";
 import { cardForPass, isNotModified, registerPassDevice, unregisterPassDevice, updatedSerials } from "@/lib/wallet/web-service";
@@ -261,7 +263,7 @@ describe("cards", () => {
       [
         "id", "businessId", "business", "stamps", "stampsRequired", "rewardsAvailable", "rewards",
         "lifetimeVisits", "totalSavedCents", "joinedAt", "lastVisitAt", "marketingOptIn", "scanCode",
-        "latestMessage", "activeOffer", "walletPassAvailable", "webCardUrl",
+        "latestMessage", "activeOffer", "walletPassAvailable", "webCardUrl", "nearbyPromotions",
       ].sort(),
     );
     expect(mine[0].walletPassAvailable).toBe(false);
@@ -301,6 +303,48 @@ describe("cards", () => {
     expect(await loadMessages(db, { cardIds: [cardId], since: T0, limit: 100 })).toHaveLength(1);
     expect(await loadMessages(db, { cardIds: [cardId], since: at(60), limit: 100 })).toHaveLength(0);
     expect(await loadMessages(db, { cardIds: [], limit: 100 })).toEqual([]);
+  });
+
+  it("lists nearby promotions on the card and flags the messages they send", async () => {
+    const caller = await newCaller();
+    const joined = await handleTap({ db, caller, now: T0, options: options(T0) }, tapUrl());
+    const cardId = joined.card?.id ?? "";
+    const created = await createAutomation(db, {
+      business: cafe,
+      automation: {
+        name: "Library",
+        segment: "all",
+        trigger: {
+          type: "nearby",
+          spots: [{ id: "s1", label: "Koerner Library", latitude: 49.2667, longitude: -123.255, radiusMeters: 200 }],
+          activeHours: { weekdays: [1, 2, 3, 4, 5], startHour: 9, endHour: 18 },
+        },
+        variants: [{ id: "a", body: "Free cookie with any drink, two minutes away.", weight: 1 }],
+        offerTemplate: null,
+        holdoutPercent: 0,
+        priority: 65,
+        cooldownDays: 1,
+        active: true,
+      },
+      actor: { type: "user", id: "usr_api", name: "Owner" },
+      now: T0,
+    });
+    if (!created.ok) throw new Error(created.reason);
+
+    const [card] = await loadCards(db, caller, options(at(5)));
+    expect(card.nearbyPromotions).toEqual([
+      {
+        id: created.campaign.id,
+        spots: [{ id: "s1", latitude: 49.2667, longitude: -123.255, radiusMeters: 200 }],
+        activeHours: { weekdays: [1, 2, 3, 4, 5], startHour: 9, endHour: 18, timeZone: "America/Vancouver" },
+      },
+    ]);
+
+    const result = await triggerNearbyPromotion(db, { campaignId: created.campaign.id, consumerId: caller.consumerId, now: at(10) });
+    expect(result.status).toBe("sent");
+    const listed = await loadMessages(db, { cardIds: [cardId], limit: 100 });
+    expect(listed[0]).toMatchObject({ body: "Free cookie with any drink, two minutes away.", shownAsNearbyAlert: true });
+    expect(listed.slice(1).every((message) => !message.shownAsNearbyAlert)).toBe(true);
   });
 });
 

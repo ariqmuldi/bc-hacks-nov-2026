@@ -46,10 +46,17 @@ type NewMessage = {
   dedupeKey?: string | null;
 };
 
-/** Records a message as sent and shows it on the card. Pushing to devices happens after commit. */
-export async function recordSentMessage(tx: DbOrTx, input: NewMessage): Promise<Message> {
+/**
+ * Records a message as sent and shows it on the card. Pushing to devices happens after commit.
+ * `updatesCard: false` leaves the card's offer area alone, for messages the Loop app shows
+ * itself (nearby alerts): changing it would make Wallet announce the same message again.
+ */
+export async function recordSentMessage(
+  tx: DbOrTx,
+  input: NewMessage & { updatesCard?: boolean },
+): Promise<Message> {
   const body = truncateForLockScreen(input.body);
-  await setCardMessage(tx, input.cardId, body, input.now);
+  if (input.updatesCard !== false) await setCardMessage(tx, input.cardId, body, input.now);
   const [message] = await tx
     .insert(messages)
     .values({

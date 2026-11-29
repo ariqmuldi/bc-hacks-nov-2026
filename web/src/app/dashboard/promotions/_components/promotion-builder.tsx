@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, Clock, Gift, MapPin, Repeat, Send, Users, Zap } from "lucide-react";
+import { CalendarClock, Clock, Gift, MapPin, Repeat, Send, ShieldCheck, Users, Zap } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import type { ReactNode } from "react";
@@ -12,11 +12,14 @@ import { OFFER_KINDS, SEGMENTS } from "@/lib/db/json-types";
 import type { OfferKind, Segment } from "@/lib/db/json-types";
 import { SEGMENT_LABELS } from "@/lib/domain/lifecycle";
 import type { MessageVars } from "@/lib/domain/message-text";
+import type { DraftSpot, LatLng } from "@/lib/domain/nearby-spots";
 import { EVENT_OPTIONS, PROMOTION_EVENTS, WEEKDAY_LABELS } from "@/lib/domain/promotion-triggers";
 import type { PromotionEvent } from "@/lib/domain/promotion-triggers";
 import { formatClock } from "@/lib/time";
 import { createPromotionAction } from "../actions";
 import { MessageFields, OfferFields } from "./campaign-fields";
+import type { FieldErrors } from "./campaign-fields";
+import { NearbySpotPicker } from "./nearby-spot-picker";
 
 export type AudienceNumbers = { total: number; optedOut: number; overCap: number; blocked: number; reachable: number };
 
@@ -31,17 +34,20 @@ type Props = {
   minSchedule: string;
   /** "Now" in the business's time zone, as a datetime-local value. */
   nowLocal: string;
+  /** The business's own pin, where the nearby map opens. Null when it has none. */
+  shop: LatLng | null;
 };
 
-type When = "once" | "weekly" | "event" | "perk";
+type When = "once" | "weekly" | "event" | "nearby" | "perk";
+type NearbyHours = "any" | "window";
 type Mode = "now" | "schedule" | "draft";
 
-const WHEN: Array<{ key: When | "nearby"; label: string; help: string; icon: ReactNode }> = [
+const WHEN: Array<{ key: When; label: string; help: string; icon: ReactNode }> = [
   { key: "once", label: "Once", help: "Now or at a set time", icon: <Send aria-hidden="true" /> },
   { key: "weekly", label: "Every week", help: "Days and hours you pick", icon: <Repeat aria-hidden="true" /> },
   { key: "event", label: "When something happens", help: "Birthday, close to a reward…", icon: <Zap aria-hidden="true" /> },
+  { key: "nearby", label: "Near a spot", help: "Places you pick on a map", icon: <MapPin aria-hidden="true" /> },
   { key: "perk", label: "Perk for everyone", help: "At the tap, no message", icon: <Gift aria-hidden="true" /> },
-  { key: "nearby", label: "Near the shop", help: "Coming soon", icon: <MapPin aria-hidden="true" /> },
 ];
 
 const MODES: Array<{ key: Mode; label: string }> = [
@@ -71,7 +77,7 @@ const hourLabel = (hour: number) => formatClock(`${String(hour % 24).padStart(2,
 
 /** Add a promotion: pick when it happens, who it reaches, and what it says or gives. */
 export function PromotionBuilder(props: Props) {
-  const { businessName, vars, estimates, defaults, capPerWeek, timeZoneLabel, minSchedule, nowLocal } = props;
+  const { businessName, vars, estimates, defaults, capPerWeek, timeZoneLabel, minSchedule, nowLocal, shop } = props;
   const [state, action] = useActionState(createPromotionAction, null);
   const [when, setWhen] = useState<When>("once");
   const [mode, setMode] = useState<Mode>("now");
@@ -79,6 +85,11 @@ export function PromotionBuilder(props: Props) {
   const [holdout, setHoldout] = useState(defaults.holdoutPercent);
   const [event, setEvent] = useState<PromotionEvent>("stamps_from_reward");
   const [perkKind, setPerkKind] = useState<OfferKind>("double_stamps");
+  // Kept here rather than in the sections that show them, so switching "When" away and back keeps them.
+  const [nearbyHours, setNearbyHours] = useState<NearbyHours>("any");
+  const [spots, setSpots] = useState<DraftSpot[]>([]);
+  const [weeklyHours, setWeeklyHours] = useState<WeeklyHours>({ weekdays: [2, 4], startHour: 14, endHour: 16 });
+  const [nearbyWindow, setNearbyWindow] = useState<WeeklyHours>({ weekdays: [1, 2, 3, 4, 5], startHour: 11, endHour: 14 });
   const errors = state?.fields;
   const sendsMessage = when !== "perk";
   const estimate = estimates[segment];
@@ -98,7 +109,10 @@ export function PromotionBuilder(props: Props) {
         : "Start promotion";
 
   return (
-    <form action={action} className="flex flex-col gap-4">
+    // React resets a form after its action returns. Every success here navigates away, so a reset
+    // only ever follows an error, where it would wipe the days and hours and flip controlled
+    // radios back to their first value while the page still shows the old choice.
+    <form action={action} onReset={(event) => event.preventDefault()} className="flex flex-col gap-4">
       <input type="hidden" name="when" value={when} />
       {state && !state.ok ? <FormMessage tone="error">{state.message}</FormMessage> : null}
 
@@ -108,15 +122,13 @@ export function PromotionBuilder(props: Props) {
           <fieldset className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
             <legend className="sr-only">When it happens</legend>
             {WHEN.map((item) => {
-              const disabled = item.key === "nearby";
               const selected = item.key === when;
               return (
                 <label
                   key={item.key}
                   className={cn(
-                    "flex flex-col gap-1 rounded-xl border p-3",
-                    disabled ? "cursor-not-allowed border-dashed border-line opacity-60" : "cursor-pointer",
-                    selected ? "border-ink bg-canvas" : !disabled && "border-line hover:bg-canvas",
+                    "flex cursor-pointer flex-col gap-1 rounded-xl border p-3",
+                    selected ? "border-ink bg-canvas" : "border-line hover:bg-canvas",
                   )}
                 >
                   <span className="flex items-center gap-2 text-sm font-medium text-ink [&>svg]:size-4">
@@ -125,10 +137,7 @@ export function PromotionBuilder(props: Props) {
                       name="whenChoice"
                       value={item.key}
                       checked={selected}
-                      disabled={disabled}
-                      onChange={() => {
-                        if (item.key !== "nearby") setWhen(item.key);
-                      }}
+                      onChange={() => setWhen(item.key)}
                       className="accent-ink"
                     />
                     {item.icon}
@@ -181,45 +190,63 @@ export function PromotionBuilder(props: Props) {
       {when === "weekly" ? (
         <Card>
           <CardHeader title="Which days and hours" description={timeZoneLabel} />
-          <CardBody className="flex flex-col gap-4">
-            <fieldset className="flex flex-col gap-1.5">
-              <legend className="text-[13px] font-medium text-ink-2">Days</legend>
-              <div className="flex flex-wrap gap-2">
-                {WEEKDAY_LABELS.map((label, day) => (
-                  <label key={label} className="flex cursor-pointer items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm text-ink hover:bg-canvas has-checked:border-ink has-checked:bg-canvas">
-                    <input type="checkbox" name="weekdays" value={day} defaultChecked={day === 2 || day === 4} className="accent-ink" />
-                    {label}
+          <CardBody>
+            <WeeklyHoursFields errors={errors} value={weeklyHours} onChange={setWeeklyHours} />
+          </CardBody>
+        </Card>
+      ) : null}
+
+      {when === "nearby" ? (
+        <>
+          <Card>
+            <CardHeader title="Where" description="Up to 5 circles anywhere on the map, each reaching 100 m to 1 km from its centre." />
+            <CardBody>
+              <NearbySpotPicker shop={shop} spots={spots} setSpots={setSpots} error={errors?.spots} />
+            </CardBody>
+          </Card>
+          <Card>
+            <CardHeader title="When it counts" description={timeZoneLabel} />
+            <CardBody className="flex flex-col gap-4">
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="When it counts">
+                {(
+                  [
+                    { key: "any", label: "Any time" },
+                    { key: "window", label: "Only on certain days and hours" },
+                  ] as const
+                ).map((item) => (
+                  <label
+                    key={item.key}
+                    className={cn(
+                      "flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm",
+                      nearbyHours === item.key ? "border-ink bg-canvas font-medium text-ink" : "border-line text-ink-2 hover:bg-canvas",
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name="nearbyHours"
+                      value={item.key}
+                      checked={nearbyHours === item.key}
+                      onChange={() => setNearbyHours(item.key)}
+                      className="accent-ink"
+                    />
+                    {item.label}
                   </label>
                 ))}
               </div>
-              {errors?.weekdays ? (
-                <p role="alert" className="text-[13px] text-bad">
-                  {errors.weekdays}
-                </p>
+              {nearbyHours === "window" ? (
+                <WeeklyHoursFields errors={errors} value={nearbyWindow} onChange={setNearbyWindow} />
               ) : null}
-            </fieldset>
-            <div className="flex flex-wrap gap-4">
-              <Field label="From" htmlFor="startHour" error={errors?.startHour} className="w-40">
-                <Select id="startHour" name="startHour" defaultValue="14">
-                  {Array.from({ length: 24 }, (_, hour) => (
-                    <option key={hour} value={hour}>
-                      {hourLabel(hour)}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="Until" htmlFor="endHour" error={errors?.endHour} className="w-40">
-                <Select id="endHour" name="endHour" defaultValue="16">
-                  {Array.from({ length: 24 }, (_, index) => index + 1).map((hour) => (
-                    <option key={hour} value={hour}>
-                      {hour === 24 ? "Midnight" : hourLabel(hour)}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-            </div>
-          </CardBody>
-        </Card>
+              <p className="flex items-start gap-2 rounded-xl bg-canvas px-3 py-2.5 text-[13px] text-ink-2">
+                <ShieldCheck className="mt-0.5 size-4 shrink-0 text-good" aria-hidden="true" />
+                <span>
+                  Only members who already have your card, take promotions, and turned on nearby alerts in the Loop iPhone
+                  app can get it. Each person gets it at most once a day, never during quiet hours, and it counts toward the
+                  weekly limit. Their phone notices when they walk in; Loop never learns where anyone is.
+                </span>
+              </p>
+            </CardBody>
+          </Card>
+        </>
       ) : null}
 
       {when === "event" ? (
@@ -269,7 +296,7 @@ export function PromotionBuilder(props: Props) {
         </Card>
       ) : null}
 
-      {when === "once" || when === "weekly" ? (
+      {when === "once" || when === "weekly" || when === "nearby" ? (
         <Card>
           <CardHeader title="Who gets it" />
           <CardBody className="flex flex-col gap-4">
@@ -289,7 +316,8 @@ export function PromotionBuilder(props: Props) {
               role="status"
               title={`${estimate.total} in the group, minus ${estimate.optedOut} who turned promotions off, ${estimate.overCap} already at ${capPerWeek} this week${estimate.blocked > 0 ? `, ${estimate.blocked} blocked` : ""} and ${heldBack} held out.`}
             >
-              <span className="font-semibold text-ink">{willReceive.toLocaleString("en-CA")}</span> will get it
+              <span className="font-semibold text-ink">{willReceive.toLocaleString("en-CA")}</span>{" "}
+              {when === "nearby" ? "could get it, if they walk by with nearby alerts on" : "will get it"}
             </p>
           </CardBody>
         </Card>
@@ -376,7 +404,13 @@ export function PromotionBuilder(props: Props) {
 
       <div className="flex flex-wrap items-center gap-3">
         <SubmitButton variant={when === "once" && mode === "now" ? "brand" : "primary"} size="lg" pendingLabel="Working…">
-          {when === "once" && mode === "schedule" ? <Clock aria-hidden="true" /> : when === "weekly" ? <CalendarClock aria-hidden="true" /> : null}
+          {when === "once" && mode === "schedule" ? (
+            <Clock aria-hidden="true" />
+          ) : when === "weekly" ? (
+            <CalendarClock aria-hidden="true" />
+          ) : when === "nearby" ? (
+            <MapPin aria-hidden="true" />
+          ) : null}
           {submitLabel}
         </SubmitButton>
         <Link href="/dashboard/promotions" className="text-sm font-medium text-ink-2 hover:underline">
@@ -384,5 +418,81 @@ export function PromotionBuilder(props: Props) {
         </Link>
       </div>
     </form>
+  );
+}
+
+type WeeklyHours = { weekdays: number[]; startHour: number; endHour: number };
+
+type WeeklyHoursProps = {
+  errors: FieldErrors;
+  value: WeeklyHours;
+  onChange: (next: WeeklyHours) => void;
+};
+
+/** Days and whole hours, as the `weekdays`, `startHour` and `endHour` fields every weekly picker shares. */
+function WeeklyHoursFields({ errors, value, onChange }: WeeklyHoursProps) {
+  return (
+    <div className="flex flex-col gap-4">
+      <fieldset className="flex flex-col gap-1.5">
+        <legend className="text-[13px] font-medium text-ink-2">Days</legend>
+        <div className="flex flex-wrap gap-2">
+          {WEEKDAY_LABELS.map((label, day) => (
+            <label key={label} className="flex cursor-pointer items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm text-ink hover:bg-canvas has-checked:border-ink has-checked:bg-canvas">
+              <input
+                type="checkbox"
+                name="weekdays"
+                value={day}
+                checked={value.weekdays.includes(day)}
+                onChange={(change) =>
+                  onChange({
+                    ...value,
+                    weekdays: change.target.checked
+                      ? [...value.weekdays, day].sort((a, b) => a - b)
+                      : value.weekdays.filter((item) => item !== day),
+                  })
+                }
+                className="accent-ink"
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+        {errors?.weekdays ? (
+          <p role="alert" className="text-[13px] text-bad">
+            {errors.weekdays}
+          </p>
+        ) : null}
+      </fieldset>
+      <div className="flex flex-wrap gap-4">
+        <Field label="From" htmlFor="startHour" error={errors?.startHour} className="w-40">
+          <Select
+            id="startHour"
+            name="startHour"
+            value={String(value.startHour)}
+            onChange={(change) => onChange({ ...value, startHour: Number(change.target.value) })}
+          >
+            {Array.from({ length: 24 }, (_, hour) => (
+              <option key={hour} value={hour}>
+                {hourLabel(hour)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Until" htmlFor="endHour" error={errors?.endHour} className="w-40">
+          <Select
+            id="endHour"
+            name="endHour"
+            value={String(value.endHour)}
+            onChange={(change) => onChange({ ...value, endHour: Number(change.target.value) })}
+          >
+            {Array.from({ length: 24 }, (_, index) => index + 1).map((hour) => (
+              <option key={hour} value={hour}>
+                {hour === 24 ? "Midnight" : hourLabel(hour)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      </div>
+    </div>
   );
 }

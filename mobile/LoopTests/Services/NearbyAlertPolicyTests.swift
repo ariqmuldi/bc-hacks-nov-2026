@@ -13,7 +13,8 @@ struct NearbyAlertPolicyTests {
         at date: Date? = nil,
         history: NearbyAlertHistory = NearbyAlertHistory(),
         isEnabled: Bool = true,
-        isAppActive: Bool = false
+        isAppActive: Bool = false,
+        respectsQuietHours: Bool = true
     ) -> NearbyAlertPolicy.Decision {
         policy.decision(
             forBusinessID: businessID,
@@ -21,7 +22,8 @@ struct NearbyAlertPolicyTests {
             history: history,
             calendar: calendar,
             isEnabled: isEnabled,
-            isAppActive: isAppActive)
+            isAppActive: isAppActive,
+            respectsQuietHours: respectsQuietHours)
     }
 
     @Test func deliversInTheDaytimeWhenNothingStandsInTheWay() {
@@ -46,6 +48,29 @@ struct NearbyAlertPolicyTests {
         #expect(decide(at: TestData.vancouverTime(hour: 20, minute: 59)) == .deliver)
         #expect(decide(at: TestData.vancouverTime(hour: 8, minute: 59)) == .suppress(.quietHours))
         #expect(decide(at: TestData.vancouverTime(hour: 21)) == .suppress(.quietHours))
+    }
+
+    /// A nearby promotion's business sets its own quiet hours, which the server applies.
+    @Test(arguments: [7, 8, 21, 23])
+    func canSkipThePhonesQuietHours(hour: Int) {
+        #expect(decide(at: TestData.vancouverTime(hour: hour), respectsQuietHours: false) == .deliver)
+    }
+
+    @Test func skippingQuietHoursKeepsTheOtherRules() {
+        let evening = TestData.vancouverTime(hour: 22)
+        var history = NearbyAlertHistory()
+        history.record(businessID: "biz_1", at: TestData.vancouverTime(hour: 10))
+
+        #expect(decide(at: evening, isEnabled: false, respectsQuietHours: false) == .suppress(.disabled))
+        #expect(decide(at: evening, isAppActive: true, respectsQuietHours: false) == .suppress(.appInUse))
+        #expect(
+            decide("biz_1", at: evening, history: history, respectsQuietHours: false)
+                == .suppress(.alreadyAlertedToday))
+        for index in 2...3 {
+            history.record(businessID: "biz_other_\(index)", at: TestData.vancouverTime(hour: 10 + index))
+        }
+        #expect(
+            decide("biz_4", at: evening, history: history, respectsQuietHours: false) == .suppress(.dailyLimitReached))
     }
 
     @Test func alertsOncePerBusinessPerDay() {

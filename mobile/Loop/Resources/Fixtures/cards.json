@@ -68,7 +68,8 @@
       },
       "activeOffer": null,
       "walletPassAvailable": false,
-      "webCardUrl": "http://localhost:3000/c/act_sample_library_cafe"
+      "webCardUrl": "http://localhost:3000/c/act_sample_library_cafe",
+      "nearbyPromotions": []
     },
     {
       "id": "crd_noodle_theory",
@@ -130,7 +131,8 @@
       },
       "activeOffer": null,
       "walletPassAvailable": false,
-      "webCardUrl": "http://localhost:3000/c/act_sample_noodle_theory"
+      "webCardUrl": "http://localhost:3000/c/act_sample_noodle_theory",
+      "nearbyPromotions": []
     },
     {
       "id": "crd_tidewater_tea",
@@ -204,7 +206,27 @@
         "endsAt": "2026-12-03T20:00:00.000Z"
       },
       "walletPassAvailable": false,
-      "webCardUrl": "http://localhost:3000/c/act_sample_tidewater_tea"
+      "webCardUrl": "http://localhost:3000/c/act_sample_tidewater_tea",
+      "nearbyPromotions": [
+        {
+          "id": "cmp_tidewater_nearby",
+          "spots": [
+            {
+              "id": "spot_koerner_library",
+              "latitude": 49.2667,
+              "longitude": -123.2552,
+              "radiusMeters": 200
+            },
+            {
+              "id": "spot_bus_exchange",
+              "latitude": 49.2675,
+              "longitude": -123.2471,
+              "radiusMeters": 150
+            }
+          ],
+          "activeHours": null
+        }
+      ]
     }
   ]
 }

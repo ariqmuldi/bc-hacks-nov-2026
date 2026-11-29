@@ -2,10 +2,11 @@ import "server-only";
 import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import type { DbOrTx } from "@/lib/db/client";
 import type { Category } from "@/lib/db/json-types";
-import { businesses, cardOffers, cards, events, messages, offers, programs, rewards } from "@/lib/db/schema";
+import { businesses, campaigns, cardOffers, cards, events, messages, offers, programs, rewards } from "@/lib/db/schema";
 import type { Card, Offer, Reward } from "@/lib/db/schema";
 import { CATEGORY_INFO } from "@/lib/domain/defaults";
 import { activeOfferForCard } from "@/lib/services/cards";
+import { activeNearbyCampaigns, nearbyPromotionsForCard } from "@/lib/services/nearby";
 import { startOfZonedMonth } from "@/lib/time";
 import { isAppleWalletConfigured } from "@/lib/wallet/apple-config";
 import { ApiError } from "./http";
@@ -170,12 +171,17 @@ async function bundlesForCards(db: DbOrTx, list: Card[], consumerId: string, now
     .where(and(inArray(rewards.cardId, cardIds), isNotNull(rewards.redeemedAt)))
     .groupBy(rewards.cardId);
   const walletPassAvailable = isAppleWalletConfigured();
+  const nearbyCandidates = await activeNearbyCampaigns(db, [...new Set(list.map((card) => card.businessId))]);
 
   const result: CardBundle[] = [];
   for (const card of list) {
     const business = businessBundles.find((bundle) => bundle.business.id === card.businessId);
     if (!business) continue;
     const active = await activeOfferForCard(db, card, now);
+    const nearbyPromotions = await nearbyPromotionsForCard(db, card, now, {
+      ctx: { business: business.business, program: business.program },
+      candidates: nearbyCandidates,
+    });
     result.push({
       card,
       business,
@@ -183,6 +189,7 @@ async function bundlesForCards(db: DbOrTx, list: Card[], consumerId: string, now
       totalSavedCents: saved.find((row) => row.cardId === card.id)?.cents ?? 0,
       activeOffer: active ? { offer: active.offer, expiresAt: active.expiresAt } : null,
       walletPassAvailable,
+      nearbyPromotions,
     });
   }
   return result;
@@ -243,17 +250,19 @@ export async function loadActivity(db: DbOrTx, cardId: string, limit = 50): Prom
   return list.map(serializeActivity);
 }
 
-type MessageFilter = { cardIds: string[]; since?: Date | null; limit: number };
+type MessageFilter = { cardIds: string[]; since?: Date | null; limit: number; ids?: string[] };
 
 /** Sent messages for the given cards, newest first, each with the offer it carried. */
 export async function loadMessages(db: DbOrTx, filter: MessageFilter): Promise<ApiMessage[]> {
   if (filter.cardIds.length === 0) return [];
   const conditions = [inArray(messages.cardId, filter.cardIds), eq(messages.status, "sent"), isNotNull(messages.sentAt)];
   if (filter.since) conditions.push(gt(messages.sentAt, filter.since));
+  if (filter.ids) conditions.push(inArray(messages.id, filter.ids));
   const list = await db
-    .select({ message: messages, businessName: businesses.name })
+    .select({ message: messages, businessName: businesses.name, trigger: campaigns.trigger })
     .from(messages)
     .innerJoin(businesses, eq(businesses.id, messages.businessId))
+    .leftJoin(campaigns, eq(campaigns.id, messages.campaignId))
     .where(and(...conditions))
     .orderBy(desc(messages.sentAt), desc(messages.id))
     .limit(filter.limit);
@@ -269,7 +278,7 @@ export async function loadMessages(db: DbOrTx, filter: MessageFilter): Promise<A
           .orderBy(desc(cardOffers.assignedAt))
       : [];
 
-  return list.map(({ message, businessName }) => {
+  return list.map(({ message, businessName, trigger }) => {
     const offer = message.offerId ? offerRows.find((row) => row.id === message.offerId) : undefined;
     const assignment = offer
       ? assignments.find((row) => row.cardId === message.cardId && row.offerId === offer.id)
@@ -278,6 +287,7 @@ export async function loadMessages(db: DbOrTx, filter: MessageFilter): Promise<A
       message,
       businessName,
       offer ? { offer, expiresAt: assignment?.expiresAt ?? offer.endsAt } : null,
+      trigger?.type === "nearby",
     );
   });
 }

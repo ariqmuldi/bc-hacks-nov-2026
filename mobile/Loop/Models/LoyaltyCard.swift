@@ -28,6 +28,8 @@ struct LoyaltyCard: Codable, Sendable, Hashable, Identifiable {
     /// Whether the server can produce a signed Apple Wallet pass for this card.
     let walletPassAvailable: Bool
     let webCardURLString: String
+    /// Promotions this card should watch for on the device. Empty when the card has opted out.
+    var nearbyPromotions: [NearbyPromotion] = []
 
     var webCardURL: URL? { URL(string: webCardURLString) }
 
@@ -60,5 +62,34 @@ struct LoyaltyCard: Codable, Sendable, Hashable, Identifiable {
         case activeOffer
         case walletPassAvailable
         case webCardURLString = "webCardUrl"
+        case nearbyPromotions
+    }
+}
+
+// MARK: - Decoding
+
+// In an extension so the memberwise initializer stays available.
+extension LoyaltyCard {
+    /// Data saved by an older version of the app has no `nearbyPromotions`, so a missing key means none.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        businessID = try container.decode(String.self, forKey: .businessID)
+        business = try container.decode(BusinessSummary.self, forKey: .business)
+        stamps = try container.decode(Int.self, forKey: .stamps)
+        stampsRequired = try container.decode(Int.self, forKey: .stampsRequired)
+        rewardsAvailable = try container.decode(Int.self, forKey: .rewardsAvailable)
+        rewards = try container.decode([Reward].self, forKey: .rewards)
+        lifetimeVisits = try container.decode(Int.self, forKey: .lifetimeVisits)
+        totalSavedCents = try container.decode(Int.self, forKey: .totalSavedCents)
+        joinedAt = try container.decode(Date.self, forKey: .joinedAt)
+        lastVisitAt = try container.decodeIfPresent(Date.self, forKey: .lastVisitAt)
+        marketingOptIn = try container.decode(Bool.self, forKey: .marketingOptIn)
+        scanCode = try container.decode(String.self, forKey: .scanCode)
+        latestMessage = try container.decodeIfPresent(LatestMessage.self, forKey: .latestMessage)
+        activeOffer = try container.decodeIfPresent(Offer.self, forKey: .activeOffer)
+        walletPassAvailable = try container.decode(Bool.self, forKey: .walletPassAvailable)
+        webCardURLString = try container.decode(String.self, forKey: .webCardURLString)
+        nearbyPromotions = try container.decodeIfPresent([NearbyPromotion].self, forKey: .nearbyPromotions) ?? []
     }
 }

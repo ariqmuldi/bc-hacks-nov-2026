@@ -36,6 +36,8 @@ final class AppModel {
     @ObservationIgnored private var hasStarted = false
     @ObservationIgnored private var hasStartedStore = false
     @ObservationIgnored private var pushToken: String?
+    /// Extra background time asked for while a nearby promotion request is out.
+    @ObservationIgnored private var nearbyBackgroundTask: UIBackgroundTaskIdentifier = .invalid
     /// The server and token last sent with `PATCH /devices/me`, so it's only sent again when one changes.
     @ObservationIgnored private var syncedPushRegistration: String?
     @ObservationIgnored private let logger = Logger(subsystem: "com.loop.app", category: "app")
@@ -63,6 +65,10 @@ final class AppModel {
         nearbyAlerts = NearbyAlertService(preferences: preferences, notifications: notifications)
         store = LoopStore(
             serverURL: server.baseURL, live: makeLiveAPI(server.baseURL), sample: sample, snapshots: snapshots)
+        // Looks the store up when called, because changing servers or resetting replaces it.
+        nearbyAlerts.triggerPromotion = { [weak self] promotionID in
+            await self?.triggerNearbyPromotion(id: promotionID)
+        }
     }
 
     /// The model the real app runs with.
@@ -123,7 +129,6 @@ final class AppModel {
 
     /// Call whenever the app comes to the foreground. The first call starts everything up.
     func activate() async {
-        nearbyAlerts.isAppActive = true
         location.activate()
         location.startUpdating()
         await notifications.refreshAuthorization()
@@ -142,7 +147,6 @@ final class AppModel {
 
     /// Call when the app goes to the background.
     func deactivate() {
-        nearbyAlerts.isAppActive = false
         location.stopUpdating()
         pollingTask?.cancel()
         pollingTask = nil
@@ -223,8 +227,29 @@ final class AppModel {
         let candidates = NearbyAlertPlanner.candidates(
             cards: store.source == .sample ? [] : store.cards,
             mutedCategories: preferences.mutedCategories,
+            notifiesAboutOffers: preferences.notifiesAboutOffers,
             from: location.coordinate)
         await nearbyAlerts.update(candidates: candidates)
+    }
+
+    /// Asks the current server about a nearby promotion the user just walked into.
+    ///
+    /// iOS gives an app woken by a region event only a few seconds, so this asks for a little more
+    /// while the request is out.
+    func triggerNearbyPromotion(id: String) async -> LoopMessage? {
+        endNearbyBackgroundTask()
+        nearbyBackgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Nearby promotion") {
+            [weak self] in
+            self?.endNearbyBackgroundTask()
+        }
+        defer { endNearbyBackgroundTask() }
+        return await store.triggerNearbyPromotion(id: id)
+    }
+
+    private func endNearbyBackgroundTask() {
+        guard nearbyBackgroundTask != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(nearbyBackgroundTask)
+        nearbyBackgroundTask = .invalid
     }
 
     // MARK: - Push

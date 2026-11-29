@@ -21,10 +21,13 @@ struct NearbyAlertsExplainer: View {
                 Text("Alerts when you're close")
                     .font(.title.weight(.bold))
                     .multilineTextAlignment(.center)
-                Text("Loop can remind you as you walk past a place where something is waiting for you.")
-                    .font(.body)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
+                Text(
+                    "Loop can remind you as you walk past a place where something is waiting for you, "
+                        + "or into a spot a business picked for a promotion."
+                )
+                .font(.body)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
             }
 
             VStack(alignment: .leading, spacing: 14) {
@@ -33,11 +36,16 @@ struct NearbyAlertsExplainer: View {
                     text: "Only for places you've joined: a reward is ready, you're 1 or 2 stamps away, "
                         + "or there's an offer.")
                 point(
+                    symbolName: "mappin.circle.fill",
+                    text: "Businesses you've joined can also pick spots for a promotion, like a library or "
+                        + "bus stop. Only if you accept their promotions.")
+                point(
                     symbolName: "moon.zzz.fill",
-                    text: "At most one alert per place per day, and never between 9pm and 9am.")
+                    text: "At most one alert per business per day, and never between 9pm and 9am.")
                 point(
                     symbolName: "lock.shield.fill",
-                    text: "Your location stays on your phone. It's never sent to our servers or to businesses.")
+                    text: "Your location stays on your phone. When you reach a promotion's spot, Loop tells "
+                        + "our server which promotion it was, never where you are.")
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 

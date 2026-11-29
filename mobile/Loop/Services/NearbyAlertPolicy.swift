@@ -4,6 +4,9 @@ import Foundation
 ///
 /// An alert is only delivered when the feature is on, it's outside quiet hours, the user isn't
 /// already looking at the app, that business hasn't alerted today, and the daily cap isn't used up.
+///
+/// Quiet hours can be skipped: a nearby promotion's business sets its own quiet hours in its own
+/// time zone, and the server applies them when the app asks about the promotion.
 struct NearbyAlertPolicy: Equatable, Sendable {
     enum Decision: Equatable, Sendable {
         case deliver
@@ -28,11 +31,14 @@ struct NearbyAlertPolicy: Equatable, Sendable {
         history: NearbyAlertHistory,
         calendar: Calendar,
         isEnabled: Bool,
-        isAppActive: Bool
+        isAppActive: Bool,
+        respectsQuietHours: Bool = true
     ) -> Decision {
         guard isEnabled else { return .suppress(.disabled) }
         guard !isAppActive else { return .suppress(.appInUse) }
-        guard !quietHours.contains(date, calendar: calendar) else { return .suppress(.quietHours) }
+        if respectsQuietHours, quietHours.contains(date, calendar: calendar) {
+            return .suppress(.quietHours)
+        }
         guard !history.hasAlerted(businessID: businessID, onSameDayAs: date, calendar: calendar) else {
             return .suppress(.alreadyAlertedToday)
         }

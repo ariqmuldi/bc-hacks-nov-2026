@@ -43,7 +43,9 @@ targets:
           stays on your phone.
         NSLocationAlwaysAndWhenInUseUsageDescription: >-
           Allowing location all the time lets Loop remind you when you walk past a place where
-          a reward is waiting, even when the app is closed. Your location stays on your phone.
+          a reward is waiting, or into a spot a business you've joined picked for a promotion,
+          like a library or bus stop, even when the app is closed. Your location stays on your
+          phone: Loop tells the server which promotion fired, never where you are.
         CFBundleURLTypes:
           - CFBundleURLName: com.loop.app
             CFBundleURLSchemes:

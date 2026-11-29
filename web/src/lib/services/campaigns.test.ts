@@ -400,3 +400,62 @@ describe("promotions the owner builds", () => {
     expect(revived).toBeNull();
   });
 });
+
+describe("nearby promotions in the message log", () => {
+  it("never lists who got a nearby promotion, while other campaigns still list their messages", async () => {
+    const { business: shop } = await newBusiness("Spot Café");
+    const walker = await join(shop, minutes(-300));
+    const nearby = await createAutomation(db, {
+      business: shop,
+      automation: {
+        name: "Library rush",
+        segment: "all",
+        trigger: {
+          type: "nearby",
+          spots: [{ id: "s1", label: "Library", latitude: 49.2667, longitude: -123.255, radiusMeters: 200 }],
+          activeHours: null,
+        },
+        variants: [{ id: "a", body: "Studying late? Come by {business}.", weight: 1 }],
+        offerTemplate: null,
+        holdoutPercent: 0,
+        priority: 65,
+        cooldownDays: 1,
+        active: true,
+      },
+      actor,
+      now: NOON,
+    });
+    if (!nearby.ok) throw new Error(nearby.reason);
+    // Sent nearby alerts are written straight in, so this test doesn't depend on how they fire.
+    await db.insert(messages).values({
+      id: "msg_nearby_log",
+      businessId: shop.id,
+      cardId: walker.id,
+      campaignId: nearby.campaign.id,
+      kind: "marketing",
+      body: "Studying late? Come by Spot Café.",
+      status: "sent",
+      sentAt: NOON,
+      createdAt: NOON,
+    });
+    expect(await campaignMessages(db, shop.id, nearby.campaign.id)).toEqual([]);
+
+    const broadcast = await createBroadcast(db, {
+      business: shop,
+      broadcast: {
+        name: "Soup season",
+        segment: "all",
+        variants: [{ id: "a", body: "Soup is back.", weight: 1 }],
+        offerTemplate: null,
+        holdoutPercent: 0,
+        scheduledFor: null,
+      },
+      actor,
+      now: NOON,
+    });
+    if (!broadcast.ok) throw new Error(broadcast.reason);
+    await sendBroadcastNow(db, { businessId: shop.id, campaignId: broadcast.campaign.id, actor, now: minutes(1) });
+    const log = await campaignMessages(db, shop.id, broadcast.campaign.id);
+    expect(log.map((row) => row.cardId)).toEqual([walker.id]);
+  });
+});

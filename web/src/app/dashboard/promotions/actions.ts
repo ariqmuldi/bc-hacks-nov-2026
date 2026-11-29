@@ -8,7 +8,7 @@ import { getDb } from "@/lib/db/client";
 import { OFFER_KINDS, SEGMENTS } from "@/lib/db/json-types";
 import type { CampaignVariant, OfferTemplate } from "@/lib/db/json-types";
 import { MESSAGE_HARD_LIMIT } from "@/lib/domain/message-text";
-import { parseEventTrigger, parseRecurringTrigger } from "@/lib/domain/promotion-triggers";
+import { parseEventTrigger, parseNearbyTrigger, parseRecurringTrigger } from "@/lib/domain/promotion-triggers";
 import type { TriggerResult } from "@/lib/domain/promotion-triggers";
 import {
   cancelBroadcast,
@@ -324,13 +324,14 @@ const automationSchema = z.object({
 
 /**
  * The one "Add promotion" form. `when` decides what gets created:
- * once = a broadcast, weekly/event = an automation, perk = an offer for every member with no message.
+ * once = a broadcast, weekly/event/nearby = an automation, perk = an offer for every member with no message.
+ * A nearby automation is set off by the Loop app when a member walks into one of its spots.
  */
 export async function createPromotionAction(previous: CampaignActionState, formData: FormData): Promise<CampaignActionState> {
   const when = text(formData, "when");
   if (when === "once") return createBroadcastAction(previous, formData);
   if (when === "perk") return createPerk(formData);
-  if (when !== "weekly" && when !== "event") return { ok: false, message: "Pick when the promotion should happen." };
+  if (when !== "weekly" && when !== "event" && when !== "nearby") return { ok: false, message: "Pick when the promotion should happen." };
 
   const { business, user } = await requirePermission("campaigns");
   const parsed = automationSchema.safeParse({
@@ -344,10 +345,9 @@ export async function createPromotionAction(previous: CampaignActionState, formD
     const value = formData.get(name);
     return typeof value === "string" ? value : null;
   };
+  const getAll = (name: string) => formData.getAll(name).filter((value): value is string => typeof value === "string");
   const trigger: TriggerResult =
-    when === "weekly"
-      ? parseRecurringTrigger(get, (name) => formData.getAll(name).filter((value): value is string => typeof value === "string"))
-      : parseEventTrigger(get);
+    when === "weekly" ? parseRecurringTrigger(get, getAll) : when === "nearby" ? parseNearbyTrigger(get, getAll) : parseEventTrigger(get);
   const offer = parseOffer(formData);
   const fields = {
     ...(parsed.success ? {} : fieldErrors(parsed.error)),

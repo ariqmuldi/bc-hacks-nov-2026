@@ -668,6 +668,17 @@ const cardSeeds = [
     lastVisitAt: ago(16 * DAY + 6 * HOUR),
     marketingOptIn: true,
     scanCode: "LP-Q4WZ-2RBC",
+    // A promotion that fires near two spots the business picked on the map, at any time.
+    nearbyPromotions: [
+      {
+        id: "cmp_tidewater_nearby",
+        spots: [
+          { id: "spot_koerner_library", latitude: 49.2667, longitude: -123.2552, radiusMeters: 200 },
+          { id: "spot_bus_exchange", latitude: 49.2675, longitude: -123.2471, radiusMeters: 150 },
+        ],
+        activeHours: null,
+      },
+    ],
     activity: [
       { type: "offer", title: "Offer added", detail: "Double stamps", stampsDelta: 0, occurredAt: ago(3 * HOUR) },
       { type: "stamp", title: "+1 stamp", detail: null, stampsDelta: 1, occurredAt: ago(16 * DAY + 6 * HOUR) },
@@ -748,6 +759,7 @@ function cardOf(seed) {
     activeOffer: business.activeOffer,
     walletPassAvailable: false,
     webCardUrl: `${SERVER}/c/act_sample_${seed.id.replace("crd_", "")}`,
+    nearbyPromotions: seed.nearbyPromotions ?? [],
   };
 }
 
@@ -762,6 +774,7 @@ function messagesOf(seed) {
     body: message.body,
     sentAt: message.sentAt,
     offer: message.offer,
+    shownAsNearbyAlert: false,
   }));
 }
 

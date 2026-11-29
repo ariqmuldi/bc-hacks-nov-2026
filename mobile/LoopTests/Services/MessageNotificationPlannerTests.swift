@@ -54,6 +54,18 @@ struct MessageNotificationPlannerTests {
         #expect(planned.count == MessageNotificationPlanner.maximumPerBatch)
     }
 
+    @Test func messagesAlreadyShownAsNearbyAlertsAreNotNotifiedAgain() {
+        let shown = TestData.message(id: "nearby", kind: .marketing, shownAsNearbyAlert: true)
+        let shownUpdate = TestData.message(id: "nearby_update", kind: .transactional, shownAsNearbyAlert: true)
+        let other = TestData.message(id: "other", kind: .marketing, sentAt: TestData.now.addingTimeInterval(-60))
+        #expect(plan([shown, shownUpdate, other]).map(\.id) == ["message-other"])
+    }
+
+    @Test func aNearbyAlertUsesTheSameNotificationAsTheMessage() {
+        let message = TestData.message(id: "msg_near", cardID: "crd_9", businessID: "biz_coffee", kind: .marketing)
+        #expect(plan([message]) == [MessageNotificationPlanner.notification(for: message)])
+    }
+
     @Test func nothingInMeansNothingOut() {
         #expect(plan([]).isEmpty)
     }
