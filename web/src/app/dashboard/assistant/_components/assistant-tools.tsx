@@ -11,7 +11,8 @@ import { MESSAGE_MAX_LENGTH } from "@/lib/domain/message-text";
 import type { Digest } from "@/lib/services/assistant";
 import { generateCopy, rewriteDigest } from "../actions";
 
-type GoalOption = { key: string; label: string };
+/** `usesDetails` is false when AI is off and the goal's built-in templates ignore "Anything to mention?". */
+type GoalOption = { key: string; label: string; usesDetails: boolean };
 
 /** The weekly summary. Starts as the rule-based version; "Rewrite with AI" swaps in Claude's wording. */
 export function DigestCard({ initial, aiOn }: { initial: Digest; aiOn: boolean }) {
@@ -62,14 +63,20 @@ export function DigestCard({ initial, aiOn }: { initial: Digest; aiOn: boolean }
 }
 
 /** Asks for a goal and a few details, then offers three wordings to send as a campaign. */
-export function Copywriter({ goals, aiOn }: { goals: GoalOption[]; aiOn: boolean }) {
+export function Copywriter({ goals }: { goals: GoalOption[] }) {
   const [state, action] = useActionState(generateCopy, null);
+  const [goalKey, setGoalKey] = useState(goals[0]?.key ?? "");
+  const usesDetails = goals.find((goal) => goal.key === goalKey)?.usesDetails ?? true;
   const result = state?.result;
   return (
     <div className="flex flex-col gap-5">
+      {/*
+        The hint sits in its own grid row under the details box, so the labels, the two
+        controls and the button line up in the first row whatever the hint's length.
+      */}
       <form action={action} className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] sm:items-end">
-        <Field label="What do you want to do?" htmlFor="goal">
-          <Select id="goal" name="goal" defaultValue={goals[0]?.key}>
+        <Field label="What do you want to do?" htmlFor="goal" className="sm:col-start-1 sm:row-start-1">
+          <Select id="goal" name="goal" value={goalKey} onChange={(event) => setGoalKey(event.target.value)}>
             {goals.map((goal) => (
               <option key={goal.key} value={goal.key}>
                 {goal.label}
@@ -77,14 +84,22 @@ export function Copywriter({ goals, aiOn }: { goals: GoalOption[]; aiOn: boolean
             ))}
           </Select>
         </Field>
-        <Field
-          label="Anything to mention?"
-          htmlFor="details"
-          hint={aiOn ? "An offer, a new item, a date. Leave blank for a general message." : "Used for announcements. Other goals use proven templates."}
-        >
-          <Textarea id="details" name="details" rows={1} maxLength={600} className="min-h-10" placeholder="Gingerbread latte is back until Dec 24" />
+        <Field label="Anything to mention?" htmlFor="details" className="sm:col-start-2 sm:row-start-1">
+          <Textarea
+            id="details"
+            name="details"
+            rows={1}
+            maxLength={600}
+            disabled={!usesDetails}
+            aria-describedby="details-hint"
+            className="min-h-10 py-2 leading-normal"
+            placeholder="Gingerbread latte is back until Dec 24"
+          />
         </Field>
-        <SubmitButton pendingLabel="Writing…">
+        <p id="details-hint" className="-mt-2.5 text-[13px] text-muted sm:col-start-2 sm:row-start-2">
+          {usesDetails ? "An offer, a new item, a date. Leave blank for a general message." : "Only used for announcements."}
+        </p>
+        <SubmitButton pendingLabel="Writing…" className="sm:col-start-3 sm:row-start-1">
           <Sparkles aria-hidden="true" />
           Write options
         </SubmitButton>
