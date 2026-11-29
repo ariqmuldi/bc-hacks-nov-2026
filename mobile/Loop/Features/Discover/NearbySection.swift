@@ -170,35 +170,6 @@ struct ReadyRewardCard: View {
     }
 }
 
-/// Invite a friend so you both get a stamp.
-struct InviteRow: View {
-    var body: some View {
-        ShareLink(
-            item: "Join me on Loop, the app for free stuff at local spots. We both get a free stamp.",
-            subject: Text("Join me on Loop")
-        ) {
-            HStack(spacing: 12) {
-                FriendStack(friends: Array(SampleSocial.friends.suffix(3)), size: 30)
-                Text("Invite a friend and you both get a free stamp")
-                    .font(.subheadline)
-                    .multilineTextAlignment(.leading)
-                    .foregroundStyle(.primary)
-                Spacer(minLength: 4)
-                Text("Invite")
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(Color(.systemBackground))
-                    .padding(.horizontal, 13)
-                    .frame(height: 32)
-                    .background(Color(.label), in: Capsule())
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .glassSurface(in: .rect(cornerRadius: 22, style: .continuous))
-        }
-        .buttonStyle(.plain)
-    }
-}
-
 #Preview("Nearby") {
     NavigationStack {
         ScrollView {

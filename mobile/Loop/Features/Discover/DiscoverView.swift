@@ -10,6 +10,7 @@ struct DiscoverView: View {
     var body: some View {
         @Bindable var router = app.router
         let picks = DealPicker.picks(businesses: app.businesses, cards: app.store.cards, now: .now)
+        let invitableCards = app.invitableCards
 
         NavigationStack(path: $router.discoverPath) {
             ScrollView {
@@ -33,8 +34,10 @@ struct DiscoverView: View {
                                 ReadyRewardCard(card: card)
                                     .padding(.top, 18)
                             }
-                            InviteRow()
-                                .padding(.top, 12)
+                            if !invitableCards.isEmpty {
+                                InviteRow(cards: invitableCards, friends: app.inviteRowFriends)
+                                    .padding(.top, 12)
+                            }
                             NearbySection(businesses: FeedComposer.sortedByDistance(app.businesses))
                                 .padding(.top, 26)
                         }
