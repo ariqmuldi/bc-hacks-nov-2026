@@ -5,8 +5,8 @@ struct Coordinate: Codable, Sendable, Hashable {
     let latitude: Double
     let longitude: Double
 
-    /// The campus the demo data is built around (UBC Vancouver). Used when location is off.
-    static let campusFallback = Coordinate(latitude: 49.2664, longitude: -123.2500)
+    /// The campus the demo data is built around (UBC Okanagan, Kelowna). Used when location is off.
+    static let campusFallback = Coordinate(latitude: 49.9404, longitude: -119.3966)
 
     var clLocationCoordinate: CLLocationCoordinate2D {
         CLLocationCoordinate2D(latitude: latitude, longitude: longitude)

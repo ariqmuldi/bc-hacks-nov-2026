@@ -5,12 +5,12 @@ import Testing
 
 struct MapFramingTests {
     private let campusBusinesses = [
-        TestData.business(id: "a", latitude: 49.2676, longitude: -123.2529),
-        TestData.business(id: "b", latitude: 49.2640, longitude: -123.2475),
+        TestData.business(id: "a", latitude: 49.9404, longitude: -119.3953),
+        TestData.business(id: "b", latitude: 49.9381, longitude: -119.3975),
     ]
 
     @Test func centersOnTheUserWhenBusinessesAreAround() {
-        let user = Coordinate(latitude: 49.2650, longitude: -123.2490)
+        let user = Coordinate(latitude: 49.9395, longitude: -119.3960)
         #expect(MapFraming.center(user: user, businesses: campusBusinesses) == user)
     }
 
