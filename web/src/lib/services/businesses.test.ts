@@ -64,6 +64,9 @@ function rulesOf(p: Program): ProgramInput {
     dailyMaxStamps: p.dailyMaxStamps,
     rewardExpiryDays: p.rewardExpiryDays,
     terms: p.terms,
+    referralsEnabled: p.referralsEnabled,
+    referralFriendStamps: p.referralFriendStamps,
+    referralReferrerStamps: p.referralReferrerStamps,
   };
 }
 

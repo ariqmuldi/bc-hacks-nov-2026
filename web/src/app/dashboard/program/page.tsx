@@ -41,6 +41,9 @@ async function ProgramRules() {
               dailyMaxStamps: String(program.dailyMaxStamps),
               rewardExpiryDays: program.rewardExpiryDays === null ? "" : String(program.rewardExpiryDays),
               terms: program.terms,
+              referralsEnabled: String(program.referralsEnabled),
+              referralFriendStamps: String(program.referralFriendStamps),
+              referralReferrerStamps: String(program.referralReferrerStamps),
             }}
           />
         </CardBody>

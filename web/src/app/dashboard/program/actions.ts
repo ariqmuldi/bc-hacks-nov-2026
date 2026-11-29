@@ -26,6 +26,9 @@ function currentRules(program: Program): ProgramInput {
     dailyMaxStamps: program.dailyMaxStamps,
     rewardExpiryDays: program.rewardExpiryDays,
     terms: program.terms,
+    referralsEnabled: program.referralsEnabled,
+    referralFriendStamps: program.referralFriendStamps,
+    referralReferrerStamps: program.referralReferrerStamps,
   };
 }
 

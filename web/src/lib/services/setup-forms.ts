@@ -4,11 +4,12 @@ import { z } from "zod";
 import { CATEGORIES, OFFER_KINDS } from "@/lib/db/json-types";
 import type { BusinessSettings, OfferKind } from "@/lib/db/json-types";
 import { PLATFORM_MAX_MARKETING_PER_WEEK } from "@/lib/domain/defaults";
+import { MAX_REFERRAL_STAMPS } from "@/lib/domain/referrals";
+import { FRIENDLY_ERRORS } from "@/lib/form-errors";
 import { formatMoney } from "@/lib/format";
 import { zonedTimeToUtc } from "@/lib/time";
 import type { ProfileInput, ProgramInput } from "./businesses";
 import { parseDollars, parseHoursForm, parseLocalDateTime } from "./staff-utils";
-import { FRIENDLY_ERRORS } from "@/lib/form-errors";
 
 export type Parsed<T> = { ok: true; data: T } | { ok: false; fields: Record<string, string> };
 type Getter = (name: string) => string | null;
@@ -167,6 +168,10 @@ export type ProgramFormValues = {
   /** Empty means rewards never expire. */
   rewardExpiryDays: string;
   terms: string;
+  /** "true" or "false". */
+  referralsEnabled: string;
+  referralFriendStamps: string;
+  referralReferrerStamps: string;
 };
 
 export function parseProgramForm(values: ProgramFormValues): Parsed<ProgramInput> {
@@ -214,6 +219,18 @@ export function parseProgramForm(values: ProgramFormValues): Parsed<ProgramInput
     fields.rewardCost = "Enter what the reward costs you, like 1.20.";
   }
 
+  const referralsEnabled = get("referralsEnabled") === "true";
+  const referralFriendStamps = wholeNumber(get, "referralFriendStamps");
+  if (referralFriendStamps === null || referralFriendStamps < 0 || referralFriendStamps > MAX_REFERRAL_STAMPS) {
+    fields.referralFriendStamps = `Choose 0 to ${MAX_REFERRAL_STAMPS}.`;
+  }
+  const referralReferrerStamps = wholeNumber(get, "referralReferrerStamps");
+  if (referralReferrerStamps === null || referralReferrerStamps < 0 || referralReferrerStamps > MAX_REFERRAL_STAMPS) {
+    fields.referralReferrerStamps = `Choose 0 to ${MAX_REFERRAL_STAMPS}.`;
+  } else if (referralsEnabled && referralFriendStamps === 0 && referralReferrerStamps === 0) {
+    fields.referralReferrerStamps = "Give at least one side a stamp, or turn invites off.";
+  }
+
   let rewardExpiryDays: number | null = null;
   if (text(get, "rewardExpiryDays") !== "") {
     rewardExpiryDays = wholeNumber(get, "rewardExpiryDays");
@@ -229,6 +246,8 @@ export function parseProgramForm(values: ProgramFormValues): Parsed<ProgramInput
     welcomeStamps === null ||
     cooldownMinutes === null ||
     dailyMaxStamps === null ||
+    referralFriendStamps === null ||
+    referralReferrerStamps === null ||
     rewardValue === null ||
     rewardValue === undefined ||
     rewardCost === null ||
@@ -251,6 +270,9 @@ export function parseProgramForm(values: ProgramFormValues): Parsed<ProgramInput
       dailyMaxStamps,
       rewardExpiryDays,
       terms,
+      referralsEnabled,
+      referralFriendStamps,
+      referralReferrerStamps,
     },
   };
 }
@@ -275,6 +297,13 @@ export function describeProgramChanges(current: ProgramInput, next: ProgramInput
   note("Most stamps per day", current.dailyMaxStamps, next.dailyMaxStamps);
   note("Rewards expire after", days(current.rewardExpiryDays), days(next.rewardExpiryDays));
   if (current.terms !== next.terms) changes.push("Terms updated");
+  if (current.referralsEnabled !== next.referralsEnabled) {
+    changes.push(next.referralsEnabled ? "Friend invites turned on" : "Friend invites turned off");
+  }
+  if (next.referralsEnabled) {
+    note("Bonus stamps for an invited friend", current.referralFriendStamps, next.referralFriendStamps);
+    note("Stamps for the member who invited them", current.referralReferrerStamps, next.referralReferrerStamps);
+  }
   return changes;
 }
 
@@ -304,6 +333,17 @@ export function describeProgramImpact(
   }
   if (current.rewardTitle !== next.rewardTitle) {
     lines.push("Rewards already earned keep their old name. New ones use the new name.");
+  }
+  const invitesChanged =
+    current.referralsEnabled !== next.referralsEnabled ||
+    current.referralFriendStamps !== next.referralFriendStamps ||
+    current.referralReferrerStamps !== next.referralReferrerStamps;
+  if (invitesChanged) {
+    lines.push(
+      next.referralsEnabled
+        ? "New invites use the new bonuses. Friends who already joined keep the bonus they were promised."
+        : "Invite links stop giving bonuses. Friends who already joined through one still earn their inviter a stamp on their first visit.",
+    );
   }
   return lines;
 }

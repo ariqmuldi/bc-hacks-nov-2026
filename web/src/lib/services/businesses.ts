@@ -182,6 +182,10 @@ export type ProgramInput = {
   dailyMaxStamps: number;
   rewardExpiryDays: number | null;
   terms: string;
+  /** Refer a friend (APP-13): on/off and the bonus stamps for each side. */
+  referralsEnabled: boolean;
+  referralFriendStamps: number;
+  referralReferrerStamps: number;
 };
 
 /** How many members a rule change touches, shown before saving (PROG-07). */

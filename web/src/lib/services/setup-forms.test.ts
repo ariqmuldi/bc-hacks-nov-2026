@@ -229,6 +229,9 @@ describe("program form", () => {
     dailyMaxStamps: "4",
     rewardExpiryDays: "90",
     terms: "One stamp per visit.",
+    referralsEnabled: "true",
+    referralFriendStamps: "1",
+    referralReferrerStamps: "1",
   };
 
   it("parses the rules and treats an empty expiry as never", () => {
@@ -248,6 +251,42 @@ describe("program form", () => {
       fields: { dailyMaxStamps: expect.any(String) },
     });
     expect(parseProgramForm({ ...base, stampsRequired: "ten" }).ok).toBe(false);
+  });
+
+  it("checks the friend-invite bonuses", () => {
+    const parsed = parseProgramForm(base);
+    expect(parsed).toMatchObject({
+      ok: true,
+      data: { referralsEnabled: true, referralFriendStamps: 1, referralReferrerStamps: 1 },
+    });
+    expect(parseProgramForm({ ...base, referralFriendStamps: "6" })).toMatchObject({
+      ok: false,
+      fields: { referralFriendStamps: expect.any(String) },
+    });
+    expect(parseProgramForm({ ...base, referralReferrerStamps: "-1" })).toMatchObject({
+      ok: false,
+      fields: { referralReferrerStamps: expect.any(String) },
+    });
+    // Invites that give nobody anything are a mistake, unless invites are off.
+    expect(parseProgramForm({ ...base, referralFriendStamps: "0", referralReferrerStamps: "0" })).toMatchObject({
+      ok: false,
+      fields: { referralReferrerStamps: "Give at least one side a stamp, or turn invites off." },
+    });
+    expect(
+      parseProgramForm({ ...base, referralsEnabled: "false", referralFriendStamps: "0", referralReferrerStamps: "0" }),
+    ).toMatchObject({ ok: true, data: { referralsEnabled: false } });
+  });
+
+  it("describes invite changes and keeps promises already made", () => {
+    const current = parseProgramForm(base);
+    const off = parseProgramForm({ ...base, referralsEnabled: "false" });
+    const bigger = parseProgramForm({ ...base, referralFriendStamps: "2" });
+    if (!current.ok || !off.ok || !bigger.ok) throw new Error("fixtures should parse");
+    expect(describeProgramChanges(current.data, off.data)).toEqual(["Friend invites turned off"]);
+    expect(describeProgramChanges(current.data, bigger.data)).toEqual(["Bonus stamps for an invited friend: 1 → 2"]);
+    expect(describeProgramImpact(current.data, off.data, { members: 3, wouldCompleteCard: 0 })[1]).toContain(
+      "still earn their inviter a stamp",
+    );
   });
 
   it("describes changes and their effect on members in plain language", () => {
