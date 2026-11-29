@@ -220,6 +220,12 @@ export function StampedView({ brand, platform, wallets, state }: Shared & { stat
     >
       <CardVisual brand={brand} card={card} highlight={newestStampIndex(card.stamps)} />
 
+      {platform === "ios" && card.inAppleWallet ? (
+        <p className="px-1 text-center text-sm text-muted">
+          Your card in Apple Wallet updates by itself, usually within a few seconds.
+        </p>
+      ) : null}
+
       {earnedReward ? (
         <Panel className="flex items-start gap-3 border-good/30 bg-good-soft">
           <PartyPopper className="mt-0.5 size-6 shrink-0 text-good" aria-hidden="true" />
