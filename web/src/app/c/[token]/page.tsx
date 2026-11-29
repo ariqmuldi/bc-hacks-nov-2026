@@ -12,13 +12,15 @@ import { cn } from "@/lib/cn";
 import { getDb } from "@/lib/db/client";
 import { describeEvent } from "@/lib/domain/event-text";
 import type { EventTone } from "@/lib/domain/event-text";
-import { getUserAgent, platformFromUserAgent, requestNow } from "@/lib/request";
+import { getBaseUrl, getUserAgent, platformFromUserAgent, requestNow } from "@/lib/request";
 import { cardByAccessToken, cardHistory, toBrandView, toCardView, walletEntries } from "@/lib/services/customer-view";
+import { referralSummary } from "@/lib/services/referrals";
 import { formatRelative } from "@/lib/time";
 import { isAppleWalletConfigured } from "@/lib/wallet/apple-config";
 import { isGoogleWalletConfigured } from "@/lib/wallet/google";
 import { CardArrival } from "./_components/card-arrival";
 import { CardLive } from "./_components/card-live";
+import { InvitePanel } from "./_components/invite-panel";
 import { BackupForm, DataControls, PromotionsSwitch } from "./_components/card-settings";
 import { rejoinAction } from "./actions";
 
@@ -86,6 +88,7 @@ async function CardContent({ params, searchParams }: Pick<PageProps<"/c/[token]"
   const platform = platformFromUserAgent(await getUserAgent());
   const wallets = { apple: isAppleWalletConfigured(), google: isGoogleWalletConfigured() };
   const hasWalletButton = walletChoices(platform, wallets).length > 0;
+  const referral = await referralSummary(db, card, ctx.program, await getBaseUrl());
 
   return (
     <CustomerShell
@@ -128,6 +131,18 @@ async function CardContent({ params, searchParams }: Pick<PageProps<"/c/[token]"
         </Panel>
       )}
 
+      {referral ? (
+        <InvitePanel
+          businessName={brand.name}
+          url={referral.url}
+          friendStamps={referral.friendStamps}
+          friendStartStamps={referral.friendStartStamps}
+          referrerStamps={referral.referrerStamps}
+          friendsJoined={referral.friendsJoined}
+          friendsRewarded={referral.friendsRewarded}
+        />
+      ) : null}
+
       <Link
         href="/app"
         className="flex items-center gap-3 rounded-3xl border border-line bg-surface p-4 shadow-card transition-colors hover:bg-sunken"
@@ -156,6 +171,7 @@ async function CardContent({ params, searchParams }: Pick<PageProps<"/c/[token]"
                 title: base.title,
                 detail: base.detail,
                 rewardTitle: event.meta?.rewardTitle ?? null,
+                referralRole: event.meta?.referralRole ?? null,
               });
               return (
                 <li key={event.id} className="flex items-start gap-3">
