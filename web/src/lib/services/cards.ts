@@ -23,6 +23,7 @@ import {
   adjustedMessage,
   joinMessage,
   redeemedMessage,
+  referredJoinMessage,
   rewardGrantedMessage,
   rewardReadyMessage,
   stampMessage,
@@ -33,14 +34,17 @@ import {
   computeStamps,
   cooldownRemainingSeconds,
   nextAverageGap,
-  welcomeStampCount,
 } from "@/lib/domain/stamps";
-import { newId, newScanCode, newSerial, randomToken, sha256 } from "@/lib/ids";
+import { joinStamps } from "@/lib/domain/referrals";
+import { newId, newReferralCode, newScanCode, newSerial, randomToken, sha256 } from "@/lib/ids";
 import { DAY_MS, MINUTE_MS, daysBetween, startOfZonedDay } from "@/lib/time";
 import { fireVisitTriggers, transactionalText } from "./automations";
 import type { ProgramContext } from "./automations";
 import { queueCardDelivery } from "./delivery";
+import { createEarnedRewards } from "./earned-rewards";
 import { recordSentMessage } from "./messaging";
+import { acceptInvite, recordReferral, settleReferralOnVisit } from "./referrals";
+import type { ReferralPayout } from "./referrals";
 
 // --- Loading -------------------------------------------------------------------------
 
@@ -174,14 +178,26 @@ export type JoinInput = {
   birthdayDay?: number | null;
   tapKeyId?: string | null;
   actor?: Actor | null;
+  /**
+   * A friend's invite code (APP-13). Only a brand-new card can use it: someone who
+   * has, or had, a card here joins as usual with no bonus for either side.
+   */
+  referralCode?: string | null;
   now: Date;
 };
 
-export type JoinResult = { card: Card; created: boolean; message: Message | null };
+export type JoinResult = {
+  card: Card;
+  created: boolean;
+  message: Message | null;
+  /** True when the new card came from a friend's invite and got its bonus. */
+  referred: boolean;
+};
 
 /** Gives the consumer a card at this business, with the welcome stamp applied (PROG-02). */
 export async function joinProgram(db: Db, input: JoinInput): Promise<JoinResult> {
   const { ctx, now } = input;
+  let payout: ReferralPayout | null = null;
   const result = await db.transaction(async (tx): Promise<JoinResult> => {
     const [existing] = await tx
       .select()
@@ -189,7 +205,7 @@ export async function joinProgram(db: Db, input: JoinInput): Promise<JoinResult>
       .where(and(eq(cards.businessId, ctx.business.id), eq(cards.consumerId, input.consumerId)))
       .limit(1);
     if (existing) {
-      if (existing.removedAt === null) return { card: existing, created: false, message: null };
+      if (existing.removedAt === null) return { card: existing, created: false, message: null, referred: false };
       const [restored] = await tx
         .update(cards)
         .set({ removedAt: null, passUpdatedAt: now, updatedAt: now })
@@ -203,10 +219,14 @@ export async function joinProgram(db: Db, input: JoinInput): Promise<JoinResult>
         source: eventSource(input.source),
         createdAt: now,
       });
-      return { card: restored, created: false, message: null };
+      return { card: restored, created: false, message: null, referred: false };
     }
 
-    const stamps = welcomeStampCount(ctx.program.welcomeStamps, ctx.program.stampsRequired);
+    const invite = input.referralCode
+      ? await acceptInvite(tx, { ctx, code: input.referralCode, consumerId: input.consumerId })
+      : null;
+    const split = joinStamps(ctx.program.welcomeStamps, invite?.friendStamps ?? 0, ctx.program.stampsRequired);
+    const stamps = split.total;
     const [card] = await tx
       .insert(cards)
       .values({
@@ -218,12 +238,13 @@ export async function joinProgram(db: Db, input: JoinInput): Promise<JoinResult>
         scanCode: newScanCode(),
         accessToken: randomToken(24),
         walletAuthToken: randomToken(24),
+        referralCode: newReferralCode(),
         stamps,
         lifetimeStamps: stamps,
         visitCount: input.isVisit ? 1 : 0,
         lastVisitAt: input.isVisit ? now : null,
         joinedAt: now,
-        source: input.source,
+        source: invite ? "referral" : input.source,
         marketingOptIn: input.marketingOptIn,
         displayName: cleanName(input.displayName),
         birthdayMonth: input.birthdayMonth ?? null,
@@ -238,22 +259,32 @@ export async function joinProgram(db: Db, input: JoinInput): Promise<JoinResult>
       businessId: ctx.business.id,
       cardId: card.id,
       type: "join",
-      stampsDelta: stamps,
+      stampsDelta: split.welcome,
       isVisit: input.isVisit,
       tapKeyId: input.tapKeyId ?? null,
       staffId: input.actor?.type === "staff" ? input.actor.id : null,
       userId: input.actor?.type === "user" ? input.actor.id : null,
       source: eventSource(input.source),
-      meta: { baseStamps: stamps },
+      // Only the welcome stamps count toward the daily limit; the friend bonus is separate.
+      meta: { baseStamps: split.welcome },
       createdAt: now,
     });
-    const text = await transactionalText(
-      tx,
-      ctx,
-      card,
-      "welcome",
-      joinMessage(ctx.business.name, stamps, ctx.program.stampsRequired, ctx.program.rewardTitle),
-    );
+    if (invite) {
+      await recordReferral(tx, {
+        businessId: ctx.business.id,
+        friendCardId: card.id,
+        invite,
+        friendBonusGiven: split.bonus,
+        source: eventSource(input.source),
+        now,
+      });
+      // Joining with a tap at the counter is itself the friend's first visit.
+      if (input.isVisit) payout = await settleReferralOnVisit(tx, card.id, now);
+    }
+    const fallback = invite
+      ? referredJoinMessage(ctx.business.name, stamps, ctx.program.stampsRequired, ctx.program.rewardTitle)
+      : joinMessage(ctx.business.name, stamps, ctx.program.stampsRequired, ctx.program.rewardTitle);
+    const text = await transactionalText(tx, ctx, card, "welcome", fallback);
     const message = await recordSentMessage(tx, {
       businessId: ctx.business.id,
       cardId: card.id,
@@ -263,10 +294,21 @@ export async function joinProgram(db: Db, input: JoinInput): Promise<JoinResult>
       variantId: text.variantId,
       now,
     });
-    return { card: { ...card, currentMessage: message.body, currentMessageAt: now }, created: true, message };
+    return {
+      card: { ...card, currentMessage: message.body, currentMessageAt: now },
+      created: true,
+      message,
+      referred: invite !== null,
+    };
   });
   if (result.created) queueCardDelivery(result.card.id, result.message?.id ?? null);
+  deliverPayout(payout);
   return result;
+}
+
+/** Pushes the inviter's updated card once the transaction that paid them has committed. */
+function deliverPayout(payout: ReferralPayout | null): void {
+  if (payout) queueCardDelivery(payout.referrerCardId, payout.messageId);
 }
 
 function eventSource(source: Card["source"]): "tap" | "qr" | "staff" | "app" | "system" {
@@ -322,6 +364,7 @@ export type StampResult = StampSuccess | StampFailure;
 export async function addStamps(db: Db, request: StampRequest): Promise<StampResult> {
   const { now } = request;
   const extraMessages: Message[] = [];
+  let payout: ReferralPayout | null = null;
   const result = await db.transaction(async (tx): Promise<StampResult> => {
     const [card] = await tx.select().from(cards).where(eq(cards.id, request.cardId)).for("update").limit(1);
     if (!card) return { ok: false, reason: "not_found" };
@@ -469,6 +512,8 @@ export async function addStamps(db: Db, request: StampRequest): Promise<StampRes
       now,
     });
     extraMessages.push(...(await fireVisitTriggers(tx, ctx, updated, now)));
+    // This is an in-person visit, so a friend who joined through an invite pays their inviter now.
+    payout = await settleReferralOnVisit(tx, card.id, now);
 
     return {
       ok: true,
@@ -486,43 +531,9 @@ export async function addStamps(db: Db, request: StampRequest): Promise<StampRes
   });
   if (result.ok) {
     queueCardDelivery(result.card.id, extraMessages.at(-1)?.id ?? result.message.id);
+    deliverPayout(payout);
   }
   return result;
-}
-
-async function createEarnedRewards(
-  tx: DbOrTx,
-  ctx: ProgramContext,
-  cardId: string,
-  count: number,
-  now: Date,
-  source: "tap" | "staff" | "app" | "dashboard" | "system",
-): Promise<void> {
-  for (let i = 0; i < count; i++) {
-    const rewardId = newId("rwd");
-    await tx.insert(rewards).values({
-      id: rewardId,
-      cardId,
-      businessId: ctx.business.id,
-      title: ctx.program.rewardTitle,
-      valueCents: ctx.program.rewardValueCents,
-      costCents: ctx.program.rewardCostCents,
-      source: "earned",
-      earnedAt: now,
-      expiresAt:
-        ctx.program.rewardExpiryDays === null ? null : new Date(now.getTime() + ctx.program.rewardExpiryDays * DAY_MS),
-    });
-    await tx.insert(events).values({
-      id: newId("evt"),
-      businessId: ctx.business.id,
-      cardId,
-      type: "reward_earned",
-      rewardId,
-      source,
-      meta: { rewardTitle: ctx.program.rewardTitle, valueCents: ctx.program.rewardValueCents },
-      createdAt: now,
-    });
-  }
 }
 
 /**
