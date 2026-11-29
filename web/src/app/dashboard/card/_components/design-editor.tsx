@@ -14,6 +14,8 @@ import { STAMP_ICONS } from "@/lib/db/json-types";
 import type { CardDesign } from "@/lib/db/json-types";
 import { CATEGORY_INFO, designWarnings, isHexColor, mixColors, readableOn } from "@/lib/domain/defaults";
 import { rewardReadyMessage, stampMessage } from "@/lib/domain/message-text";
+import { publishReachText } from "@/lib/domain/publish-reach";
+import type { PublishReach } from "@/lib/domain/publish-reach";
 import { saveDesign } from "../actions";
 import type { DesignState } from "../actions";
 
@@ -22,7 +24,7 @@ type Props = {
   businessName: string;
   stampsRequired: number;
   rewardTitle: string;
-  memberCount: number;
+  reach: PublishReach;
 };
 
 const PRESETS = Object.values(CATEGORY_INFO).map((info) => info.palette);
@@ -80,7 +82,7 @@ async function dominantColors(dataUrl: string): Promise<[string, string] | null>
   return [primary, secondary];
 }
 
-export function DesignEditor({ initial, businessName, stampsRequired, rewardTitle, memberCount }: Props) {
+export function DesignEditor({ initial, businessName, stampsRequired, rewardTitle, reach }: Props) {
   const [design, setDesign] = useState(initial);
   const [state, setState] = useState<DesignState>(null);
   const [imageError, setImageError] = useState<string | null>(null);
@@ -314,9 +316,7 @@ export function DesignEditor({ initial, businessName, stampsRequired, rewardTitl
           <Button variant="ghost" disabled={!changed || pending} onClick={() => update(initial)}>
             Discard changes
           </Button>
-          <p className="text-[13px] text-muted">
-            Updates all {memberCount.toLocaleString("en-CA")} existing cards quietly. Nobody gets a notification.
-          </p>
+          <p className="text-[13px] text-muted">{publishReachText(reach)}</p>
         </div>
         {state ? <FormMessage tone={state.ok ? "success" : "error"}>{state.message}</FormMessage> : null}
       </div>

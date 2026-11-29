@@ -4,8 +4,10 @@ import { Suspense } from "react";
 import { Card, CardBody, CardHeader, PageHeader, PageSkeleton } from "@/components/ui/card";
 import { requireBusiness } from "@/lib/auth/dal";
 import { getDb } from "@/lib/db/client";
-import { membership } from "@/lib/services/analytics";
+import { walletCardCounts } from "@/lib/services/businesses";
 import { todayHoursLabel } from "@/lib/time";
+import { isAppleWalletConfigured } from "@/lib/wallet/apple-config";
+import { isGoogleWalletConfigured } from "@/lib/wallet/google";
 import { DesignEditor } from "./_components/design-editor";
 
 export const metadata: Metadata = { title: "Card design" };
@@ -28,7 +30,12 @@ async function Designer() {
   const { business, program } = await requireBusiness();
   const db = await getDb();
   const now = new Date();
-  const members = await membership(db, business, now);
+  const counts = await walletCardCounts(db, business.id);
+  const reach = {
+    // Without the Apple keys there's no pass to push, so those cards can't update.
+    appleWallet: isAppleWalletConfigured() ? counts.appleWallet : 0,
+    googleWallet: isGoogleWalletConfigured() ? counts.googleWallet : null,
+  };
   const hours = todayHoursLabel(business.hours, business.timezone, now);
 
   return (
@@ -40,7 +47,7 @@ async function Designer() {
         businessName={business.name}
         stampsRequired={program.stampsRequired}
         rewardTitle={program.rewardTitle}
-        memberCount={members.active}
+        reach={reach}
       />
       <Card>
         <CardHeader

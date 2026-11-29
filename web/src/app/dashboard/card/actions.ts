@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { requireBusiness, userActor } from "@/lib/auth/dal";
 import { getDb } from "@/lib/db/client";
+import { getBaseUrl } from "@/lib/request";
 import { STAMP_ICONS } from "@/lib/db/json-types";
 import type { CardDesign } from "@/lib/db/json-types";
 import { publishDesign } from "@/lib/services/businesses";
@@ -39,7 +40,7 @@ export async function saveDesign(design: CardDesign): Promise<DesignState> {
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Check the design and try again." };
   const next: CardDesign = { ...parsed.data, backgroundColor: parsed.data.backgroundColor.toUpperCase() };
   const db = await getDb();
-  await publishDesign(db, business, next, userActor(user), new Date());
+  await publishDesign(db, business, next, userActor(user), new Date(), await getBaseUrl());
   refresh();
-  return { ok: true, message: "Published. Existing cards update quietly, with no notification." };
+  return { ok: true, message: "Published. Wallet cards update quietly, with no notification." };
 }

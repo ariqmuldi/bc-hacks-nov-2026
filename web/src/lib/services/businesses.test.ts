@@ -12,6 +12,7 @@ import type { ProfileInput, ProgramInput } from "./businesses";
 import { joinProgram, loadProgramContext, registerDevice } from "./cards";
 
 const actor: Actor = { type: "user", id: "usr_test", name: "Test Owner" };
+const BASE_URL = "https://loop.test";
 const T0 = new Date("2026-11-18T20:00:00.000Z");
 let clock = 0;
 /** A moment later than every earlier call, so each save's refresh is visible. */
@@ -100,7 +101,7 @@ describe("business profile saves", () => {
       { latitude: 49.3, longitude: -123.1 },
     ] satisfies Partial<ProfileInput>[]) {
       const now = later();
-      await updateBusinessProfile(db, business, { ...profileOf(business), ...patch }, actor, now);
+      await updateBusinessProfile(db, business, { ...profileOf(business), ...patch }, actor, now, BASE_URL);
       const after = await reload();
       expect(after.card.passUpdatedAt, Object.keys(patch)[0]).toEqual(now);
       expect(after.card.currentMessage).toBe(before.card.currentMessage);
@@ -116,6 +117,7 @@ describe("business profile saves", () => {
       { ...profileOf(business), tagline: "Best beans in town", website: "https://cafe.test", avgOrderValueCents: 900 },
       actor,
       later(),
+      BASE_URL,
     );
     const { business: saved, card: after } = await reload();
     expect(saved.website).toBe("https://cafe.test");
@@ -124,7 +126,7 @@ describe("business profile saves", () => {
 
   it("doesn't refresh when the only name change is surrounding whitespace", async () => {
     const { card: before } = await reload();
-    await updateBusinessProfile(db, business, { ...profileOf(business), name: `  ${business.name}  ` }, actor, later());
+    await updateBusinessProfile(db, business, { ...profileOf(business), name: `  ${business.name}  ` }, actor, later(), BASE_URL);
     expect((await reload()).card.passUpdatedAt).toEqual(before.passUpdatedAt);
   });
 });
@@ -132,11 +134,11 @@ describe("business profile saves", () => {
 describe("messaging settings saves", () => {
   it("refreshes passes when Powered by Loop is toggled, and not for other limits", async () => {
     const { card: before } = await reload();
-    await updateSettings(db, business, { ...business.settings, marketingCapPerWeek: 1 }, actor, later());
+    await updateSettings(db, business, { ...business.settings, marketingCapPerWeek: 1 }, actor, later(), BASE_URL);
     expect((await reload()).card.passUpdatedAt).toEqual(before.passUpdatedAt);
 
     const now = later();
-    await updateSettings(db, business, { ...business.settings, showPoweredBy: !business.settings.showPoweredBy }, actor, now);
+    await updateSettings(db, business, { ...business.settings, showPoweredBy: !business.settings.showPoweredBy }, actor, now, BASE_URL);
     const after = await reload();
     expect(after.card.passUpdatedAt).toEqual(now);
     expect(after.card.currentMessage).toBe(before.currentMessage);
@@ -148,7 +150,7 @@ describe("program saves and the reward line", () => {
     await reload();
     expect(business.design.rewardLine).toBe(defaultRewardLine(program.stampsRequired, program.rewardTitle));
     const version = business.designVersion;
-    await updateProgram(db, business, program, { ...rulesOf(program), stampsRequired: 12 }, actor, later());
+    await updateProgram(db, business, program, { ...rulesOf(program), stampsRequired: 12 }, actor, later(), BASE_URL);
     await reload();
     expect(business.design.rewardLine).toBe(defaultRewardLine(12, program.rewardTitle));
     expect(business.designVersion).toBe(version + 1);
@@ -162,12 +164,12 @@ describe("program saves and the reward line", () => {
     await reload();
     const version = business.designVersion;
 
-    await updateProgram(db, business, program, { ...rulesOf(program), stampsRequired: 10 }, actor, later());
+    await updateProgram(db, business, program, { ...rulesOf(program), stampsRequired: 10 }, actor, later(), BASE_URL);
     await reload();
     expect(business.design.rewardLine).toBe("Buy 11, get your 12th coffee free");
     expect(business.designVersion).toBe(version);
 
-    await updateProgram(db, business, program, { ...rulesOf(program), stampsRequired: 8 }, actor, later(), {
+    await updateProgram(db, business, program, { ...rulesOf(program), stampsRequired: 8 }, actor, later(), BASE_URL, {
       updateRewardLine: true,
     });
     await reload();
@@ -181,7 +183,7 @@ describe("program saves and the reward line", () => {
       .set({ design: { ...business.design, rewardLine: "Our own pitch" } })
       .where(eq(businesses.id, business.id));
     await reload();
-    await updateProgram(db, business, program, { ...rulesOf(program), cooldownMinutes: 45 }, actor, later(), {
+    await updateProgram(db, business, program, { ...rulesOf(program), cooldownMinutes: 45 }, actor, later(), BASE_URL, {
       updateRewardLine: true,
     });
     await reload();

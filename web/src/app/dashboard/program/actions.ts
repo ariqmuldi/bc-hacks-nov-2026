@@ -5,6 +5,7 @@ import { requireBusiness, userActor } from "@/lib/auth/dal";
 import { getDb } from "@/lib/db/client";
 import type { Program } from "@/lib/db/schema";
 import { rewardLineAfterProgramChange } from "@/lib/domain/defaults";
+import { getBaseUrl } from "@/lib/request";
 import { programChangeImpact, updateProgram } from "@/lib/services/businesses";
 import type { ProgramInput } from "@/lib/services/businesses";
 import { formValues } from "@/lib/services/form-result";
@@ -77,7 +78,7 @@ export async function saveProgramAction(
   const parsed = parseProgramForm(values);
   if (!parsed.ok) return { ok: false, message: "Check the highlighted fields.", fields: parsed.fields };
   const db = await getDb();
-  await updateProgram(db, business, program, parsed.data, userActor(user), new Date(), {
+  await updateProgram(db, business, program, parsed.data, userActor(user), new Date(), await getBaseUrl(), {
     updateRewardLine: options?.updateRewardLine === true,
   });
   refresh();

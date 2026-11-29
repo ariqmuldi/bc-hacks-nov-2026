@@ -3,6 +3,7 @@ import { createSign } from "node:crypto";
 import { eq } from "drizzle-orm";
 import type { DbOrTx } from "@/lib/db/client";
 import { businesses, cards, programs } from "@/lib/db/schema";
+import type { CardDesign } from "@/lib/db/json-types";
 import type { Business, Card, Program } from "@/lib/db/schema";
 import { envBase64 } from "@/lib/env";
 
@@ -41,24 +42,44 @@ function safeId(value: string): string {
   return value.replace(/[^A-Za-z0-9._-]/g, "_");
 }
 
+/**
+ * One loyalty class per business, kept for the life of the business. Saved objects
+ * point at their class and can't safely be moved to another one, so design changes
+ * update this class in place (see syncGoogleWalletClass) instead of minting a new id.
+ */
 function classId(config: GoogleWalletConfig, business: Business): string {
-  return `${config.issuerId}.${safeId(`loop_${business.id}_v${business.designVersion}`)}`;
+  return `${config.issuerId}.${safeId(`loop_${business.id}`)}`;
 }
 
 function objectId(config: GoogleWalletConfig, card: Card): string {
   return `${config.issuerId}.${safeId(card.serial)}`;
 }
 
+/** Google only takes PNG and JPEG images, so other banner uploads are left off the class. */
+export function hasGoogleHeroImage(design: CardDesign): boolean {
+  return /^data:image\/(?:png|jpeg);base64,/.test(design.heroDataUrl ?? "");
+}
+
 // Business columns read here must be listed in `PASS_PROFILE_FIELDS` (domain/pass-profile.ts).
 function loyaltyClass(config: GoogleWalletConfig, business: Business, program: Program, baseUrl: string) {
+  // Google caches images by URL, so the design version in the query makes it fetch the new one.
+  const image = (file: string) => `${baseUrl}/api/public/businesses/${business.id}/${file}?v=${business.designVersion}`;
   return {
     id: classId(config, business),
     issuerName: business.name,
     programName: business.design.programName,
     programLogo: {
-      sourceUri: { uri: `${baseUrl}/api/public/businesses/${business.id}/logo.png` },
+      sourceUri: { uri: image("logo.png") },
       contentDescription: { defaultValue: { language: "en", value: `${business.name} logo` } },
     },
+    ...(hasGoogleHeroImage(business.design)
+      ? {
+          heroImage: {
+            sourceUri: { uri: image("hero.png") },
+            contentDescription: { defaultValue: { language: "en", value: `${business.name} banner` } },
+          },
+        }
+      : {}),
     hexBackgroundColor: business.design.backgroundColor,
     reviewStatus: "UNDER_REVIEW",
     countryCode: "CA",
@@ -129,6 +150,13 @@ export function googleSaveUrl(
 
 let cachedAccess: { token: string; expiresAt: number } | null = null;
 
+/** Forgets the cached OAuth token, so each test starts from a clean slate. */
+export function resetGoogleWalletTokenCache(): void {
+  cachedAccess = null;
+}
+
+const API = "https://walletobjects.googleapis.com/walletobjects/v1";
+
 async function accessToken(config: GoogleWalletConfig): Promise<string> {
   if (cachedAccess && cachedAccess.expiresAt > Date.now() + 60_000) return cachedAccess.token;
   const now = Math.floor(Date.now() / 1000);
@@ -174,7 +202,7 @@ export async function syncGoogleWalletObject(
 
   const token = await accessToken(config);
   const id = objectId(config, card);
-  const api = "https://walletobjects.googleapis.com/walletobjects/v1/loyaltyObject";
+  const api = `${API}/loyaltyObject`;
   const headers = { authorization: `Bearer ${token}`, "content-type": "application/json" };
   const patch = await fetch(`${api}/${encodeURIComponent(id)}`, {
     method: "PATCH",
@@ -201,4 +229,42 @@ export async function syncGoogleWalletObject(
     if (!added.ok) return "failed";
   }
   return "updated";
+}
+
+export type GoogleClassStatus = "updated" | "no_class" | "not_configured" | "failed";
+
+/**
+ * Sends the business's current design, name and program terms to its Google Wallet
+ * loyalty class. Every saved card of the business takes its colors, logo, banner,
+ * title and reward line from that class, so this runs once per business when any of
+ * them change. It never adds a message, so nobody gets a notification.
+ *
+ * If the class doesn't exist yet, no customer has saved the card. The first save
+ * creates it from the current design, so there's nothing to do.
+ */
+export async function syncGoogleWalletClass(
+  db: DbOrTx,
+  businessId: string,
+  baseUrl: string,
+): Promise<GoogleClassStatus> {
+  const config = googleWalletConfig();
+  if (!config) return "not_configured";
+  const [found] = await db
+    .select({ business: businesses, program: programs })
+    .from(businesses)
+    .innerJoin(programs, eq(programs.businessId, businesses.id))
+    .where(eq(businesses.id, businessId))
+    .limit(1);
+  if (!found) return "failed";
+
+  const body = loyaltyClass(config, found.business, found.program, baseUrl);
+  const token = await accessToken(config);
+  // PUT replaces the whole class, so a banner the business removed goes away here too.
+  const response = await fetch(`${API}/loyaltyClass/${encodeURIComponent(body.id)}`, {
+    method: "PUT",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (response.status === 404) return "no_class";
+  return response.ok ? "updated" : "failed";
 }
