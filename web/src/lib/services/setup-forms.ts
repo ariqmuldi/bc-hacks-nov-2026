@@ -8,6 +8,7 @@ import { formatMoney } from "@/lib/format";
 import { zonedTimeToUtc } from "@/lib/time";
 import type { ProfileInput, ProgramInput } from "./businesses";
 import { parseDollars, parseHoursForm, parseLocalDateTime } from "./staff-utils";
+import { FRIENDLY_ERRORS } from "@/lib/form-errors";
 
 export type Parsed<T> = { ok: true; data: T } | { ok: false; fields: Record<string, string> };
 type Getter = (name: string) => string | null;
@@ -48,7 +49,7 @@ export function parseProfileForm(get: Getter): Parsed<ProfileInput> {
     address: text(get, "address"),
     city: text(get, "city"),
     phone: text(get, "phone"),
-  });
+  }, FRIENDLY_ERRORS);
   const fields: Record<string, string> = parsed.success ? {} : issues(parsed.error);
 
   const latitudeText = text(get, "latitude");

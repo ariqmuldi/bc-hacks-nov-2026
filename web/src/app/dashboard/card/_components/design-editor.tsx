@@ -12,7 +12,16 @@ import { WalletCard } from "@/components/wallet-card";
 import { cn } from "@/lib/cn";
 import { STAMP_ICONS } from "@/lib/db/json-types";
 import type { CardDesign } from "@/lib/db/json-types";
-import { CATEGORY_INFO, designWarnings, isHexColor, mixColors, readableOn } from "@/lib/domain/defaults";
+import {
+  CATEGORY_INFO,
+  COLOR_KEYS,
+  INVALID_COLOR_MESSAGE,
+  designWarnings,
+  isHexColor,
+  mixColors,
+  publishBlocker,
+  readableOn,
+} from "@/lib/domain/defaults";
 import { rewardReadyMessage, stampMessage } from "@/lib/domain/message-text";
 import { publishReachText } from "@/lib/domain/publish-reach";
 import type { PublishReach } from "@/lib/domain/publish-reach";
@@ -93,11 +102,27 @@ export function DesignEditor({ initial, businessName, stampsRequired, rewardTitl
   const [pending, startTransition] = useTransition();
   const ids = useId();
 
+  // The last valid value of each color, shown while a field holds something that isn't one.
+  const [validColors, setValidColors] = useState<Partial<CardDesign>>({});
+
   const update = (patch: Partial<CardDesign>) => {
     setDesign((current) => ({ ...current, ...patch }));
+    setValidColors((current) => {
+      const next = { ...current };
+      for (const key of COLOR_KEYS) {
+        const value = patch[key];
+        if (value !== undefined && isHexColor(value)) next[key] = value;
+      }
+      return next;
+    });
     setState(null);
   };
-  const warnings = designWarnings(design);
+  const preview = { ...design };
+  for (const key of COLOR_KEYS) {
+    if (!isHexColor(design[key])) preview[key] = validColors[key] ?? initial[key];
+  }
+  const warnings = designWarnings(preview);
+  const blocker = publishBlocker(design);
   const changed = JSON.stringify(design) !== JSON.stringify(initial);
   const previewStamps = previewReady ? 0 : Math.max(1, stampsRequired - 3);
   const previewMessage = previewReady
@@ -149,7 +174,7 @@ export function DesignEditor({ initial, businessName, stampsRequired, rewardTitl
         <input
           type="color"
           aria-label={`${label} picker`}
-          value={isHexColor(design[key]) ? design[key] : "#000000"}
+          value={preview[key]}
           onChange={(event) => update({ [key]: event.target.value.toUpperCase() })}
           className="size-10 shrink-0 cursor-pointer rounded-xl border border-line-strong bg-surface p-1"
         />
@@ -158,9 +183,16 @@ export function DesignEditor({ initial, businessName, stampsRequired, rewardTitl
           value={design[key]}
           onChange={(event) => update({ [key]: event.target.value })}
           maxLength={7}
+          aria-invalid={!isHexColor(design[key])}
+          aria-describedby={isHexColor(design[key]) ? undefined : `${ids}-${key}-error`}
           className="font-mono uppercase"
         />
       </div>
+      {isHexColor(design[key]) ? null : (
+        <p id={`${ids}-${key}-error`} role="alert" className="text-[13px] text-bad">
+          {INVALID_COLOR_MESSAGE}
+        </p>
+      )}
     </div>
   );
 
@@ -310,7 +342,7 @@ export function DesignEditor({ initial, businessName, stampsRequired, rewardTitl
             <Button
               variant="brand"
               size="lg"
-              disabled={!changed || pending}
+              disabled={!changed || pending || blocker !== null}
               aria-busy={pending}
               onClick={() => startTransition(async () => setState(await saveDesign(design)))}
             >
@@ -320,6 +352,7 @@ export function DesignEditor({ initial, businessName, stampsRequired, rewardTitl
               Discard changes
             </Button>
             <p className="text-[13px] text-muted">{publishReachText(reach)}</p>
+            {blocker ? <p className="w-full text-[13px] text-warn">{blocker}</p> : null}
           </div>
         ) : (
           <p className="text-[13px] text-muted">Only an owner can publish.</p>
@@ -352,7 +385,7 @@ export function DesignEditor({ initial, businessName, stampsRequired, rewardTitl
         </div>
         <figure className="mx-auto flex w-full max-w-[340px] flex-col gap-2">
           <WalletCard
-            design={design}
+            design={preview}
             businessName={businessName}
             stamps={previewStamps}
             stampsRequired={stampsRequired}

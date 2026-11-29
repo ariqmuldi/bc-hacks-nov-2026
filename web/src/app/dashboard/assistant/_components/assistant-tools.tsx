@@ -12,7 +12,7 @@ import type { Digest } from "@/lib/services/assistant";
 import { generateCopy, rewriteDigest } from "../actions";
 
 /** `usesDetails` is false when AI is off and the goal's built-in templates ignore "Anything to mention?". */
-type GoalOption = { key: string; label: string; usesDetails: boolean };
+type GoalOption = { key: string; label: string; usesDetails: boolean; detailsMaxLength: number };
 
 /** The weekly summary. Starts as the rule-based version; "Rewrite with AI" swaps in Claude's wording. */
 export function DigestCard({ initial, aiOn }: { initial: Digest; aiOn: boolean }) {
@@ -66,7 +66,8 @@ export function DigestCard({ initial, aiOn }: { initial: Digest; aiOn: boolean }
 export function Copywriter({ goals }: { goals: GoalOption[] }) {
   const [state, action] = useActionState(generateCopy, null);
   const [goalKey, setGoalKey] = useState(goals[0]?.key ?? "");
-  const usesDetails = goals.find((goal) => goal.key === goalKey)?.usesDetails ?? true;
+  const selected = goals.find((goal) => goal.key === goalKey);
+  const usesDetails = selected?.usesDetails ?? true;
   const result = state?.result;
   return (
     <div className="flex flex-col gap-5">
@@ -89,7 +90,7 @@ export function Copywriter({ goals }: { goals: GoalOption[] }) {
             id="details"
             name="details"
             rows={1}
-            maxLength={600}
+            maxLength={selected?.detailsMaxLength ?? 600}
             disabled={!usesDetails}
             aria-describedby="details-hint"
             className="min-h-10 py-2 leading-normal"

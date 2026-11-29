@@ -7,9 +7,11 @@ import { getDb } from "@/lib/db/client";
 import { getBaseUrl } from "@/lib/request";
 import { STAMP_ICONS } from "@/lib/db/json-types";
 import type { CardDesign } from "@/lib/db/json-types";
+import { INVALID_COLOR_MESSAGE, publishBlocker } from "@/lib/domain/defaults";
 import { publishDesign } from "@/lib/services/businesses";
+import { FRIENDLY_ERRORS } from "@/lib/form-errors";
 
-const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use a 6-digit hex color like #1F3A2E.");
+const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, INVALID_COLOR_MESSAGE);
 // About 300 KB once base64-encoded: plenty for a logo, small enough to keep in a database row.
 const image = z
   .string()
@@ -35,8 +37,10 @@ export type DesignState = { ok: boolean; message: string } | null;
 /** Publishes the card design to every existing card, silently (DES-05). */
 export async function saveDesign(design: CardDesign): Promise<DesignState> {
   const { business, user } = await requirePermission("card");
-  const parsed = designSchema.safeParse(design);
+  const parsed = designSchema.safeParse(design, FRIENDLY_ERRORS);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Check the design and try again." };
+  const blocker = publishBlocker(parsed.data);
+  if (blocker) return { ok: false, message: blocker };
   const next: CardDesign = { ...parsed.data, backgroundColor: parsed.data.backgroundColor.toUpperCase() };
   const db = await getDb();
   await publishDesign(db, business, next, userActor(user), new Date(), await getBaseUrl());
