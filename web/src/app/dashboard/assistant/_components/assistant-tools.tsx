@@ -7,7 +7,7 @@ import { Button, buttonClass } from "@/components/ui/button";
 import { Badge } from "@/components/ui/card";
 import { Field, FormMessage, Select, Textarea } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { MESSAGE_MAX_LENGTH } from "@/lib/domain/message-text";
+import { MESSAGE_MAX_LENGTH, toFriendlyTags } from "@/lib/domain/message-text";
 import type { Digest } from "@/lib/services/assistant";
 import { generateCopy, rewriteDigest } from "../actions";
 
@@ -112,12 +112,12 @@ export function Copywriter({ goals }: { goals: GoalOption[] }) {
         <ul className="flex flex-col gap-3">
           {result.variants.map((variant) => (
             <li key={variant} className="flex flex-wrap items-center gap-3 rounded-xl border border-line p-4">
-              <p className="min-w-0 flex-1 basis-64 text-[15px] text-ink">{variant}</p>
+              <p className="min-w-0 flex-1 basis-64 text-[15px] text-ink">{toFriendlyTags(variant)}</p>
               <Badge tone={variant.length > MESSAGE_MAX_LENGTH ? "warn" : "neutral"}>
                 {variant.length}/{MESSAGE_MAX_LENGTH}
               </Badge>
               <Link
-                href={`/dashboard/campaigns/new?segment=${result.segment}&body=${encodeURIComponent(variant)}`}
+                href={`/dashboard/promotions?add=1&segment=${result.segment}&body=${encodeURIComponent(variant)}`}
                 className={buttonClass("secondary", "sm")}
               >
                 Use this

@@ -14,7 +14,7 @@ import { getDb } from "@/lib/db/client";
 import { findTemplate } from "@/lib/domain/campaign-templates";
 import { OFFER_KIND_LABELS } from "@/lib/domain/defaults";
 import { SEGMENT_LABELS } from "@/lib/domain/lifecycle";
-import { rewardInSentence } from "@/lib/domain/message-text";
+import { rewardInSentence, toFriendlyTags } from "@/lib/domain/message-text";
 import { CONFIDENCE_HELP } from "@/lib/domain/stats";
 import { formatMoney, formatNumber, formatPercent } from "@/lib/format";
 import { campaignStats } from "@/lib/services/analytics";
@@ -27,9 +27,9 @@ import { CampaignStatusBadge, ConfidenceBadge, KindBadge, formatPoints, triggerL
 import { cancelBroadcastAction, promoteVariantAction, sendBroadcastAction } from "../actions";
 import { CampaignEditor } from "./_components/campaign-editor";
 
-export const metadata: Metadata = { title: "Campaign" };
+export const metadata: Metadata = { title: "Promotion" };
 
-export default function CampaignPage(props: PageProps<"/dashboard/campaigns/[id]">) {
+export default function CampaignPage(props: PageProps<"/dashboard/promotions/[id]">) {
   return (
     <Suspense fallback={<PageSkeleton />}>
       <CampaignDetail params={props.params} searchParams={props.searchParams} />
@@ -43,7 +43,7 @@ const NOTICES: Record<string, string> = {
   draft: "Saved as a draft. Nothing is sent until you press Send now.",
 };
 
-async function CampaignDetail({ params, searchParams }: Pick<PageProps<"/dashboard/campaigns/[id]">, "params" | "searchParams">) {
+async function CampaignDetail({ params, searchParams }: Pick<PageProps<"/dashboard/promotions/[id]">, "params" | "searchParams">) {
   const { business, program } = await requireBusiness();
   const { id } = await params;
   const query = await searchParams;
@@ -58,15 +58,16 @@ async function CampaignDetail({ params, searchParams }: Pick<PageProps<"/dashboa
   const tz = business.timezone;
   const automation = campaign.kind === "automation";
   const unsent = campaign.status === "draft" || campaign.status === "scheduled";
-  const editable = automation || unsent;
+  const ended = campaign.status === "archived";
+  const editable = (automation && !ended) || unsent;
   const marketing = campaign.messageKind === "marketing";
 
   return (
     <>
       <div className="flex flex-col gap-3">
-        <Link href="/dashboard/campaigns" className="inline-flex w-fit items-center gap-1.5 text-[13px] text-muted hover:text-ink">
+        <Link href="/dashboard/promotions" className="inline-flex w-fit items-center gap-1.5 text-[13px] text-muted hover:text-ink">
           <ArrowLeft className="size-4" aria-hidden="true" />
-          Campaigns
+          Promotions
         </Link>
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
@@ -74,7 +75,7 @@ async function CampaignDetail({ params, searchParams }: Pick<PageProps<"/dashboa
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               <CampaignStatusBadge campaign={campaign} />
               <KindBadge campaign={campaign} />
-              <Badge>{automation ? "Automation" : "Broadcast"}</Badge>
+              <Badge>{automation ? "Automatic" : "Once"}</Badge>
               {campaign.variants.length > 1 ? <Badge tone="info">A/B test</Badge> : null}
             </div>
             <p className="mt-2 max-w-2xl text-sm text-muted">
@@ -86,7 +87,7 @@ async function CampaignDetail({ params, searchParams }: Pick<PageProps<"/dashboa
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {automation ? (
+            {automation && !ended ? (
               <div className="flex items-center gap-2 text-sm text-ink-2">
                 <span aria-hidden="true">{campaign.status === "active" ? "On" : "Off"}</span>
                 <AutomationSwitch campaignId={campaign.id} active={campaign.status === "active"} name={campaign.name} />
@@ -174,7 +175,7 @@ async function CampaignDetail({ params, searchParams }: Pick<PageProps<"/dashboa
                   {campaign.variants.length > 1 ? (
                     <span className="mr-2 font-semibold text-ink">Version {variant.id.toUpperCase()}</span>
                   ) : null}
-                  {variant.body}
+                  {toFriendlyTags(variant.body)}
                 </p>
               ))}
               {campaign.offerTemplate ? (
@@ -313,7 +314,7 @@ function Results({
           <Fact
             label="Cards removed"
             value={formatNumber(entry.removals)}
-            note="Within 48 hours of the message. A campaign pauses itself if this gets high."
+            note="Within 48 hours of the message. A promotion pauses itself if this gets high."
           />
           {entry.queued > 0 ? (
             <Fact label="Waiting" value={formatNumber(entry.queued)} note="Held until quiet hours end" />
@@ -382,7 +383,7 @@ function VariantTest({ entry }: { entry: CampaignStats }) {
                         </Badge>
                       ) : null}
                     </td>
-                    <td className="px-3 py-2.5 text-ink-2">{variant.body}</td>
+                    <td className="px-3 py-2.5 text-ink-2">{toFriendlyTags(variant.body)}</td>
                     <td className="px-3 py-2.5 text-right tabular-nums">
                       {totalWeight > 0 ? formatPercent(Math.max(0, weight) / totalWeight, 0) : "–"}
                     </td>

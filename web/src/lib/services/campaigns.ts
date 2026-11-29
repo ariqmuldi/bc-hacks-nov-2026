@@ -3,7 +3,7 @@ import { and, desc, eq, gte, sql } from "drizzle-orm";
 import type { Actor } from "@/lib/auth/dal";
 import type { Db, DbOrTx } from "@/lib/db/client";
 import { SEGMENTS } from "@/lib/db/json-types";
-import type { CampaignVariant, OfferTemplate, Segment } from "@/lib/db/json-types";
+import type { CampaignTrigger, CampaignVariant, OfferTemplate, Segment } from "@/lib/db/json-types";
 import { auditLog, campaigns, cards, messages } from "@/lib/db/schema";
 import type { Business, Campaign, Program } from "@/lib/db/schema";
 import { newId } from "@/lib/ids";
@@ -47,7 +47,7 @@ export async function setAutomationActive(
 ): Promise<Campaign | null> {
   return db.transaction(async (tx) => {
     const campaign = await getCampaign(tx, input.businessId, input.campaignId);
-    if (!campaign || campaign.kind !== "automation") return null;
+    if (!campaign || campaign.kind !== "automation" || campaign.status === "archived") return null;
     const status = input.active ? "active" : "paused";
     if (campaign.status === status && !campaign.pausedReason) return campaign;
     const [updated] = await tx
@@ -232,6 +232,81 @@ export async function createBroadcast(
   return { ok: true, campaign };
 }
 
+// --- Automations the owner builds (promotion builder) ---------------------------------------------
+
+export type NewAutomation = {
+  name: string;
+  /** Only time windows read this; every other trigger picks its own people. */
+  segment: Segment;
+  trigger: CampaignTrigger;
+  variants: CampaignVariant[];
+  offerTemplate: OfferTemplate | null;
+  holdoutPercent: number;
+  priority: number;
+  cooldownDays: number;
+  /** false saves it switched off. */
+  active: boolean;
+};
+
+/** A promotion that runs on its own whenever its trigger fires. Always marketing, so every guardrail applies. */
+export async function createAutomation(
+  db: Db,
+  input: { business: Business; automation: NewAutomation; actor: Actor; now: Date },
+): Promise<{ ok: true; campaign: Campaign } | { ok: false; reason: "no_message" | "bad_trigger" }> {
+  const { business, automation, now } = input;
+  const type = automation.trigger.type;
+  // Card updates answer something the customer did and are looked up by template; manual means a broadcast.
+  if (type === "joined" || type === "reward_earned" || type === "manual") return { ok: false, reason: "bad_trigger" };
+  const settings = cleanCampaignSettings(
+    {
+      variants: automation.variants,
+      offerTemplate: automation.offerTemplate,
+      holdoutPercent: automation.holdoutPercent,
+      priority: automation.priority,
+      cooldownDays: automation.cooldownDays,
+      weeklyBudgetCents: null,
+    },
+    "marketing",
+  );
+  if (settings.variants.length === 0) return { ok: false, reason: "no_message" };
+  const segment = type === "time_window" && automation.segment !== "removed" ? automation.segment : "all";
+  const campaign = await db.transaction(async (tx) => {
+    const [created] = await tx
+      .insert(campaigns)
+      .values({
+        id: newId("cmp"),
+        businessId: business.id,
+        kind: "automation",
+        templateKey: null,
+        name: automation.name.trim().slice(0, 60) || "Promotion",
+        status: automation.active ? "active" : "paused",
+        messageKind: "marketing",
+        trigger: automation.trigger,
+        audience: { segment },
+        variants: settings.variants,
+        offerTemplate: settings.offerTemplate,
+        holdoutPercent: settings.holdoutPercent,
+        priority: settings.priority,
+        cooldownDays: settings.cooldownDays,
+        conversionWindowDays: business.settings.conversionWindowDays,
+        createdBy: "user",
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning();
+    await audit(tx, {
+      businessId: business.id,
+      actor: input.actor,
+      action: "campaign.create",
+      campaignId: created.id,
+      summary: `${automation.active ? "Started" : "Saved"} the promotion "${created.name}"`,
+      now,
+    });
+    return created;
+  });
+  return { ok: true, campaign };
+}
+
 /** Sends a draft or scheduled broadcast right away. Each customer gets it at most once. */
 export async function sendBroadcastNow(
   db: Db,
@@ -270,6 +345,34 @@ export async function cancelBroadcast(
       action: "campaign.cancel",
       campaignId: campaign.id,
       summary: `Cancelled the broadcast "${campaign.name}"`,
+      now: input.now,
+    });
+    return true;
+  });
+}
+
+/**
+ * Ends a promotion the owner built: it stops for good and leaves the list, and its results stay.
+ * Starters can only be switched off, so they are always there to switch back on.
+ */
+export async function endAutomation(
+  db: Db,
+  input: { businessId: string; campaignId: string; actor: Actor; now: Date },
+): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    const campaign = await getCampaign(tx, input.businessId, input.campaignId);
+    if (!campaign || campaign.kind !== "automation" || campaign.templateKey !== null) return false;
+    if (campaign.status === "archived") return false;
+    await tx
+      .update(campaigns)
+      .set({ status: "archived", pausedReason: null, updatedAt: input.now })
+      .where(eq(campaigns.id, campaign.id));
+    await audit(tx, {
+      businessId: input.businessId,
+      actor: input.actor,
+      action: "campaign.end",
+      campaignId: campaign.id,
+      summary: `Ended the promotion "${campaign.name}"`,
       now: input.now,
     });
     return true;

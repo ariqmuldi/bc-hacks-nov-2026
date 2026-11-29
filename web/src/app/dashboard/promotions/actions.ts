@@ -8,14 +8,20 @@ import { getDb } from "@/lib/db/client";
 import { OFFER_KINDS, SEGMENTS } from "@/lib/db/json-types";
 import type { CampaignVariant, OfferTemplate } from "@/lib/db/json-types";
 import { MESSAGE_HARD_LIMIT } from "@/lib/domain/message-text";
+import { parseEventTrigger, parseRecurringTrigger } from "@/lib/domain/promotion-triggers";
+import type { TriggerResult } from "@/lib/domain/promotion-triggers";
 import {
   cancelBroadcast,
+  createAutomation,
   createBroadcast,
+  endAutomation,
   promoteVariant,
   sendBroadcastNow,
   setAutomationActive,
   updateCampaignSettings,
 } from "@/lib/services/campaigns";
+import { createOffer, deleteUnusedOffer, endOffer } from "@/lib/services/offers";
+import { parseOfferForm } from "@/lib/services/setup-forms";
 import { zonedTimeToUtc } from "@/lib/time";
 
 export type CampaignActionState = { ok: boolean; message: string; fields?: Record<string, string> } | null;
@@ -272,9 +278,9 @@ export async function createBroadcastAction(_previous: CampaignActionState, form
 
   if (data.mode === "now") {
     await sendBroadcastNow(db, { businessId: business.id, campaignId: created.campaign.id, actor: userActor(user), now });
-    redirect(`/dashboard/campaigns/${created.campaign.id}?notice=sent`);
+    redirect(`/dashboard/promotions/${created.campaign.id}?notice=sent`);
   }
-  redirect(`/dashboard/campaigns/${created.campaign.id}?notice=${data.mode === "schedule" ? "scheduled" : "draft"}`);
+  redirect(`/dashboard/promotions/${created.campaign.id}?notice=${data.mode === "schedule" ? "scheduled" : "draft"}`);
 }
 
 export async function sendBroadcastAction(formData: FormData): Promise<void> {
@@ -287,7 +293,7 @@ export async function sendBroadcastAction(formData: FormData): Promise<void> {
     actor: userActor(user),
     now: new Date(),
   });
-  if (result.ok) redirect(`/dashboard/campaigns/${campaignId.data}?notice=sent`);
+  if (result.ok) redirect(`/dashboard/promotions/${campaignId.data}?notice=sent`);
   refresh();
 }
 
@@ -301,6 +307,130 @@ export async function cancelBroadcastAction(formData: FormData): Promise<void> {
     actor: userActor(user),
     now: new Date(),
   });
-  if (cancelled) redirect("/dashboard/campaigns?notice=cancelled");
+  if (cancelled) redirect("/dashboard/promotions?notice=cancelled");
+  refresh();
+}
+
+// --- Promotion builder -----------------------------------------------------------------------------
+
+const automationSchema = z.object({
+  name: z.string().trim().max(60),
+  segment: z.enum(SEGMENTS),
+  bodyA: body,
+  bodyB: z.string().trim().max(MESSAGE_HARD_LIMIT, `Keep it under ${MESSAGE_HARD_LIMIT} characters.`),
+  holdoutPercent: z.coerce.number().int().min(0, "0 to 50.").max(50, "0 to 50."),
+});
+
+/**
+ * The one "Add promotion" form. `when` decides what gets created:
+ * once = a broadcast, weekly/event = an automation, perk = an offer for every member with no message.
+ */
+export async function createPromotionAction(previous: CampaignActionState, formData: FormData): Promise<CampaignActionState> {
+  const when = text(formData, "when");
+  if (when === "once") return createBroadcastAction(previous, formData);
+  if (when === "perk") return createPerk(formData);
+  if (when !== "weekly" && when !== "event") return { ok: false, message: "Pick when the promotion should happen." };
+
+  const { business, user } = await requirePermission("campaigns");
+  const parsed = automationSchema.safeParse({
+    name: text(formData, "name"),
+    segment: text(formData, "segment") || "all",
+    bodyA: text(formData, "bodyA"),
+    bodyB: text(formData, "bodyB"),
+    holdoutPercent: text(formData, "holdoutPercent") || "0",
+  });
+  const get = (name: string) => {
+    const value = formData.get(name);
+    return typeof value === "string" ? value : null;
+  };
+  const trigger: TriggerResult =
+    when === "weekly"
+      ? parseRecurringTrigger(get, (name) => formData.getAll(name).filter((value): value is string => typeof value === "string"))
+      : parseEventTrigger(get);
+  const offer = parseOffer(formData);
+  const fields = {
+    ...(parsed.success ? {} : fieldErrors(parsed.error)),
+    ...(trigger.ok ? {} : trigger.fields),
+    ...offer.errors,
+  };
+  if (!parsed.success || !trigger.ok || Object.keys(fields).length > 0) {
+    return { ok: false, message: "Check the highlighted fields.", fields };
+  }
+  const data = parsed.data;
+  if (data.segment === "removed") {
+    return { ok: false, message: "People who removed their card can't be messaged.", fields: { segment: "Pick a different audience." } };
+  }
+  const testing = formData.get("testEnabled") === "on";
+  if (testing && data.bodyB.length < 5) {
+    return { ok: false, message: "Check the highlighted fields.", fields: { bodyB: "Write the second wording, or switch the test off." } };
+  }
+  const variants: CampaignVariant[] = testing
+    ? [
+        { id: "a", body: data.bodyA, weight: 1 },
+        { id: "b", body: data.bodyB, weight: 1 },
+      ]
+    : [{ id: "a", body: data.bodyA, weight: 1 }];
+
+  const created = await createAutomation(await getDb(), {
+    business,
+    automation: {
+      name: data.name || data.bodyA.split(/\s+/).slice(0, 5).join(" "),
+      segment: data.segment,
+      trigger: trigger.data.trigger,
+      variants,
+      offerTemplate: offer.offer,
+      holdoutPercent: data.holdoutPercent,
+      priority: trigger.data.priority,
+      cooldownDays: trigger.data.cooldownDays,
+      active: true,
+    },
+    actor: userActor(user),
+    now: new Date(),
+  });
+  if (!created.ok) return { ok: false, message: "Write a message first.", fields: { bodyA: "Write a message first." } };
+  redirect(`/dashboard/promotions?notice=started&focus=${created.campaign.id}`);
+}
+
+/** A perk every member gets at the tap while it runs. Nothing is sent (PROG-06). */
+async function createPerk(formData: FormData): Promise<CampaignActionState> {
+  const { business, user } = await requirePermission("campaigns");
+  const now = new Date();
+  const parsed = parseOfferForm(
+    (name) => {
+      const value = formData.get(name);
+      return typeof value === "string" ? value : null;
+    },
+    business.timezone,
+    now,
+  );
+  if (!parsed.ok) return { ok: false, message: "Check the highlighted fields.", fields: parsed.fields };
+  const offer = await createOffer(await getDb(), { businessId: business.id, ...parsed.data, actor: userActor(user), now });
+  redirect(`/dashboard/promotions?notice=perk&focus=${offer.id}`);
+}
+
+/** Ends a promotion the owner built. Starters are only switched off. */
+export async function endPromotionAction(formData: FormData): Promise<void> {
+  const { business, user } = await requirePermission("campaigns");
+  const campaignId = id.safeParse(formData.get("campaignId"));
+  if (!campaignId.success) return;
+  await endAutomation(await getDb(), { businessId: business.id, campaignId: campaignId.data, actor: userActor(user), now: new Date() });
+  refresh();
+}
+
+/** Ends a perk now. Customers who already used it keep what they got. */
+export async function endOfferAction(formData: FormData): Promise<void> {
+  const { business, user } = await requirePermission("campaigns");
+  const offerId = id.safeParse(formData.get("offerId"));
+  if (!offerId.success) return;
+  await endOffer(await getDb(), { businessId: business.id, offerId: offerId.data, actor: userActor(user), now: new Date() });
+  refresh();
+}
+
+/** Deletes a perk nobody has used. Used perks stay as ended. */
+export async function deleteOfferAction(formData: FormData): Promise<void> {
+  const { business, user } = await requirePermission("campaigns");
+  const offerId = id.safeParse(formData.get("offerId"));
+  if (!offerId.success) return;
+  await deleteUnusedOffer(await getDb(), { businessId: business.id, offerId: offerId.data, actor: userActor(user), now: new Date() });
   refresh();
 }

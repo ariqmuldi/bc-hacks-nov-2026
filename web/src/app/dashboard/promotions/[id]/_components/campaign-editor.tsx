@@ -49,11 +49,10 @@ export function CampaignEditor({ campaign, suggestedAlternate, businessName, var
         }}
         showShare={automation}
         errors={state?.fields}
-      />
+      >
+        {marketing ? <OfferFields defaults={campaign.offerTemplate} errors={state?.fields} /> : null}
 
-      {marketing ? <OfferFields defaults={campaign.offerTemplate} errors={state?.fields} /> : null}
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2">
         {marketing ? (
           <Field
             label="Holdout group (%)"
@@ -111,7 +110,8 @@ export function CampaignEditor({ campaign, suggestedAlternate, businessName, var
             <input type="hidden" name="weeklyBudget" value="" />
           </>
         )}
-      </div>
+        </div>
+      </MessageFields>
 
       {state ? <FormMessage tone={state.ok ? "success" : "error"}>{state.message}</FormMessage> : null}
       <div>

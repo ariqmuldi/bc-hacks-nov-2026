@@ -238,10 +238,10 @@ export function GuardrailsForm({ settings, platformMax }: GuardrailsProps) {
           error={errors.holdoutPercent}
           hint={
             <>
-              Default for new campaigns: the share of the audience that gets nothing, so you can see what the message
-              really changed. Existing campaigns keep their own; change one on its page in{" "}
-              <Link href="/dashboard/campaigns" className="text-ink underline underline-offset-2 hover:text-ink-2">
-                Campaigns
+              Default for new promotions: the share of the audience that gets nothing, so you can see what the message
+              really changed. Existing promotions keep their own; change one on its page in{" "}
+              <Link href="/dashboard/promotions" className="text-ink underline underline-offset-2 hover:text-ink-2">
+                Promotions
               </Link>
               .
             </>
@@ -258,7 +258,7 @@ export function GuardrailsForm({ settings, platformMax }: GuardrailsProps) {
           label="Conversion window (days)"
           htmlFor="conversionWindowDays"
           error={errors.conversionWindowDays}
-          hint="Default for new campaigns: a visit this soon after a message counts toward that campaign. Existing campaigns keep the window they started with."
+          hint="Default for new promotions: a visit this soon after a message counts toward that promotion. Existing promotions keep the window they started with."
         >
           <Input
             id="conversionWindowDays"
@@ -271,7 +271,7 @@ export function GuardrailsForm({ settings, platformMax }: GuardrailsProps) {
           label="Auto-pause at removals (%)"
           htmlFor="removalPausePercent"
           error={errors.removalPausePercent}
-          hint="A campaign pauses itself if this share of recipients delete their card within 48 hours."
+          hint="A promotion pauses itself if this share of recipients delete their card within 48 hours."
         >
           <Input
             id="removalPausePercent"

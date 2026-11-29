@@ -66,7 +66,7 @@ export async function recommendations(
       id: "win-back",
       title: `${counts.at_risk} regulars have gone quiet`,
       body: "They haven't visited in twice their usual gap. Win-back sends each of them a double-stamps offer once, with a holdout group so you can see whether it worked.",
-      action: { label: "Turn on Win-back", href: "/dashboard/campaigns?enable=win_back" },
+      action: { label: "Turn on Win-back", href: "/dashboard/promotions?enable=win_back" },
       impact: `Up to ${formatMoney(Math.round(counts.at_risk * 0.2) * visitValue)} in visits`,
       kind: "campaign",
     });
@@ -77,7 +77,7 @@ export async function recommendations(
       id: "one-more",
       title: `${counts.close_to_reward} customers are 1–2 stamps from a ${reward}`,
       body: "A short nudge to people this close usually brings them in sooner. It only goes to those who haven't been back in two days.",
-      action: { label: "Turn on One more for free", href: "/dashboard/campaigns?enable=one_more" },
+      action: { label: "Turn on One more for free", href: "/dashboard/promotions?enable=one_more" },
       impact: null,
       kind: "campaign",
     });
@@ -88,7 +88,7 @@ export async function recommendations(
       id: "lapsed",
       title: `${counts.lapsed} members haven't visited in 30 days`,
       body: "The Lapsed automation sends a stronger one-time offer when someone crosses 30 days, and never messages people who lapsed long ago.",
-      action: { label: "Review the Lapsed automation", href: "/dashboard/campaigns?enable=lapsed" },
+      action: { label: "Review the Lapsed automation", href: "/dashboard/promotions?enable=lapsed" },
       impact: null,
       kind: "campaign",
     });
@@ -100,7 +100,7 @@ export async function recommendations(
       id: "slow-hours",
       title: `${MONDAY_FIRST[heat.slowest.weekday]} at ${formatClock(hour)} is your quietest hour`,
       body: `Only ${heat.slowest.visits} member visits there in the last 4 weeks, against ${heat.busiest.visits} in your busiest hour. A same-day double-stamps window for regulars can fill it.`,
-      action: { label: "Set up a slow-hours boost", href: "/dashboard/campaigns?enable=slow_hours" },
+      action: { label: "Set up a slow-hours boost", href: "/dashboard/promotions?enable=slow_hours" },
       impact: null,
       kind: "insight",
     });
@@ -111,7 +111,7 @@ export async function recommendations(
       id: "expiring",
       title: `${rewards.expiringSoon} rewards expire in the next two weeks`,
       body: "A reminder brings people in to use them, and they rarely leave with only the free item.",
-      action: { label: "Turn on expiry reminders", href: "/dashboard/campaigns?enable=reward_expiring" },
+      action: { label: "Turn on expiry reminders", href: "/dashboard/promotions?enable=reward_expiring" },
       impact: null,
       kind: "campaign",
     });
@@ -124,7 +124,7 @@ export async function recommendations(
       body: "Send a one-off reminder to just this group. It counts toward each customer's weekly message limit like any promotion.",
       action: {
         label: "Draft a reminder",
-        href: `/dashboard/campaigns/new?segment=reward_waiting&body=${encodeURIComponent(`Your ${reward} is still waiting. Come grab it this week.`)}`,
+        href: `/dashboard/promotions?add=1&segment=reward_waiting&body=${encodeURIComponent(`Your ${reward} is still waiting. Come grab it this week.`)}`,
       },
       impact: null,
       kind: "campaign",
@@ -140,7 +140,7 @@ export async function recommendations(
           id: `ab-${entry.campaign.id}`,
           title: `Version ${winner.id.toUpperCase()} of ${entry.campaign.name} is ahead`,
           body: `${formatPercent(winner.rate, 0)} of recipients came back, against ${formatPercent(other.rate, 0)} for the other wording. ${CONFIDENCE_LABELS[entry.winner.confidence]}.`,
-          action: { label: "See the test", href: `/dashboard/campaigns/${entry.campaign.id}` },
+          action: { label: "See the test", href: `/dashboard/promotions/${entry.campaign.id}` },
           impact: null,
           kind: "insight",
         });

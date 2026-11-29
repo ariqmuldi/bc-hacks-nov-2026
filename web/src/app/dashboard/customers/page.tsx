@@ -113,7 +113,7 @@ async function Customers({ searchParams }: Pick<PageProps<"/dashboard/customers"
         title="Customers"
         actions={
           <LinkButton
-            href={`/dashboard/campaigns/new?segment=${query.segment}`}
+            href={`/dashboard/promotions?add=1&segment=${query.segment}`}
             variant={query.segment === "removed" ? "secondary" : "primary"}
           >
             <Megaphone aria-hidden="true" />

@@ -10,7 +10,9 @@ import {
   campaignMessages,
   cancelBroadcast,
   cleanCampaignSettings,
+  createAutomation,
   createBroadcast,
+  endAutomation,
   estimateAudience,
   promoteVariant,
   sendBroadcastNow,
@@ -19,6 +21,7 @@ import {
   tallyAudience,
   updateCampaignSettings,
 } from "./campaigns";
+import { runAutomations } from "./automations";
 import { addStamps, joinProgram, loadProgramContext, registerDevice, setMarketingOptIn } from "./cards";
 import { normalizeTags, sendDirectMessage, setCardBlocked, updateCardNotes } from "./customer-actions";
 
@@ -354,5 +357,46 @@ describe("one customer at a time", () => {
     const [saved] = await db.select().from(cards).where(eq(cards.id, card.id));
     expect(saved.notes).toBe("Likes a window seat.");
     expect(saved.tags).toEqual(["staff"]);
+  });
+});
+
+describe("promotions the owner builds", () => {
+  it("runs a weekly promotion on its days and hours, and ends it for good", async () => {
+    const { business: shop } = await newBusiness("Weekly Café");
+    const regulars = [await join(shop, minutes(-900)), await join(shop, minutes(-901))];
+    const base = {
+      name: "Wednesday lunch",
+      segment: "all" as const,
+      variants: [{ id: "a", body: "Double stamps until 1 today.", weight: 1 }],
+      offerTemplate: null,
+      holdoutPercent: 0,
+      priority: 40,
+      cooldownDays: 1,
+      active: true,
+    };
+
+    const cardUpdate = await createAutomation(db, { business: shop, automation: { ...base, trigger: { type: "joined" } }, actor, now: NOON });
+    expect(cardUpdate).toEqual({ ok: false, reason: "bad_trigger" });
+
+    // NOON is a Wednesday (3) at 12:00 in Vancouver.
+    const created = await createAutomation(db, {
+      business: shop,
+      automation: { ...base, trigger: { type: "time_window", weekdays: [3], startHour: 12, endHour: 13 } },
+      actor,
+      now: NOON,
+    });
+    if (!created.ok) throw new Error("not created");
+    expect(created.campaign).toMatchObject({ status: "active", templateKey: null, messageKind: "marketing", cooldownDays: 1 });
+
+    await runAutomations(db, NOON);
+    const sent = await db.select().from(messages).where(eq(messages.campaignId, created.campaign.id));
+    expect(sent.map((message) => message.cardId).sort()).toEqual(regulars.map((card) => card.id).sort());
+
+    const starter = await automation("win_back");
+    expect(await endAutomation(db, { businessId: business.id, campaignId: starter.id, actor, now: NOON })).toBe(false);
+    expect(await endAutomation(db, { businessId: other.id, campaignId: created.campaign.id, actor, now: NOON })).toBe(false);
+    expect(await endAutomation(db, { businessId: shop.id, campaignId: created.campaign.id, actor, now: NOON })).toBe(true);
+    const revived = await setAutomationActive(db, { businessId: shop.id, campaignId: created.campaign.id, active: true, actor, now: NOON });
+    expect(revived).toBeNull();
   });
 });

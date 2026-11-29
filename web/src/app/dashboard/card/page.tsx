@@ -58,7 +58,7 @@ async function Designer() {
         />
         <CardBody>
           <dl className="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2">
-            <BackField label="Terms" value={program.terms || "Add terms in Program & offers."} href="/dashboard/program" />
+            <BackField label="Terms" value={program.terms || "Add terms in Program."} href="/dashboard/program" />
             <BackField
               label="Hours today"
               value={hours ?? "Add opening hours in Settings."}

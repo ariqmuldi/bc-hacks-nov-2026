@@ -16,15 +16,37 @@ export type MessageVars = {
   expiryDate?: string | null;
 };
 
-export const PLACEHOLDERS: Array<{ token: string; meaning: string }> = [
-  { token: "{business}", meaning: "Your business name" },
-  { token: "{first_name}", meaning: "Customer's first name, or \"there\"" },
-  { token: "{stamps}", meaning: "Stamps on their card" },
-  { token: "{required}", meaning: "Stamps needed for a reward" },
-  { token: "{remaining}", meaning: "Stamps still to go" },
-  { token: "{reward}", meaning: "Your reward, e.g. \"free coffee\"" },
-  { token: "{expiry_date}", meaning: "When their reward expires" },
+/**
+ * Owners never type braces. The editor shows readable tags like "[First name]", which are
+ * turned into the stored {first_name} form on the way in and back again for editing.
+ */
+export const FRIENDLY_TAGS: Array<{ key: string; label: string; description: string }> = [
+  { key: "first_name", label: "First name", description: "The customer's first name, or \"there\" if we don't know it" },
+  { key: "reward", label: "Reward", description: "Your reward, like \"free coffee\"" },
+  { key: "remaining", label: "Stamps left", description: "How many more stamps they need" },
+  { key: "stamps", label: "Stamps", description: "Stamps on their card now" },
+  { key: "required", label: "Stamps needed", description: "Stamps a full card takes" },
+  { key: "business", label: "Business name", description: "Your business name" },
+  { key: "expiry_date", label: "Expiry date", description: "When their reward expires" },
 ];
+
+const normalizeLabel = (label: string) => label.trim().toLowerCase().replace(/\s+/g, " ");
+
+/** "{first_name}, your {reward}" → "[First name], your [Reward]". Unknown braces stay as written. */
+export function toFriendlyTags(body: string): string {
+  return body.replace(/\{(\w+)\}/g, (match, key: string) => {
+    const tag = FRIENDLY_TAGS.find((item) => item.key === key);
+    return tag ? `[${tag.label}]` : match;
+  });
+}
+
+/** "[first name], your [Reward]" → "{first_name}, your {reward}". Case and spacing don't matter; other brackets stay. */
+export function fromFriendlyTags(text: string): string {
+  return text.replace(/\[([^\[\]]{1,30})\]/g, (match, label: string) => {
+    const tag = FRIENDLY_TAGS.find((item) => normalizeLabel(item.label) === normalizeLabel(label));
+    return tag ? `{${tag.key}}` : match;
+  });
+}
 
 export function rewardInSentence(rewardTitle: string): string {
   return lowerFirst(rewardTitle.trim());
