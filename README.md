@@ -1,4 +1,4 @@
-a# Loop
+# Loop
 
 Digital loyalty cards that live in Apple Wallet and Google Wallet. Customers join with a tap at the counter, and businesses get a direct marketing channel to their regulars. Built for BC Hacks (November 2026).
 
