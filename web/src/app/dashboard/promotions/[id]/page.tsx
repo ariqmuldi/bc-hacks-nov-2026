@@ -57,7 +57,9 @@ async function CampaignDetail({ params, searchParams }: Pick<PageProps<"/dashboa
   const [entry] = await campaignStats(db, business, program, { campaignId: id });
   if (!entry) notFound();
   const { campaign } = entry;
-  const log = await campaignMessages(db, business.id, campaign.id, 10);
+  // Who got a nearby promotion, and when, would say when they were near a spot: totals only (SEC-12).
+  const nearby = campaign.trigger.type === "nearby";
+  const log = nearby ? [] : await campaignMessages(db, business.id, campaign.id, 10);
   const template = findTemplate(campaign.templateKey);
   const tz = business.timezone;
   const automation = campaign.kind === "automation";
@@ -199,7 +201,19 @@ async function CampaignDetail({ params, searchParams }: Pick<PageProps<"/dashboa
         </CardBody>
       </Card>
 
-      <MessageLog rows={log} now={now} timeZone={tz} showVersion={campaign.variants.length > 1} />
+      {nearby ? (
+        <Card>
+          <CardHeader title="Recent messages" />
+          <CardBody>
+            <p className="flex items-start gap-2 text-[13px] text-muted">
+              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-good" aria-hidden="true" />
+              To protect members&rsquo; privacy, Loop shows only totals for nearby promotions.
+            </p>
+          </CardBody>
+        </Card>
+      ) : (
+        <MessageLog rows={log} now={now} timeZone={tz} showVersion={campaign.variants.length > 1} />
+      )}
     </>
   );
 }

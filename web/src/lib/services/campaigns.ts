@@ -10,7 +10,7 @@ import { newId } from "@/lib/ids";
 import { DAY_MS } from "@/lib/time";
 import { sendBroadcast } from "./automations";
 import type { BroadcastSummary } from "./automations";
-import { cardsInSegment } from "./customers";
+import { cardsInSegment, notNearbyCampaign } from "./customers";
 
 async function audit(
   tx: DbOrTx,
@@ -487,6 +487,10 @@ export type CampaignMessageRow = {
   convertedAt: Date | null;
 };
 
+/**
+ * The latest messages of one campaign, one row per customer. Empty for a nearby promotion:
+ * a named row with a time would say when that person was near a spot (PRD SEC-12).
+ */
 export async function campaignMessages(
   db: DbOrTx,
   businessId: string,
@@ -510,7 +514,8 @@ export async function campaignMessages(
     })
     .from(messages)
     .innerJoin(cards, eq(cards.id, messages.cardId))
-    .where(and(eq(messages.businessId, businessId), eq(messages.campaignId, campaignId)))
+    .innerJoin(campaigns, eq(campaigns.id, messages.campaignId))
+    .where(and(eq(messages.businessId, businessId), eq(messages.campaignId, campaignId), notNearbyCampaign))
     .orderBy(desc(messages.createdAt), desc(messages.id))
     .limit(limit);
 }

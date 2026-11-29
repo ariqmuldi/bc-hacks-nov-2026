@@ -4,7 +4,7 @@ import type { SQL } from "drizzle-orm";
 import { rows } from "@/lib/db/client";
 import type { DbOrTx } from "@/lib/db/client";
 import type { Segment } from "@/lib/db/json-types";
-import { cardOffers, cards, events, messages, offers, rewards } from "@/lib/db/schema";
+import { campaigns, cardOffers, cards, events, messages, offers, rewards } from "@/lib/db/schema";
 import type { Business, Card, LoyaltyEvent, Message, Program, Reward } from "@/lib/db/schema";
 import { at, fromEpochMs, likePattern } from "@/lib/db/sql";
 import {
@@ -329,6 +329,13 @@ export async function isCardInSegment(
   return found.length > 0;
 }
 
+/**
+ * For a query that (left) joins `campaigns`: keeps rows with no campaign or a campaign that
+ * isn't a nearby promotion. Who got a nearby promotion, and when, would tell the owner when
+ * that person was near a spot, so the dashboard only ever shows their totals (PRD SEC-12).
+ */
+export const notNearbyCampaign = sql`(${campaigns.trigger} is null or ${campaigns.trigger}->>'type' <> 'nearby')`;
+
 export type CustomerProfile = {
   card: Card;
   summary: CustomerRow;
@@ -359,7 +366,15 @@ export async function getCustomerProfile(
   const [rewardRows, eventRows, messageRows, offerRows] = [
     await db.select().from(rewards).where(eq(rewards.cardId, cardId)).orderBy(desc(rewards.earnedAt)).limit(50),
     await db.select().from(events).where(eq(events.cardId, cardId)).orderBy(desc(events.createdAt)).limit(100),
-    await db.select().from(messages).where(eq(messages.cardId, cardId)).orderBy(desc(messages.createdAt)).limit(50),
+    (
+      await db
+        .select({ message: messages })
+        .from(messages)
+        .leftJoin(campaigns, eq(campaigns.id, messages.campaignId))
+        .where(and(eq(messages.cardId, cardId), notNearbyCampaign))
+        .orderBy(desc(messages.createdAt))
+        .limit(50)
+    ).map((row) => row.message),
     await db
       .select({
         id: cardOffers.id,
@@ -370,7 +385,8 @@ export async function getCustomerProfile(
       })
       .from(cardOffers)
       .innerJoin(offers, eq(offers.id, cardOffers.offerId))
-      .where(eq(cardOffers.cardId, cardId))
+      .leftJoin(campaigns, eq(campaigns.id, offers.campaignId))
+      .where(and(eq(cardOffers.cardId, cardId), notNearbyCampaign))
       .orderBy(desc(cardOffers.assignedAt))
       .limit(20),
   ];
