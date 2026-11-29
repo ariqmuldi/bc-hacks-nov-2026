@@ -126,6 +126,16 @@ struct APIRequestBuilderTests {
         #expect(try json(stamp)["action"] as? String == "stamp")
     }
 
+    @Test func triggeringANearbyPromotionSendsOnlyItsID() throws {
+        let request = try builder.request(for: .triggerNearbyPromotion(id: "cmp_01/x y"), deviceToken: "t")
+        #expect(request.httpMethod == "POST")
+        #expect(
+            request.url?.absoluteString == "http://localhost:3000/api/v1/nearby-promotions/cmp_01%2Fx%20y/trigger")
+        #expect(request.url?.query() == nil)
+        #expect(request.httpBody == nil)
+        #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer t")
+    }
+
     @Test func aBaseAddressWithAPathKeepsItsPrefix() throws {
         let base = try #require(URL(string: "https://example.com/loop/"))
         let request = try APIRequestBuilder(baseURL: base).request(for: .savings, deviceToken: "t")

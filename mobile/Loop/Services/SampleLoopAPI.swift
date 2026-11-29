@@ -181,6 +181,11 @@ actor SampleLoopAPI: LoopAPI {
 
     func updatePushToken(_ pushToken: String?) async throws {}
 
+    /// Sample data is never the user's own, so it never sets off a nearby alert.
+    func triggerNearbyPromotion(id: String) async throws -> NearbyPromotionTrigger {
+        NearbyPromotionTrigger(message: nil, reason: "ended")
+    }
+
     // MARK: - Helpers
 
     /// A summary with the parts the server computes per request: membership, distance, opening status.

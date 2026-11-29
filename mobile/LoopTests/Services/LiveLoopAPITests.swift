@@ -192,6 +192,43 @@ struct LiveLoopAPITests {
         #expect(harness.requests.count == 3)
     }
 
+    // MARK: - Nearby promotions
+
+    @Test func triggeringANearbyPromotionPostsOnlyItsIDAndReadsEitherAnswer() async throws {
+        let harness = try makeHarness { request in
+            switch request.path {
+            case "/api/v1/nearby-promotions/cmp_show/trigger":
+                return .json(
+                    """
+                    {"message":{"id":"msg_near","cardId":"crd_1","businessId":"biz_1","businessName":"Test Café",
+                     "kind":"marketing","body":"Free cookie with any drink.","sentAt":"2026-11-28T08:15:00.000Z",
+                     "offer":null,"shownAsNearbyAlert":true},"reason":null}
+                    """)
+            case "/api/v1/nearby-promotions/cmp_quiet/trigger":
+                return .json(#"{"message":null,"reason":"quiet_hours"}"#)
+            default:
+                return .json(
+                    #"{"error":{"code":"not_found","message":"That promotion doesn't exist."}}"#, statusCode: 404)
+            }
+        }
+
+        let shown = try await harness.api.triggerNearbyPromotion(id: "cmp_show")
+        #expect(shown.message?.id == "msg_near")
+        #expect(shown.message?.shownAsNearbyAlert == true)
+        let quiet = try await harness.api.triggerNearbyPromotion(id: "cmp_quiet")
+        #expect(quiet.message == nil)
+        #expect(quiet.reason == "quiet_hours")
+        await #expect(throws: APIError.notFound("That promotion doesn't exist.")) {
+            try await harness.api.triggerNearbyPromotion(id: "cmp_gone")
+        }
+
+        let request = try #require(harness.requests.first)
+        #expect(request.method == "POST")
+        #expect(request.url.query() == nil)
+        #expect(request.body == nil || request.body?.isEmpty == true)
+        #expect(request.headers["Authorization"] == "Bearer ldt_existing")
+    }
+
     // MARK: - Errors
 
     @Test func mapsTheErrorEnvelope() async throws {

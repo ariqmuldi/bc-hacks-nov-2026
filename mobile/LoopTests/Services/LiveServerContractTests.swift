@@ -66,6 +66,26 @@ struct LiveServerContractTests {
         let joinedBusiness = try await api.business(id: business.id, near: nil)
         #expect(joinedBusiness.summary.membership?.cardID == card.id)
 
+        // Nearby promotions: every spot is a real circle, and an unknown promotion is a 404.
+        for promotion in card.nearbyPromotions {
+            #expect(!promotion.spots.isEmpty)
+            #expect(promotion.spots.allSatisfy { $0.isWatchable && (100...1000).contains($0.radiusMeters) })
+        }
+        await #expect(throws: APIError.notFound("That promotion doesn't exist.")) {
+            try await api.triggerNearbyPromotion(id: "cmp_does_not_exist")
+        }
+        if let promotion = card.nearbyPromotions.first {
+            let answer = try await api.triggerNearbyPromotion(id: promotion.id)
+            #expect((answer.message == nil) != (answer.reason == nil))
+            if let shown = answer.message {
+                #expect(shown.shownAsNearbyAlert)
+                #expect(shown.cardID == card.id)
+                #expect(try await api.messages(since: nil).first { $0.id == shown.id }?.shownAsNearbyAlert == true)
+                // The alert never changes the card's latest message, so the Wallet pass stays quiet.
+                #expect(try await api.cardDetail(id: card.id).card.latestMessage == card.latestMessage)
+            }
+        }
+
         // Opt out
         let optedOut = try await api.setMarketingOptIn(cardID: card.id, isOptedIn: false)
         #expect(!optedOut.marketingOptIn)

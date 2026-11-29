@@ -24,4 +24,7 @@ protocol LoopAPI: Sendable {
     /// Finishes a tap that answered `.rewardAvailable`: use the reward, or keep it and stamp.
     func completeTap(session: String, action: TapResult.Completion) async throws -> TapResult
     func updatePushToken(_ pushToken: String?) async throws
+    /// Says the user walked into one of a nearby promotion's spots. Sends only the promotion's id,
+    /// never a location. The answer is the message to show, or the reason to show nothing.
+    func triggerNearbyPromotion(id: String) async throws -> NearbyPromotionTrigger
 }

@@ -9,6 +9,9 @@ actor SwitchableLoopAPI: LoopAPI {
     private var isReachable: Bool
     private var extraMessages: [LoopMessage] = []
     private(set) var healthCheckCount = 0
+    /// What `triggerNearbyPromotion` answers, by promotion id. Unknown ids answer `404 not_found`.
+    private var nearbyAnswers: [String: NearbyPromotionTrigger] = [:]
+    private(set) var triggeredPromotionIDs: [String] = []
 
     init(fixtures: SampleFixtures, isReachable: Bool = true) {
         backing = SampleLoopAPI(fixtures: fixtures)
@@ -103,5 +106,27 @@ actor SwitchableLoopAPI: LoopAPI {
 
     func updatePushToken(_ pushToken: String?) async throws {
         try requireReachable()
+    }
+
+    /// Makes `triggerNearbyPromotion(id:)` answer with this message, as if the server sent it.
+    /// The message also shows up in later `messages(since:)` calls, the way the server records it.
+    func answerNearbyPromotion(id: String, with message: LoopMessage) {
+        nearbyAnswers[id] = NearbyPromotionTrigger(message: message, reason: nil)
+    }
+
+    func suppressNearbyPromotion(id: String, reason: String) {
+        nearbyAnswers[id] = NearbyPromotionTrigger(message: nil, reason: reason)
+    }
+
+    func triggerNearbyPromotion(id: String) async throws -> NearbyPromotionTrigger {
+        triggeredPromotionIDs.append(id)
+        try requireReachable()
+        guard let answer = nearbyAnswers[id] else {
+            throw APIError.notFound("That promotion doesn't exist.")
+        }
+        if let message = answer.message, !extraMessages.contains(where: { $0.id == message.id }) {
+            extraMessages.append(message)
+        }
+        return answer
     }
 }
