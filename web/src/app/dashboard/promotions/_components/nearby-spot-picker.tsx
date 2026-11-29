@@ -2,6 +2,7 @@
 
 import { Crosshair, LocateFixed, Plus, Store, X } from "lucide-react";
 import { useRef, useState } from "react";
+import type { Dispatch, KeyboardEvent, SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import {
@@ -29,14 +30,22 @@ import { LazySpotMap } from "./lazy-spot-map";
 type Props = {
   /** The business's own pin, if it has one. */
   shop: LatLng | null;
+  /** Kept by the builder, so switching "When" away and back doesn't lose them. */
+  spots: DraftSpot[];
+  setSpots: Dispatch<SetStateAction<DraftSpot[]>>;
   /** The action's error for the `spots` field. */
   error?: string;
 };
 
+/** Enter in a spot's name would submit the whole promotion; here it does nothing. */
+function keepFormOpen(event: KeyboardEvent<HTMLInputElement>) {
+  if (event.key === "Enter" && !event.nativeEvent.isComposing) event.preventDefault();
+}
+
 /** Pick up to five circles on a map. Writes them to a hidden `spots` field as JSON. */
-export function NearbySpotPicker({ shop, error }: Props) {
-  const start = shop ?? MAP_FALLBACK_CENTER;
-  const [spots, setSpots] = useState<DraftSpot[]>([]);
+export function NearbySpotPicker({ shop, spots, setSpots, error }: Props) {
+  // Coming back to this picker opens the map on the spots already placed.
+  const [start] = useState<LatLng>(() => spots[0] ?? shop ?? MAP_FALLBACK_CENTER);
   const [focus, setFocus] = useState<{ point: LatLng; id: number } | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const [warning, setWarning] = useState("");
@@ -152,6 +161,7 @@ export function NearbySpotPicker({ shop, error }: Props) {
                     value={spot.label}
                     maxLength={NEARBY_LABEL_MAX}
                     placeholder="Koerner Library"
+                    onKeyDown={keepFormOpen}
                     onChange={(change) => setSpots((current) => renameSpot(current, spot.key, change.target.value))}
                   />
                 </div>

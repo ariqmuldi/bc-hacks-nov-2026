@@ -12,7 +12,7 @@ import { OFFER_KINDS, SEGMENTS } from "@/lib/db/json-types";
 import type { OfferKind, Segment } from "@/lib/db/json-types";
 import { SEGMENT_LABELS } from "@/lib/domain/lifecycle";
 import type { MessageVars } from "@/lib/domain/message-text";
-import type { LatLng } from "@/lib/domain/nearby-spots";
+import type { DraftSpot, LatLng } from "@/lib/domain/nearby-spots";
 import { EVENT_OPTIONS, PROMOTION_EVENTS, WEEKDAY_LABELS } from "@/lib/domain/promotion-triggers";
 import type { PromotionEvent } from "@/lib/domain/promotion-triggers";
 import { formatClock } from "@/lib/time";
@@ -85,7 +85,11 @@ export function PromotionBuilder(props: Props) {
   const [holdout, setHoldout] = useState(defaults.holdoutPercent);
   const [event, setEvent] = useState<PromotionEvent>("stamps_from_reward");
   const [perkKind, setPerkKind] = useState<OfferKind>("double_stamps");
+  // Kept here rather than in the sections that show them, so switching "When" away and back keeps them.
   const [nearbyHours, setNearbyHours] = useState<NearbyHours>("any");
+  const [spots, setSpots] = useState<DraftSpot[]>([]);
+  const [weeklyHours, setWeeklyHours] = useState<WeeklyHours>({ weekdays: [2, 4], startHour: 14, endHour: 16 });
+  const [nearbyWindow, setNearbyWindow] = useState<WeeklyHours>({ weekdays: [1, 2, 3, 4, 5], startHour: 11, endHour: 14 });
   const errors = state?.fields;
   const sendsMessage = when !== "perk";
   const estimate = estimates[segment];
@@ -187,7 +191,7 @@ export function PromotionBuilder(props: Props) {
         <Card>
           <CardHeader title="Which days and hours" description={timeZoneLabel} />
           <CardBody>
-            <WeeklyHoursFields errors={errors} defaults={{ weekdays: [2, 4], startHour: 14, endHour: 16 }} />
+            <WeeklyHoursFields errors={errors} value={weeklyHours} onChange={setWeeklyHours} />
           </CardBody>
         </Card>
       ) : null}
@@ -197,7 +201,7 @@ export function PromotionBuilder(props: Props) {
           <Card>
             <CardHeader title="Where" description="Up to 5 circles anywhere on the map, each reaching 100 m to 1 km from its centre." />
             <CardBody>
-              <NearbySpotPicker shop={shop} error={errors?.spots} />
+              <NearbySpotPicker shop={shop} spots={spots} setSpots={setSpots} error={errors?.spots} />
             </CardBody>
           </Card>
           <Card>
@@ -230,7 +234,7 @@ export function PromotionBuilder(props: Props) {
                 ))}
               </div>
               {nearbyHours === "window" ? (
-                <WeeklyHoursFields errors={errors} defaults={{ weekdays: [1, 2, 3, 4, 5], startHour: 11, endHour: 14 }} />
+                <WeeklyHoursFields errors={errors} value={nearbyWindow} onChange={setNearbyWindow} />
               ) : null}
               <p className="flex items-start gap-2 rounded-xl bg-canvas px-3 py-2.5 text-[13px] text-ink-2">
                 <ShieldCheck className="mt-0.5 size-4 shrink-0 text-good" aria-hidden="true" />
@@ -417,13 +421,16 @@ export function PromotionBuilder(props: Props) {
   );
 }
 
+type WeeklyHours = { weekdays: number[]; startHour: number; endHour: number };
+
 type WeeklyHoursProps = {
   errors: FieldErrors;
-  defaults: { weekdays: number[]; startHour: number; endHour: number };
+  value: WeeklyHours;
+  onChange: (next: WeeklyHours) => void;
 };
 
 /** Days and whole hours, as the `weekdays`, `startHour` and `endHour` fields every weekly picker shares. */
-function WeeklyHoursFields({ errors, defaults }: WeeklyHoursProps) {
+function WeeklyHoursFields({ errors, value, onChange }: WeeklyHoursProps) {
   return (
     <div className="flex flex-col gap-4">
       <fieldset className="flex flex-col gap-1.5">
@@ -431,7 +438,21 @@ function WeeklyHoursFields({ errors, defaults }: WeeklyHoursProps) {
         <div className="flex flex-wrap gap-2">
           {WEEKDAY_LABELS.map((label, day) => (
             <label key={label} className="flex cursor-pointer items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm text-ink hover:bg-canvas has-checked:border-ink has-checked:bg-canvas">
-              <input type="checkbox" name="weekdays" value={day} defaultChecked={defaults.weekdays.includes(day)} className="accent-ink" />
+              <input
+                type="checkbox"
+                name="weekdays"
+                value={day}
+                checked={value.weekdays.includes(day)}
+                onChange={(change) =>
+                  onChange({
+                    ...value,
+                    weekdays: change.target.checked
+                      ? [...value.weekdays, day].sort((a, b) => a - b)
+                      : value.weekdays.filter((item) => item !== day),
+                  })
+                }
+                className="accent-ink"
+              />
               {label}
             </label>
           ))}
@@ -444,7 +465,12 @@ function WeeklyHoursFields({ errors, defaults }: WeeklyHoursProps) {
       </fieldset>
       <div className="flex flex-wrap gap-4">
         <Field label="From" htmlFor="startHour" error={errors?.startHour} className="w-40">
-          <Select id="startHour" name="startHour" defaultValue={String(defaults.startHour)}>
+          <Select
+            id="startHour"
+            name="startHour"
+            value={String(value.startHour)}
+            onChange={(change) => onChange({ ...value, startHour: Number(change.target.value) })}
+          >
             {Array.from({ length: 24 }, (_, hour) => (
               <option key={hour} value={hour}>
                 {hourLabel(hour)}
@@ -453,7 +479,12 @@ function WeeklyHoursFields({ errors, defaults }: WeeklyHoursProps) {
           </Select>
         </Field>
         <Field label="Until" htmlFor="endHour" error={errors?.endHour} className="w-40">
-          <Select id="endHour" name="endHour" defaultValue={String(defaults.endHour)}>
+          <Select
+            id="endHour"
+            name="endHour"
+            value={String(value.endHour)}
+            onChange={(change) => onChange({ ...value, endHour: Number(change.target.value) })}
+          >
             {Array.from({ length: 24 }, (_, index) => index + 1).map((hour) => (
               <option key={hour} value={hour}>
                 {hour === 24 ? "Midnight" : hourLabel(hour)}
