@@ -18,6 +18,15 @@ export type BrandView = {
   live: boolean;
 };
 
+/** A friend's invite as a join screen shows it. Only the first name the inviter shared, if any. */
+export type InviteOffer = {
+  code: string;
+  inviterName: string | null;
+  /** Stamps the new card starts with (welcome + bonus). */
+  startStamps: number;
+  bonusStamps: number;
+};
+
 export type RewardView = { id: string; title: string; earnedAt: number; expiresAt: number | null };
 
 export type OfferView = { title: string; description: string; endsAt: number | null };
@@ -69,7 +78,12 @@ export type TapPerk = { title: string; description: string };
 
 /** Everything the tap screen can show, as returned by the tap server actions. */
 export type TapState =
-  | { status: "join"; sessionId: string }
+  | {
+      status: "join";
+      sessionId: string;
+      /** A friend's invite this browser opened, when it applies at this business. */
+      invite: InviteOffer | null;
+    }
   | { status: "choose"; sessionId: string; card: CardView }
   | {
       status: "joined";

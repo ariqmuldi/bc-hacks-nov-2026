@@ -263,10 +263,20 @@ describe("cards", () => {
       [
         "id", "businessId", "business", "stamps", "stampsRequired", "rewardsAvailable", "rewards",
         "lifetimeVisits", "totalSavedCents", "joinedAt", "lastVisitAt", "marketingOptIn", "scanCode",
-        "latestMessage", "activeOffer", "walletPassAvailable", "webCardUrl", "nearbyPromotions",
+        "latestMessage", "activeOffer", "walletPassAvailable", "webCardUrl", "nearbyPromotions", "referral",
       ].sort(),
     );
     expect(mine[0].walletPassAvailable).toBe(false);
+    // Every card can invite friends by default; the link carries a public code, not the card's secret.
+    expect(mine[0].referral).toEqual({
+      url: expect.stringMatching(new RegExp(`^${BASE}/r/[2-9A-Z]{8}$`)),
+      friendStamps: 1,
+      friendStartStamps: 2,
+      referrerStamps: 1,
+      friendsJoined: 0,
+      friendsRewarded: 0,
+    });
+    expect(mine[0].referral?.url).not.toContain(mine[0].webCardUrl.split("/c/")[1]);
     expect(mine[0].joinedAt).toBe(T0.toISOString());
     expect(await loadCards(db, stranger, options(T0))).toEqual([]);
 

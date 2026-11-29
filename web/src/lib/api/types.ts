@@ -96,6 +96,8 @@ export type ApiCard = {
   walletPassAvailable: boolean;
   webCardUrl: string;
   nearbyPromotions: ApiNearbyPromotion[];
+  /** This card's invite link; null when the business has referrals off or the card can't invite. */
+  referral: ApiReferral | null;
 };
 
 /** A promotion the app should watch for: a few circles on the map, and when they count. */
@@ -104,6 +106,15 @@ export type ApiNearbyPromotion = {
   spots: Array<{ id: string; latitude: number; longitude: number; radiusMeters: number }>;
   /** null = any time. Hours are in `timeZone`; endHour 24 means midnight. */
   activeHours: { weekdays: number[]; startHour: number; endHour: number; timeZone: string } | null;
+};
+
+export type ApiReferral = {
+  url: string;
+  friendStamps: number;
+  friendStartStamps: number;
+  referrerStamps: number;
+  friendsJoined: number;
+  friendsRewarded: number;
 };
 
 export type ApiActivityType =

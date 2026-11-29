@@ -27,6 +27,11 @@ export function normalizeReferralCode(raw: string | null | undefined): string | 
   return CODE_PATTERN.test(cleaned) ? cleaned : null;
 }
 
+/** The link a member shares. The code is public; it is not the card's access token. */
+export function inviteUrl(baseUrl: string, code: string): string {
+  return `${baseUrl.replace(/\/+$/, "")}/r/${encodeURIComponent(code)}`;
+}
+
 /** Keeps a configured bonus within what the dashboard allows. */
 export function clampReferralStamps(value: number): number {
   if (!Number.isFinite(value)) return 0;

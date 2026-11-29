@@ -1,4 +1,5 @@
 import "server-only";
+import type { InviteOffer } from "@/components/customer/types";
 import { and, eq, gte, sql } from "drizzle-orm";
 import type { DbOrTx } from "@/lib/db/client";
 import { businesses, cards, events, programs, referrals } from "@/lib/db/schema";
@@ -10,6 +11,7 @@ import {
   checkInvite,
   clampReferralStamps,
   decidePayout,
+  inviteUrl,
   joinStamps,
   normalizeReferralCode,
   referralsOffered,
@@ -42,15 +44,6 @@ export async function cardByReferralCode(db: DbOrTx, rawCode: string | null | un
   return { card: found.card, ctx: { business: found.business, program: found.program } };
 }
 
-/** What a join screen shows for an invite that would apply. Nothing private about the inviter but a first name they chose to share. */
-export type InviteView = {
-  code: string;
-  inviterName: string | null;
-  /** Stamps the new card would start with (welcome + bonus). */
-  startStamps: number;
-  /** The bonus part of that. */
-  bonusStamps: number;
-};
 
 /**
  * The invite to show someone about to join `businessId`, or null when it wouldn't
@@ -61,7 +54,7 @@ export async function inviteForJoin(
   rawCode: string | null | undefined,
   businessId: string,
   joiningConsumerId: string | null,
-): Promise<InviteView | null> {
+): Promise<InviteOffer | null> {
   const found = await cardByReferralCode(db, rawCode);
   if (!found) return null;
   const check = checkInvite({
@@ -264,10 +257,8 @@ export async function settleReferralOnVisit(tx: DbOrTx, friendCardId: string, no
   return { referrerCardId: inviter.id, messageId: message.id };
 }
 
-export type ReferralSummary = {
+export type ReferralStats = {
   code: string;
-  /** The link to share: {baseUrl}/r/{code}. */
-  url: string;
   /** Extra stamps a friend gets on top of the welcome stamp. */
   friendStamps: number;
   /** Stamps a friend's new card starts with. */
@@ -278,13 +269,13 @@ export type ReferralSummary = {
   friendsRewarded: number;
 };
 
-/** A card's invite link and how it has done, or null when this card can't invite right now. */
-export async function referralSummary(
-  db: DbOrTx,
-  card: Card,
-  program: Program,
-  baseUrl: string,
-): Promise<ReferralSummary | null> {
+export type ReferralSummary = ReferralStats & {
+  /** The link to share: {baseUrl}/r/{code}. */
+  url: string;
+};
+
+/** A card's invite terms and how it has done, or null when this card can't invite right now. */
+export async function referralStats(db: DbOrTx, card: Card, program: Program): Promise<ReferralStats | null> {
   if (!referralsOffered(program) || card.removedAt || card.blockedAt) return null;
   const [counts] = await db
     .select({
@@ -296,11 +287,21 @@ export async function referralSummary(
   const split = joinStamps(program.welcomeStamps, program.referralFriendStamps, program.stampsRequired);
   return {
     code: card.referralCode,
-    url: `${baseUrl}/r/${encodeURIComponent(card.referralCode)}`,
     friendStamps: split.bonus,
     friendStartStamps: split.total,
     referrerStamps: clampReferralStamps(program.referralReferrerStamps),
     friendsJoined: counts?.joined ?? 0,
     friendsRewarded: counts?.rewarded ?? 0,
   };
+}
+
+/** {@link referralStats} plus the link to share. */
+export async function referralSummary(
+  db: DbOrTx,
+  card: Card,
+  program: Program,
+  baseUrl: string,
+): Promise<ReferralSummary | null> {
+  const stats = await referralStats(db, card, program);
+  return stats ? { ...stats, url: inviteUrl(baseUrl, stats.code) } : null;
 }
