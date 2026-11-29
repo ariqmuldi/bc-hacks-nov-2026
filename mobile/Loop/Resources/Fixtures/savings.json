@@ -1,0 +1,22 @@
+{
+  "savings": {
+    "currency": "CAD",
+    "totalSavedCents": 3250,
+    "thisMonthCents": 550,
+    "rewardsRedeemed": 4,
+    "byBusiness": [
+      {
+        "businessId": "biz_library_cafe",
+        "businessName": "The Library Café",
+        "savedCents": 1650,
+        "rewardsRedeemed": 3
+      },
+      {
+        "businessId": "biz_noodle_theory",
+        "businessName": "Noodle Theory",
+        "savedCents": 1600,
+        "rewardsRedeemed": 1
+      }
+    ]
+  }
+}

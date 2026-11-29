@@ -1,4 +1,6 @@
-# Repo-wide ignores. web/ also has its own .gitignore (node_modules, .next, ...).
+# Repo-wide ignores. Each app also has its own .gitignore:
+#   web/.gitignore    — Next.js (node_modules, .next, ...)
+#   mobile/.gitignore — Xcode / Swift (generated .xcodeproj, DerivedData, ...)
 
 # Dependencies (safety net in case anything gets installed at the root)
 node_modules/

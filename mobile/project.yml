@@ -1,0 +1,88 @@
+# XcodeGen spec — the source of truth for the Xcode project.
+# Loop.xcodeproj and Loop/Info.plist are generated from this file and are NOT committed.
+# After editing this file (or adding/removing files), run: xcodegen generate
+name: Loop
+
+options:
+  bundleIdPrefix: com.loop
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+targets:
+  Loop:
+    type: application
+    platform: iOS
+    sources:
+      - path: Loop
+    info:
+      path: Loop/Info.plist
+      properties:
+        CFBundleDisplayName: Loop
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        ITSAppUsesNonExemptEncryption: false
+        # The Loop web app this build talks to. Override it at runtime in Settings > Server.
+        LoopAPIBaseURL: "http://localhost:3000"
+        # Lets the simulator reach a dev server on localhost or a LAN address over http.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSCameraUsageDescription: >-
+          Loop uses the camera to scan the code at the counter, so your stamp lands on your card.
+        NSLocationWhenInUseUsageDescription: >-
+          Loop uses your location to show the loyalty programs closest to you. Your location
+          stays on your phone.
+        NSLocationAlwaysAndWhenInUseUsageDescription: >-
+          Allowing location all the time lets Loop remind you when you walk past a place where
+          a reward is waiting, even when the app is closed. Your location stays on your phone.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.loop.app
+            CFBundleURLSchemes:
+              - loop
+        UIBackgroundModes:
+          - fetch
+        BGTaskSchedulerPermittedIdentifiers:
+          - com.loop.app.refresh
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.loop.app
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_PREVIEWS: YES
+        CODE_SIGN_STYLE: Automatic
+
+  LoopTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: LoopTests
+    dependencies:
+      - target: Loop
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  Loop:
+    build:
+      targets:
+        Loop: all
+        LoopTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - LoopTests
+    archive:
+      config: Release
