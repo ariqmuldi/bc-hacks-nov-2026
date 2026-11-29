@@ -1,6 +1,6 @@
 // Turns database rows into the JSON shapes documented in docs/api.md. Pure functions:
 // no database access here, so the contract is easy to test.
-import type { Business, Card, LoyaltyEvent, Message, Offer, Program, Reward } from "@/lib/db/schema";
+import type { Business, Campaign, Card, LoyaltyEvent, Message, Offer, Program, Reward } from "@/lib/db/schema";
 import { distanceMeters } from "@/lib/format";
 import { DAY_MS, isOpenNow, todayHoursLabel } from "@/lib/time";
 import type {
@@ -12,6 +12,7 @@ import type {
   ApiDayHours,
   ApiMembershipSummary,
   ApiMessage,
+  ApiNearbyPromotion,
   ApiOffer,
   ApiProgram,
   ApiReward,
@@ -158,6 +159,8 @@ export type CardBundle = {
   /** The offer that would apply to this card's next visit. */
   activeOffer: { offer: Offer; expiresAt: Date | null } | null;
   walletPassAvailable: boolean;
+  /** Nearby promotions this card should watch for (see services/nearby.ts). */
+  nearbyPromotions: Campaign[];
 };
 
 export function serializeCard(bundle: CardBundle, options: SerializeOptions): ApiCard {
@@ -189,6 +192,26 @@ export function serializeCard(bundle: CardBundle, options: SerializeOptions): Ap
     activeOffer: bundle.activeOffer ? serializeOffer(bundle.activeOffer.offer, bundle.activeOffer.expiresAt) : null,
     walletPassAvailable: bundle.walletPassAvailable,
     webCardUrl: `${options.baseUrl}/c/${card.accessToken}`,
+    nearbyPromotions: bundle.nearbyPromotions.flatMap((campaign) => {
+      const promotion = serializeNearbyPromotion(campaign, business.business.timezone);
+      return promotion ? [promotion] : [];
+    }),
+  };
+}
+
+/** The app-facing shape of a nearby promotion. Spot names stay on the dashboard. */
+export function serializeNearbyPromotion(campaign: Campaign, timeZone: string): ApiNearbyPromotion | null {
+  const trigger = campaign.trigger;
+  if (trigger.type !== "nearby") return null;
+  return {
+    id: campaign.id,
+    spots: trigger.spots.map((spot) => ({
+      id: spot.id,
+      latitude: spot.latitude,
+      longitude: spot.longitude,
+      radiusMeters: spot.radiusMeters,
+    })),
+    activeHours: trigger.activeHours ? { ...trigger.activeHours, timeZone } : null,
   };
 }
 
@@ -259,6 +282,7 @@ export function serializeMessage(
   message: Message,
   businessName: string,
   offer: { offer: Offer; expiresAt: Date | null } | null,
+  shownAsNearbyAlert = false,
 ): ApiMessage {
   return {
     id: message.id,
@@ -269,5 +293,6 @@ export function serializeMessage(
     body: message.body,
     sentAt: (message.sentAt ?? message.createdAt).toISOString(),
     offer: offer ? serializeOffer(offer.offer, offer.expiresAt) : null,
+    shownAsNearbyAlert,
   };
 }
