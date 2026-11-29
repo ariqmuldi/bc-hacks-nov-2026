@@ -1,11 +1,11 @@
-import { ExternalLink, MonitorSmartphone, Nfc, Pencil, Plus, Printer, ShieldCheck, ShieldOff } from "lucide-react";
+import { ExternalLink, MonitorSmartphone, Nfc, Pencil, Plus, ShieldCheck, ShieldOff } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { QrCode } from "@/components/qr-code";
-import { LinkButton } from "@/components/ui/button";
 import { Badge, Card, CardBody, EmptyState, PageHeader, PageSkeleton } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
+import { MoreMenu } from "@/components/ui/more-menu";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { requireBusiness } from "@/lib/auth/dal";
 import { getDb } from "@/lib/db/client";
@@ -44,10 +44,6 @@ async function TapKeys() {
         description="A tap key is the NFC tag your staff tap to a customer's phone. The tap opens their card and adds the stamp."
         actions={
           <>
-            <LinkButton href={`/poster/${business.slug}`} variant="secondary" external>
-              <Printer aria-hidden="true" />
-              Counter poster
-            </LinkButton>
             <Dialog
               trigger={
                 <>
@@ -65,9 +61,9 @@ async function TapKeys() {
         }
       />
 
-      <Card className="border-info/25 bg-info-soft">
-        <CardBody className="flex flex-col gap-1.5 text-[13px] text-ink-2">
-          <p className="text-sm font-semibold text-ink">How taps are kept honest</p>
+      <details className="rounded-2xl border border-line bg-surface">
+        <summary className="cursor-pointer px-5 py-3 text-sm font-semibold text-ink">How secure is each type?</summary>
+        <div className="flex flex-col gap-1.5 border-t border-line px-5 py-4 text-[13px] text-ink-2">
           <p>
             <strong>Counter display:</strong> shows a QR code that changes after every scan. Each code works once, so a
             photo of it is useless. No hardware needed.
@@ -81,8 +77,8 @@ async function TapKeys() {
             from elsewhere. The cooldown and the daily stamp limit cap the damage, and you can switch a key off here
             the moment it goes missing.
           </p>
-        </CardBody>
-      </Card>
+        </div>
+      </details>
 
       {keys.length === 0 ? (
         <Card>
@@ -138,18 +134,6 @@ function TapKeyCard({ tapKey, baseUrl, now, staff }: CardProps) {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Dialog
-              trigger={
-                <>
-                  <Pencil aria-hidden="true" />
-                  Rename
-                </>
-              }
-              triggerSize="sm"
-              title="Rename tap key"
-            >
-              <RenameTapKeyForm tapKeyId={tapKey.id} name={tapKey.name} />
-            </Dialog>
             <form action={toggleTapKeyAction}>
               <input type="hidden" name="tapKeyId" value={tapKey.id} />
               <input type="hidden" name="active" value={tapKey.active ? "false" : "true"} />
@@ -158,14 +142,29 @@ function TapKeyCard({ tapKey, baseUrl, now, staff }: CardProps) {
                 {tapKey.active ? "Switch off" : "Switch back on"}
               </SubmitButton>
             </form>
-            {tapKey.tapCount === 0 ? (
-              <form action={deleteTapKeyAction}>
-                <input type="hidden" name="tapKeyId" value={tapKey.id} />
-                <SubmitButton variant="ghost" size="sm" pendingLabel="Deleting…" className="text-bad">
-                  Delete
-                </SubmitButton>
-              </form>
-            ) : null}
+            <MoreMenu label={`More actions for ${tapKey.name}`} size="sm">
+              <Dialog
+                trigger={
+                  <>
+                    <Pencil aria-hidden="true" />
+                    Rename
+                  </>
+                }
+                triggerSize="sm"
+                triggerVariant="ghost"
+                title="Rename tap key"
+              >
+                <RenameTapKeyForm tapKeyId={tapKey.id} name={tapKey.name} />
+              </Dialog>
+              {tapKey.tapCount === 0 ? (
+                <form action={deleteTapKeyAction}>
+                  <input type="hidden" name="tapKeyId" value={tapKey.id} />
+                  <SubmitButton variant="ghost" size="sm" pendingLabel="Deleting…" className="text-bad">
+                    Delete
+                  </SubmitButton>
+                </form>
+              ) : null}
+            </MoreMenu>
           </div>
         </div>
 

@@ -5,7 +5,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { LinkButton, buttonClass } from "@/components/ui/button";
 import { Badge, Card, EmptyState, PageHeader, PageSkeleton } from "@/components/ui/card";
-import { Input, Select } from "@/components/ui/field";
+import { Input } from "@/components/ui/field";
+import { MoreMenu } from "@/components/ui/more-menu";
 import { LinkTabs } from "@/components/ui/tabs";
 import { requireBusiness } from "@/lib/auth/dal";
 import { getDb } from "@/lib/db/client";
@@ -16,7 +17,8 @@ import { formatMoney, formatNumber } from "@/lib/format";
 import { CUSTOMER_SORTS, listCustomers, segmentCounts } from "@/lib/services/customers";
 import type { CustomerSort } from "@/lib/services/customers";
 import { formatRelative, formatShortDate } from "@/lib/time";
-import { LifecycleBadge, SOURCE_NAMES, StampMeter, customerName } from "./_components/customer-bits";
+import { LifecycleBadge, StampMeter, customerName } from "./_components/customer-bits";
+import { SortSelect } from "./_components/sort-select";
 
 export const metadata: Metadata = { title: "Customers" };
 
@@ -98,12 +100,12 @@ async function Customers({ searchParams }: Pick<PageProps<"/dashboard/customers"
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const firstShown = total === 0 ? 0 : (query.page - 1) * PAGE_SIZE + 1;
   const lastShown = Math.min(total, query.page * PAGE_SIZE);
+  const spendNote = `Recorded order amounts where staff entered them, otherwise your average order value of ${formatMoney(business.avgOrderValueCents, { alwaysCents: true })} per visit.`;
 
   return (
     <>
       <PageHeader
         title="Customers"
-        description="Everyone with one of your cards. Each business only ever sees its own customers."
         actions={
           <LinkButton
             href={`/dashboard/campaigns/new?segment=${query.segment}`}
@@ -116,20 +118,28 @@ async function Customers({ searchParams }: Pick<PageProps<"/dashboard/customers"
       />
 
       <div className="flex flex-col gap-2">
-        <LinkTabs
-          label="Segments"
-          active={query.segment}
-          items={SEGMENTS.map((segment) => ({
-            key: segment,
-            label: SEGMENT_LABELS[segment],
-            count: counts[segment],
-            href: hrefFor(query, { segment, page: 1 }),
-          }))}
-        />
-        <p className="text-[13px] text-muted">
-          <span className="font-medium text-ink-2">{SEGMENT_LABELS[query.segment]}:</span>{" "}
-          {SEGMENT_DESCRIPTIONS[query.segment]}. Segments update on their own as people visit.
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <LinkTabs
+            label="Segments"
+            active={query.segment}
+            items={SEGMENTS.filter((segment) => segment !== "removed" || query.segment === "removed").map((segment) => ({
+              key: segment,
+              label: SEGMENT_LABELS[segment],
+              count: counts[segment],
+              href: hrefFor(query, { segment, page: 1 }),
+            }))}
+          />
+          {query.segment === "removed" ? null : (
+            <MoreMenu label="More segments" align="start">
+              <Link href={hrefFor(query, { segment: "removed", page: 1 })} className={buttonClass("ghost", "sm")}>
+                {SEGMENT_LABELS.removed} ({formatNumber(counts.removed)})
+              </Link>
+            </MoreMenu>
+          )}
+        </div>
+        {query.segment === "at_risk" || query.segment === "lapsed" ? (
+          <p className="text-[13px] text-muted">{SEGMENT_DESCRIPTIONS[query.segment]}.</p>
+        ) : null}
       </div>
 
       <Card>
@@ -150,16 +160,16 @@ async function Customers({ searchParams }: Pick<PageProps<"/dashboard/customers"
           </label>
           <label className="flex w-56 flex-col gap-1.5">
             <span className="text-[13px] font-medium text-ink-2">Sort by</span>
-            <Select name="sort" defaultValue={query.sort}>
+            <SortSelect key={query.sort} name="sort" defaultValue={query.sort}>
               {CUSTOMER_SORTS.map((sort) => (
                 <option key={sort} value={sort}>
                   {SORT_LABELS[sort]}
                 </option>
               ))}
-            </Select>
+            </SortSelect>
           </label>
           <button type="submit" className={buttonClass("secondary")}>
-            Apply
+            Search
           </button>
           {query.search ? (
             <Link href={hrefFor(query, { search: "", page: 1 })} className={buttonClass("ghost")}>
@@ -192,7 +202,9 @@ async function Customers({ searchParams }: Pick<PageProps<"/dashboard/customers"
                     Visits
                   </th>
                   <th scope="col" className="px-3 py-2.5 text-right font-medium">
-                    Spend (est.)
+                    <span title={spendNote}>
+                      Spend (est.)<span className="sr-only">. {spendNote}</span>
+                    </span>
                   </th>
                   <th scope="col" className="px-3 py-2.5 font-medium">
                     Last visit
@@ -234,7 +246,6 @@ async function Customers({ searchParams }: Pick<PageProps<"/dashboard/customers"
                     </td>
                     <td className="px-3 py-2.5 whitespace-nowrap text-ink-2">
                       {formatShortDate(row.joinedAt, business.timezone)}
-                      <p className="text-xs text-muted">{SOURCE_NAMES[row.source] ?? row.source}</p>
                     </td>
                   </tr>
                 ))}
@@ -248,8 +259,6 @@ async function Customers({ searchParams }: Pick<PageProps<"/dashboard/customers"
             {total === 0
               ? "0 customers"
               : `Showing ${formatNumber(firstShown)}–${formatNumber(lastShown)} of ${formatNumber(total)}`}
-            . Spend uses recorded order amounts where staff entered them, otherwise your average order value of{" "}
-            {formatMoney(business.avgOrderValueCents, { alwaysCents: true })} per visit.
           </p>
           {pages > 1 ? (
             <nav aria-label="Pages" className="flex items-center gap-2">

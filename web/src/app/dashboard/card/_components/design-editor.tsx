@@ -85,6 +85,7 @@ export function DesignEditor({ initial, businessName, stampsRequired, rewardTitl
   const [state, setState] = useState<DesignState>(null);
   const [imageError, setImageError] = useState<string | null>(null);
   const [previewReady, setPreviewReady] = useState(false);
+  const [platform, setPlatform] = useState<"apple" | "google">("apple");
   const [pending, startTransition] = useTransition();
   const ids = useId();
 
@@ -194,13 +195,6 @@ export function DesignEditor({ initial, businessName, stampsRequired, rewardTitl
             </div>
             {imageError ? <FormMessage tone="error">{imageError}</FormMessage> : null}
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              {colorField("backgroundColor", "Background")}
-              {colorField("accentColor", "Accent (filled stamps)")}
-              {colorField("foregroundColor", "Text")}
-              {colorField("labelColor", "Labels")}
-            </div>
-
             <div>
               <p className="mb-2 text-[13px] font-medium text-ink-2">Or start from a palette</p>
               <div className="flex flex-wrap gap-2">
@@ -218,6 +212,18 @@ export function DesignEditor({ initial, businessName, stampsRequired, rewardTitl
                 ))}
               </div>
             </div>
+
+            <details className="rounded-xl border border-line">
+              <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-ink-2 hover:bg-sunken">Custom colors</summary>
+              <div className="border-t border-line p-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {colorField("backgroundColor", "Background")}
+                  {colorField("accentColor", "Accent (filled stamps)")}
+                  {colorField("foregroundColor", "Text")}
+                  {colorField("labelColor", "Labels")}
+                </div>
+              </div>
+            </details>
           </CardBody>
         </Card>
 
@@ -338,34 +344,31 @@ export function DesignEditor({ initial, businessName, stampsRequired, rewardTitl
             ))}
           </div>
         </div>
-        <div className="grid gap-6 sm:grid-cols-2">
-          <figure className="flex flex-col gap-2">
-            <WalletCard
-              design={design}
-              businessName={businessName}
-              stamps={previewStamps}
-              stampsRequired={stampsRequired}
-              rewardTitle={rewardTitle}
-              rewardsAvailable={previewReady ? 1 : 0}
-              message={previewMessage}
-              platform="apple"
-            />
-            <figcaption className="text-center text-[13px] text-muted">Apple Wallet</figcaption>
-          </figure>
-          <figure className="flex flex-col gap-2">
-            <WalletCard
-              design={design}
-              businessName={businessName}
-              stamps={previewStamps}
-              stampsRequired={stampsRequired}
-              rewardTitle={rewardTitle}
-              rewardsAvailable={previewReady ? 1 : 0}
-              message={previewMessage}
-              platform="google"
-            />
-            <figcaption className="text-center text-[13px] text-muted">Google Wallet</figcaption>
-          </figure>
-        </div>
+        <figure className="mx-auto flex w-full max-w-[340px] flex-col gap-2">
+          <WalletCard
+            design={design}
+            businessName={businessName}
+            stamps={previewStamps}
+            stampsRequired={stampsRequired}
+            rewardTitle={rewardTitle}
+            rewardsAvailable={previewReady ? 1 : 0}
+            message={previewMessage}
+            platform={platform}
+          />
+          <div className="flex justify-center gap-1" role="group" aria-label="Wallet preview">
+            {(["apple", "google"] as const).map((option) => (
+              <Button
+                key={option}
+                size="sm"
+                variant={platform === option ? "primary" : "ghost"}
+                aria-pressed={platform === option}
+                onClick={() => setPlatform(option)}
+              >
+                {option === "apple" ? "Apple Wallet" : "Google Wallet"}
+              </Button>
+            ))}
+          </div>
+        </figure>
         <figure className="flex flex-col gap-2">
           <PhoneFrame className="max-w-[240px]">
             <LockScreenPreview title={businessName} body={previewMessage} />

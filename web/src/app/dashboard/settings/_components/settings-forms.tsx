@@ -73,28 +73,33 @@ export function ProfileForm({ initial, categories }: ProfileProps) {
         <Field label="City" htmlFor="city" error={errors.city}>
           <Input id="city" name="city" maxLength={80} defaultValue={value("city")} />
         </Field>
-        <Field
-          label="Latitude"
-          htmlFor="latitude"
-          error={errors.latitude}
-          hint="Used for the map pin and distance in the app."
-        >
-          <Input id="latitude" name="latitude" inputMode="decimal" placeholder="49.2676" defaultValue={value("latitude")} />
-        </Field>
-        <Field
-          label="Longitude"
-          htmlFor="longitude"
-          error={errors.longitude}
-          hint="In Google Maps, right-click your door and copy the two numbers."
-        >
-          <Input id="longitude" name="longitude" inputMode="decimal" placeholder="-123.2529" defaultValue={value("longitude")} />
-        </Field>
         <Field label="Phone" htmlFor="phone" error={errors.phone}>
           <Input id="phone" name="phone" type="tel" maxLength={30} autoComplete="tel" defaultValue={value("phone")} />
         </Field>
         <Field label="Website" htmlFor="website" error={errors.website}>
           <Input id="website" name="website" inputMode="url" maxLength={200} placeholder="yourcafe.com" defaultValue={value("website")} />
         </Field>
+        <details className="rounded-xl border border-line sm:col-span-2" open={Boolean(errors.latitude || errors.longitude) || undefined}>
+          <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-ink-2 hover:bg-sunken">Adjust map pin</summary>
+          <div className="grid gap-4 border-t border-line p-4 sm:grid-cols-2">
+            <Field
+              label="Latitude"
+              htmlFor="latitude"
+              error={errors.latitude}
+              hint="Used for the map pin and distance in the app."
+            >
+              <Input id="latitude" name="latitude" inputMode="decimal" placeholder="49.2676" defaultValue={value("latitude")} />
+            </Field>
+            <Field
+              label="Longitude"
+              htmlFor="longitude"
+              error={errors.longitude}
+              hint="In Google Maps, right-click your door and copy the two numbers."
+            >
+              <Input id="longitude" name="longitude" inputMode="decimal" placeholder="-123.2529" defaultValue={value("longitude")} />
+            </Field>
+          </div>
+        </details>
       </fieldset>
 
       <fieldset>

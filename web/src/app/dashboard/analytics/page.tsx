@@ -25,6 +25,7 @@ import {
   hourlyHeatmap,
   joinSources,
   membership,
+  monthlySummary,
   overview,
   periodsFor,
   rangeDays,
@@ -33,6 +34,7 @@ import {
 import type { RangeKey } from "@/lib/services/analytics";
 import { DAY_MS } from "@/lib/time";
 import { ConfidenceBadge, formatPoints } from "../campaigns/_components/campaign-bits";
+import { MonthlySummary } from "./_components/monthly-summary";
 
 export const metadata: Metadata = { title: "Analytics" };
 
@@ -90,6 +92,7 @@ async function Analytics({ searchParams }: Pick<PageProps<"/dashboard/analytics"
   const rewards = await rewardStats(db, business, now);
   const sources = await joinSources(db, business);
   const cohorts = await cohortRetention(db, business, now);
+  const months = await monthlySummary(db, business, 6, now);
   const campaigns = (await campaignStats(db, business, program, { since: new Date(now.getTime() - campaignDays * DAY_MS) }))
     .filter((entry) => entry.sent + entry.holdout > 0)
     .sort((a, b) => (b.incrementalRevenueCents ?? -1) - (a.incrementalRevenueCents ?? -1));
@@ -98,7 +101,6 @@ async function Analytics({ searchParams }: Pick<PageProps<"/dashboard/analytics"
   const comparison = RANGE_COMPARISON[range];
   const hours = Array.from({ length: heat.endHour - heat.startHour + 1 }, (_, index) => heat.startHour + index);
   const totalVisits = series.reduce((sum, point) => sum + point.visits, 0);
-  const totalRevenue = series.reduce((sum, point) => sum + point.revenueCents, 0);
   const longestCohort = Math.max(0, ...cohorts.map((cohort) => cohort.retained.length));
   const measured = campaigns.filter((entry) => entry.campaign.messageKind === "marketing");
   const incremental = Math.max(
@@ -161,45 +163,24 @@ async function Analytics({ searchParams }: Pick<PageProps<"/dashboard/analytics"
         />
       </section>
 
-      <div className="grid gap-4 xl:grid-cols-2">
-        <ChartFrame
-          title="Member visits per day"
-          subtitle={`Last ${chartDays} days · ${formatNumber(totalVisits)} visits`}
-          table={{
-            columns: ["Day", "Visits", "New members"],
-            rows: series
-              .slice()
-              .reverse()
-              .map((point) => [point.label, point.visits, point.joins]),
-          }}
-        >
-          <TimeSeriesChart
-            kind="bars"
-            labels={series.map((point) => point.label)}
-            series={[{ label: "Visits", color: "series-1", values: series.map((point) => point.visits) }]}
-            ariaLabel={`Bar chart of member visits per day over the last ${chartDays} days`}
-          />
-        </ChartFrame>
-        <ChartFrame
-          title="Member revenue per day"
-          subtitle={`Last ${chartDays} days · ${formatMoney(totalRevenue)} · ${estimatedNote}`}
-          table={{
-            columns: ["Day", "Revenue", "Visits"],
-            rows: series
-              .slice()
-              .reverse()
-              .map((point) => [point.label, formatMoney(point.revenueCents), point.visits]),
-          }}
-        >
-          <TimeSeriesChart
-            kind="area"
-            format="money"
-            labels={series.map((point) => point.label)}
-            series={[{ label: "Member revenue", color: "series-1", values: series.map((point) => point.revenueCents) }]}
-            ariaLabel={`Area chart of member revenue per day over the last ${chartDays} days`}
-          />
-        </ChartFrame>
-      </div>
+      <ChartFrame
+        title="Member visits per day"
+        subtitle={`Last ${chartDays} days · ${formatNumber(totalVisits)} visits`}
+        table={{
+          columns: ["Day", "Visits", "New members"],
+          rows: series
+            .slice()
+            .reverse()
+            .map((point) => [point.label, point.visits, point.joins]),
+        }}
+      >
+        <TimeSeriesChart
+          kind="bars"
+          labels={series.map((point) => point.label)}
+          series={[{ label: "Visits", color: "series-1", values: series.map((point) => point.visits) }]}
+          ariaLabel={`Bar chart of member visits per day over the last ${chartDays} days`}
+        />
+      </ChartFrame>
 
       <div className="grid gap-4 xl:grid-cols-2">
         <Card>
@@ -439,6 +420,8 @@ async function Analytics({ searchParams }: Pick<PageProps<"/dashboard/analytics"
           </p>
         </CardBody>
       </Card>
+
+      <MonthlySummary months={months} />
 
       <Card>
         <CardHeader

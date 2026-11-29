@@ -1,21 +1,20 @@
 import { CircleCheck, CircleDashed, ExternalLink, Pause, Play, Rocket } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
-import { Badge, Card, CardBody, CardHeader, EmptyState, PageHeader, PageSkeleton } from "@/components/ui/card";
+import { Badge, Card, CardBody, CardHeader, PageHeader, PageSkeleton } from "@/components/ui/card";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { LinkTabs } from "@/components/ui/tabs";
 import { requireBusiness } from "@/lib/auth/dal";
-import { databaseMode, getDb } from "@/lib/db/client";
+import { databaseMode } from "@/lib/db/client";
 import { CATEGORIES } from "@/lib/db/json-types";
 import type { Business } from "@/lib/db/schema";
 import { CATEGORY_INFO, DEFAULT_HOURS, PLATFORM_MAX_MARKETING_PER_WEEK } from "@/lib/domain/defaults";
 import { appPushConfig } from "@/lib/push/apns";
 import { getBaseUrl } from "@/lib/request";
-import { listAuditLog } from "@/lib/services/staff";
 import { centsToDollarsInput } from "@/lib/services/staff-utils";
-import { formatDateTime } from "@/lib/time";
 import { isAppleWalletConfigured } from "@/lib/wallet/apple-config";
 import { isGoogleWalletConfigured } from "@/lib/wallet/google";
 import { setStatusAction } from "./actions";
@@ -28,7 +27,6 @@ const TABS = [
   { key: "messaging", label: "Messaging limits" },
   { key: "status", label: "Go live & links" },
   { key: "integrations", label: "Integrations" },
-  { key: "audit", label: "Audit log" },
 ] as const;
 type TabKey = (typeof TABS)[number]["key"];
 
@@ -43,6 +41,8 @@ export default function SettingsPage(props: PageProps<"/dashboard/settings">) {
 async function Settings({ searchParams }: Pick<PageProps<"/dashboard/settings">, "searchParams">) {
   const { business } = await requireBusiness();
   const requested = (await searchParams).tab;
+  // The audit log moved to Activity; keep old links working.
+  if (requested === "audit") redirect("/dashboard/activity?filter=audit");
   const tab: TabKey = TABS.find((item) => item.key === requested)?.key ?? "profile";
 
   return (
@@ -58,7 +58,6 @@ async function Settings({ searchParams }: Pick<PageProps<"/dashboard/settings">,
       {tab === "messaging" ? <MessagingTab business={business} /> : null}
       {tab === "status" ? <StatusTab business={business} /> : null}
       {tab === "integrations" ? <IntegrationsTab business={business} /> : null}
-      {tab === "audit" ? <AuditTab business={business} /> : null}
     </>
   );
 }
@@ -301,61 +300,6 @@ function IntegrationsTab({ business }: { business: Business }) {
           </p>
         </CardBody>
       ) : null}
-    </Card>
-  );
-}
-
-async function AuditTab({ business }: { business: Business }) {
-  const db = await getDb();
-  const entries = await listAuditLog(db, business.id, 100);
-  const TYPE_LABELS: Record<string, string> = {
-    user: "Team",
-    staff: "Staff",
-    system: "Automatic",
-    ai: "Assistant",
-    admin: "Loop admin",
-  };
-  return (
-    <Card>
-      <CardHeader
-        title="Audit log"
-        description="The latest 100 manual adjustments, setting changes and team changes, with who made them."
-      />
-      {entries.length === 0 ? (
-        <EmptyState title="Nothing logged yet" description="Manual stamp changes and setting changes will appear here." />
-      ) : (
-        <div className="mt-3 overflow-x-auto border-t border-line">
-          <table className="w-full min-w-[560px] text-left text-[13px]">
-            <thead className="bg-sunken text-muted">
-              <tr>
-                <th scope="col" className="px-5 py-2 font-medium">
-                  When
-                </th>
-                <th scope="col" className="px-3 py-2 font-medium">
-                  Who
-                </th>
-                <th scope="col" className="px-3 py-2 font-medium">
-                  What changed
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {entries.map((entry) => (
-                <tr key={entry.id} className="border-t border-line align-top">
-                  <td className="px-5 py-2 whitespace-nowrap text-muted">
-                    {formatDateTime(entry.createdAt, business.timezone)}
-                  </td>
-                  <td className="px-3 py-2 whitespace-nowrap">
-                    <span className="text-ink">{entry.actorName || "Loop"}</span>{" "}
-                    <span className="text-muted">· {TYPE_LABELS[entry.actorType] ?? entry.actorType}</span>
-                  </td>
-                  <td className="px-3 py-2 text-ink-2">{entry.summary}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
     </Card>
   );
 }

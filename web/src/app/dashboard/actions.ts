@@ -36,7 +36,7 @@ export type FeedItem = {
 };
 
 /** Latest activity for the live feed (DASH-02). Returns nothing when signed out. */
-export async function getFeed(limit = 12): Promise<FeedItem[]> {
+export async function getFeed(limit = 5): Promise<FeedItem[]> {
   const context = await getBusinessContext();
   if (!context) return [];
   const db = await getDb();

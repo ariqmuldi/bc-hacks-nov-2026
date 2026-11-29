@@ -41,7 +41,7 @@ export function LiveFeed({ initial, initialNow }: { initial: FeedItem[]; initial
     const tick = async () => {
       if (document.hidden) return;
       try {
-        const next = await getFeed(12);
+        const next = await getFeed();
         if (cancelled) return;
         setItems((previous) => {
           const known = new Set(previous.map((item) => item.id));

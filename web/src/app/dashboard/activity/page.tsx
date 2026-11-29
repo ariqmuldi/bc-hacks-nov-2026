@@ -9,15 +9,14 @@ import { LinkTabs } from "@/components/ui/tabs";
 import { requireBusiness } from "@/lib/auth/dal";
 import { cn } from "@/lib/cn";
 import { getDb } from "@/lib/db/client";
-import { EVENT_FILTERS, describeEvent } from "@/lib/domain/event-text";
+import { EVENT_FILTERS, describeLogEvent } from "@/lib/domain/event-text";
 import type { EventTone } from "@/lib/domain/event-text";
-import { relativeChange } from "@/lib/domain/stats";
-import { formatMoney, formatNumber, formatPercent } from "@/lib/format";
+import { formatMoney, formatNumber } from "@/lib/format";
 import { actorLabel, actorNames, countActivity } from "@/lib/services/activity";
-import { monthlySummary, recentActivity } from "@/lib/services/analytics";
-import type { MonthSummary } from "@/lib/services/analytics";
+import { recentActivity } from "@/lib/services/analytics";
 import { memberLabel } from "@/lib/services/staff";
 import { formatDateTime } from "@/lib/time";
+import { AuditLog } from "./_components/audit-log";
 
 export const metadata: Metadata = { title: "Activity" };
 
@@ -43,10 +42,10 @@ export default function ActivityPage(props: PageProps<"/dashboard/activity">) {
 async function Activity({ searchParams }: Pick<PageProps<"/dashboard/activity">, "searchParams">) {
   const { business } = await requireBusiness();
   const params = await searchParams;
+  const showAudit = params.filter === "audit";
   const filter = EVENT_FILTERS.find((item) => item.key === params.filter) ?? EVENT_FILTERS[0];
   const requestedPage = Number(typeof params.page === "string" ? params.page : "1");
   const db = await getDb();
-  const now = new Date();
 
   const total = await countActivity(db, business, filter.types);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -57,7 +56,6 @@ async function Activity({ searchParams }: Pick<PageProps<"/dashboard/activity">,
     types: filter.types,
   });
   const names = await actorNames(db, business.id);
-  const months = await monthlySummary(db, business, 6, now);
   const href = (nextPage: number) =>
     `/dashboard/activity?filter=${filter.key}${nextPage > 1 ? `&page=${nextPage}` : ""}`;
 
@@ -75,25 +73,25 @@ async function Activity({ searchParams }: Pick<PageProps<"/dashboard/activity">,
         }
       />
 
-      <MonthlySummary months={months} />
+      <LinkTabs
+        label="Activity type"
+        active={showAudit ? "audit" : filter.key}
+        items={[...EVENT_FILTERS, { key: "audit", label: "Audit log" }].map((item) => ({
+          key: item.key,
+          label: item.label,
+          href: `/dashboard/activity?filter=${item.key}`,
+        }))}
+        className="self-start"
+      />
 
+      {showAudit ? (
+        <AuditLog business={business} />
+      ) : (
       <Card>
         <CardHeader
           title="Event log"
           description={`${formatNumber(total)} ${total === 1 ? "event" : "events"}${filter.key === "all" ? "" : ` in "${filter.label}"`}, newest first`}
         />
-        <div className="px-5 pt-4">
-          <LinkTabs
-            label="Event type"
-            active={filter.key}
-            items={EVENT_FILTERS.map((item) => ({
-              key: item.key,
-              label: item.label,
-              href: `/dashboard/activity?filter=${item.key}`,
-            }))}
-            className="inline-flex"
-          />
-        </div>
         {events.length === 0 ? (
           <EmptyState
             icon={<History aria-hidden="true" />}
@@ -127,7 +125,7 @@ async function Activity({ searchParams }: Pick<PageProps<"/dashboard/activity">,
               </thead>
               <tbody>
                 {events.map((event) => {
-                  const text = describeEvent(event);
+                  const text = describeLogEvent(event);
                   return (
                     <tr key={event.id} className={cn("border-t border-line align-top", event.undone && "text-muted")}>
                       <td className="px-5 py-2.5 whitespace-nowrap text-muted">
@@ -181,79 +179,7 @@ async function Activity({ searchParams }: Pick<PageProps<"/dashboard/activity">,
           </nav>
         ) : null}
       </Card>
+      )}
     </>
-  );
-}
-
-function change(current: number, previous: number | undefined): string | null {
-  if (previous === undefined) return null;
-  const ratio = relativeChange(current, previous);
-  if (ratio === null) return null;
-  if (Math.abs(ratio) < 0.005) return "no change";
-  return `${ratio > 0 ? "+" : ""}${formatPercent(ratio, 0)}`;
-}
-
-/** Month-by-month totals (DASH-12). The current month is partial, so it isn't compared. */
-function MonthlySummary({ months }: { months: MonthSummary[] }) {
-  return (
-    <Card>
-      <CardHeader
-        title="Monthly summary"
-        description="Member visits and revenue by calendar month. Changes compare each full month with the one before it."
-      />
-      <div className="mt-3 overflow-x-auto border-t border-line">
-        <table className="w-full min-w-[640px] text-left text-[13px]">
-          <thead className="bg-sunken text-muted">
-            <tr>
-              <th scope="col" className="px-5 py-2 font-medium">
-                Month
-              </th>
-              <th scope="col" className="px-3 py-2 text-right font-medium">
-                Visits
-              </th>
-              <th scope="col" className="px-3 py-2 text-right font-medium">
-                New members
-              </th>
-              <th scope="col" className="px-3 py-2 text-right font-medium">
-                Member revenue
-              </th>
-              <th scope="col" className="px-3 py-2 text-right font-medium">
-                Rewards redeemed
-              </th>
-              <th scope="col" className="px-5 py-2 text-right font-medium">
-                Reward cost
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {months.map((month, index) => {
-              const isCurrent = index === 0;
-              const previous = months[index + 1];
-              const visitsChange = isCurrent ? null : change(month.visits, previous?.visits);
-              const revenueChange = isCurrent ? null : change(month.revenueCents, previous?.revenueCents);
-              return (
-                <tr key={month.key} className="border-t border-line">
-                  <th scope="row" className="px-5 py-2.5 font-medium whitespace-nowrap text-ink">
-                    {month.label}
-                    {isCurrent ? <span className="ml-1.5 font-normal text-muted">so far</span> : null}
-                  </th>
-                  <td className="px-3 py-2.5 text-right tabular-nums">
-                    {formatNumber(month.visits)}
-                    {visitsChange ? <span className="ml-1.5 text-muted">{visitsChange}</span> : null}
-                  </td>
-                  <td className="px-3 py-2.5 text-right tabular-nums">{formatNumber(month.newMembers)}</td>
-                  <td className="px-3 py-2.5 text-right tabular-nums">
-                    {formatMoney(month.revenueCents)}
-                    {revenueChange ? <span className="ml-1.5 text-muted">{revenueChange}</span> : null}
-                  </td>
-                  <td className="px-3 py-2.5 text-right tabular-nums">{formatNumber(month.rewardsRedeemed)}</td>
-                  <td className="px-5 py-2.5 text-right tabular-nums">{formatMoney(month.rewardCostCents)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </Card>
   );
 }
