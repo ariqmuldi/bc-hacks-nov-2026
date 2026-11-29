@@ -75,7 +75,8 @@ export function inviteOfferLine(friendStamps: number, referrerStamps: number): s
     return `They start with ${extra(friendStamps)}, and you get ${stampCount(referrerStamps)} when they first visit.`;
   }
   if (friendStamps > 0) return `They start with ${extra(friendStamps)}.`;
-  return `You get ${stampCount(referrerStamps)} when they first visit.`;
+  if (referrerStamps > 0) return `You get ${stampCount(referrerStamps)} when they first visit.`;
+  return "Share your link with them.";
 }
 
 /**

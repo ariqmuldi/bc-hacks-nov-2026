@@ -343,6 +343,7 @@ describe("invite wording", () => {
     expect(inviteOfferLine(2, 3)).toBe("They start with 2 extra stamps, and you get 3 stamps when they first visit.");
     expect(inviteOfferLine(1, 0)).toBe("They start with an extra stamp.");
     expect(inviteOfferLine(0, 2)).toBe("You get 2 stamps when they first visit.");
+    expect(inviteOfferLine(0, 0)).toBe("Share your link with them.");
   });
 
   it("tells each side of a referral what their bonus was for", () => {

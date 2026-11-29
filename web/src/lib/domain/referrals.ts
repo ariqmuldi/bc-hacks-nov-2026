@@ -61,14 +61,18 @@ export type ReferralProgram = {
   referralsEnabled: boolean;
   referralFriendStamps: number;
   referralReferrerStamps: number;
+  welcomeStamps: number;
+  stampsRequired: number;
 };
 
-/** True when inviting would give at least one side something. */
+/**
+ * True when inviting would give at least one side something. The friend's bonus is
+ * counted as it would really land: on a short card it may not fit at all.
+ */
 export function referralsOffered(program: ReferralProgram): boolean {
-  return (
-    program.referralsEnabled &&
-    (clampReferralStamps(program.referralFriendStamps) > 0 || clampReferralStamps(program.referralReferrerStamps) > 0)
-  );
+  if (!program.referralsEnabled) return false;
+  const fitted = joinStamps(program.welcomeStamps, program.referralFriendStamps, program.stampsRequired).bonus;
+  return fitted > 0 || clampReferralStamps(program.referralReferrerStamps) > 0;
 }
 
 export type InviterCard = { consumerId: string; businessId: string; removed: boolean; blocked: boolean };

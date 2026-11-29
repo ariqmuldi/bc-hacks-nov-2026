@@ -60,16 +60,29 @@ describe("joinStamps", () => {
 });
 
 describe("referralsOffered", () => {
+  const card = { welcomeStamps: 1, stampsRequired: 10 };
   it("needs the switch on and something to give", () => {
-    expect(referralsOffered({ referralsEnabled: true, referralFriendStamps: 1, referralReferrerStamps: 1 })).toBe(true);
-    expect(referralsOffered({ referralsEnabled: true, referralFriendStamps: 0, referralReferrerStamps: 1 })).toBe(true);
-    expect(referralsOffered({ referralsEnabled: false, referralFriendStamps: 1, referralReferrerStamps: 1 })).toBe(false);
-    expect(referralsOffered({ referralsEnabled: true, referralFriendStamps: 0, referralReferrerStamps: 0 })).toBe(false);
+    expect(referralsOffered({ ...card, referralsEnabled: true, referralFriendStamps: 1, referralReferrerStamps: 1 })).toBe(true);
+    expect(referralsOffered({ ...card, referralsEnabled: true, referralFriendStamps: 0, referralReferrerStamps: 1 })).toBe(true);
+    expect(referralsOffered({ ...card, referralsEnabled: false, referralFriendStamps: 1, referralReferrerStamps: 1 })).toBe(false);
+    expect(referralsOffered({ ...card, referralsEnabled: true, referralFriendStamps: 0, referralReferrerStamps: 0 })).toBe(false);
+  });
+
+  it("isn't offered when the friend's bonus can't fit and the inviter gets nothing", () => {
+    const short = { welcomeStamps: 1, stampsRequired: 2, referralsEnabled: true };
+    expect(referralsOffered({ ...short, referralFriendStamps: 3, referralReferrerStamps: 0 })).toBe(false);
+    expect(referralsOffered({ ...short, referralFriendStamps: 3, referralReferrerStamps: 1 })).toBe(true);
   });
 });
 
 describe("checkInvite", () => {
-  const program = { referralsEnabled: true, referralFriendStamps: 1, referralReferrerStamps: 1 };
+  const program = {
+    referralsEnabled: true,
+    referralFriendStamps: 1,
+    referralReferrerStamps: 1,
+    welcomeStamps: 1,
+    stampsRequired: 10,
+  };
   const inviter = { consumerId: "con_maya", businessId: "biz_a", removed: false, blocked: false };
   const base = { program, businessId: "biz_a", joiningConsumerId: "con_sam", inviter };
 
