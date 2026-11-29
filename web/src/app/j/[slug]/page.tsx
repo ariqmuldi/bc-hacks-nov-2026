@@ -3,15 +3,16 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CustomerShell, MessageScreen, Panel } from "@/components/customer/brand";
-import { JoinHeader, JoinPreview } from "@/components/customer/tap-views";
+import { InviteBanner, JoinHeader, JoinPreview } from "@/components/customer/tap-views";
 import { LinkButton } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/card";
 import { getStaffContext } from "@/lib/auth/dal";
-import { readDeviceToken } from "@/lib/auth/session";
+import { readDeviceToken, readReferralCode } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
 import { getUserAgent, platformFromUserAgent, requestNow } from "@/lib/request";
 import { consumerForDeviceToken, loadContextBySlug } from "@/lib/services/cards";
 import { findCardForConsumer, toBrandView } from "@/lib/services/customer-view";
+import { inviteForJoin } from "@/lib/services/referrals";
 import { isAppleWalletConfigured } from "@/lib/wallet/apple-config";
 import { isGoogleWalletConfigured } from "@/lib/wallet/google";
 import { QrJoin } from "./_components/qr-join";
@@ -21,14 +22,15 @@ export const metadata: Metadata = { title: "Get your card" };
 export default function JoinPage(props: PageProps<"/j/[slug]">) {
   return (
     <Suspense fallback={<JoinFallback />}>
-      <Join params={props.params} />
+      <Join params={props.params} searchParams={props.searchParams} />
     </Suspense>
   );
 }
 
-async function Join({ params }: Pick<PageProps<"/j/[slug]">, "params">) {
+async function Join({ params, searchParams }: Pick<PageProps<"/j/[slug]">, "params" | "searchParams">) {
   await requestNow();
   const { slug } = await params;
+  const { ref } = await searchParams;
   const db = await getDb();
   const ctx = await loadContextBySlug(db, slug);
   if (!ctx) notFound();
@@ -37,6 +39,11 @@ async function Join({ params }: Pick<PageProps<"/j/[slug]">, "params">) {
   const consumer = await consumerForDeviceToken(db, await readDeviceToken());
   const existing = consumer ? await findCardForConsumer(db, ctx.business.id, consumer.consumerId) : null;
   if (existing && !existing.removedAt) redirect(`/c/${existing.accessToken}`);
+
+  // A friend's invite, from the link itself or remembered from opening it earlier. It
+  // only shows when it would apply: right business, referrals on, not the inviter's own phone.
+  const code = (Array.isArray(ref) ? ref[0] : ref) ?? (await readReferralCode());
+  const invite = await inviteForJoin(db, code, ctx.business.id, consumer?.consumerId ?? null);
 
   const brand = await toBrandView(db, ctx);
   const isTeam = brand.live ? false : (await getStaffContext(slug)) !== null;
@@ -57,7 +64,8 @@ async function Join({ params }: Pick<PageProps<"/j/[slug]">, "params">) {
 
   return (
     <CustomerShell design={brand.design} header={<JoinHeader brand={brand} />}>
-      <JoinPreview brand={brand} />
+      {invite ? <InviteBanner brand={brand} invite={invite} /> : null}
+      <JoinPreview brand={brand} invite={invite} />
       {isTeam ? (
         <p className="rounded-2xl border border-warn/30 bg-warn-soft px-4 py-3 text-[13px] text-warn">
           Test mode: this program isn&apos;t live, so only your signed-in team can join.
@@ -66,6 +74,7 @@ async function Join({ params }: Pick<PageProps<"/j/[slug]">, "params">) {
       <Panel>
         <QrJoin
           brand={brand}
+          referralCode={invite?.code ?? null}
           platform={platformFromUserAgent(await getUserAgent())}
           wallets={{ apple: isAppleWalletConfigured(), google: isGoogleWalletConfigured() }}
         />
