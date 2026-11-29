@@ -140,9 +140,13 @@ describe("triggerNearbyPromotion", () => {
   it("sends a given promotion at most once a day", async () => {
     const promotion = await nearbyPromotion();
     const { consumerId } = await member();
-    expect((await triggerNearbyPromotion(db, { campaignId: promotion.id, consumerId, now: AFTERNOON })).status).toBe("sent");
+    const first = await triggerNearbyPromotion(db, { campaignId: promotion.id, consumerId, now: AFTERNOON });
+    expect(first.status).toBe("sent");
     const sameDay = await triggerNearbyPromotion(db, { campaignId: promotion.id, consumerId, now: new Date(AFTERNOON.getTime() + 3_600_000) });
-    expect(sameDay).toEqual({ status: "suppressed", reason: "duplicate" });
+    // Same day: the same message comes back (a lost response can be retried), and nothing new is sent.
+    expect(sameDay.status).toBe("sent");
+    if (first.status === "sent" && sameDay.status === "sent") expect(sameDay.message.id).toBe(first.message.id);
+    expect(await db.select().from(messages).where(eq(messages.campaignId, promotion.id))).toHaveLength(1);
     // 10am the next day: a new local day, but still inside the one-day cooldown.
     const nextMorning = await triggerNearbyPromotion(db, { campaignId: promotion.id, consumerId, now: new Date(AFTERNOON.getTime() + 19 * 3_600_000) });
     expect(nextMorning).toEqual({ status: "suppressed", reason: "cooldown" });
@@ -157,13 +161,39 @@ describe("triggerNearbyPromotion", () => {
     expect((await nearbyPromotionsForCard(db, card, AFTERNOON)).map((campaign) => campaign.id)).toContain(promotion.id);
   });
 
-  it("skips instead of queueing during quiet hours", async () => {
+  it("skips instead of queueing during quiet hours, and stores nothing about the walk-by", async () => {
     const promotion = await nearbyPromotion();
     const { consumerId } = await member();
-    const result = await triggerNearbyPromotion(db, { campaignId: promotion.id, consumerId, now: NIGHT });
-    expect(result).toEqual({ status: "suppressed", reason: "quiet_hours" });
-    const [recorded] = await db.select().from(messages).where(eq(messages.campaignId, promotion.id));
-    expect(recorded).toMatchObject({ status: "skipped", skipReason: "quiet_hours" });
+    for (let i = 0; i < 3; i++) {
+      const result = await triggerNearbyPromotion(db, { campaignId: promotion.id, consumerId, now: new Date(NIGHT.getTime() + i * 60_000) });
+      expect(result).toEqual({ status: "suppressed", reason: "quiet_hours" });
+    }
+    // A refused walk-by leaves no trace of when someone was near the spot (PRD SEC-12).
+    expect(await db.select().from(messages).where(eq(messages.campaignId, promotion.id))).toEqual([]);
+  });
+
+  it("checks quiet hours before the holdout, so both groups are counted alike", async () => {
+    const promotion = await nearbyPromotion();
+    await db.update(campaigns).set({ holdoutPercent: 100 }).where(eq(campaigns.id, promotion.id));
+    const { consumerId } = await member();
+    expect(await triggerNearbyPromotion(db, { campaignId: promotion.id, consumerId, now: NIGHT })).toEqual({
+      status: "suppressed",
+      reason: "quiet_hours",
+    });
+    expect(await db.select().from(messages).where(eq(messages.campaignId, promotion.id))).toEqual([]);
+  });
+
+  it("doesn't store skips for consent or the weekly cap either", async () => {
+    const promotion = await nearbyPromotion();
+    const { card, consumerId } = await member();
+    await setMarketingOptIn(db, card.id, false, AFTERNOON);
+    for (let i = 0; i < 2; i++) {
+      expect(await triggerNearbyPromotion(db, { campaignId: promotion.id, consumerId, now: AFTERNOON })).toEqual({
+        status: "suppressed",
+        reason: "opted_out",
+      });
+    }
+    expect(await db.select().from(messages).where(eq(messages.campaignId, promotion.id))).toEqual([]);
   });
 
   it("lets a skipped walk-by try again later the same day", async () => {

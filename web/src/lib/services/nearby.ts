@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Db, DbOrTx } from "@/lib/db/client";
-import { campaigns, cards } from "@/lib/db/schema";
+import { campaigns, cards, messages } from "@/lib/db/schema";
 import type { Campaign, Card, Message } from "@/lib/db/schema";
 import { isInWeeklyWindow } from "@/lib/domain/promotion-triggers";
 import { zonedParts } from "@/lib/time";
@@ -125,16 +125,25 @@ export async function triggerNearbyPromotion(
     }
 
     const local = zonedParts(now, ctx.business.timezone);
+    const dedupeKey = `${campaign.id}:${card.id}:nearby:${local.year}-${local.month}-${local.day}`;
+
+    // Already sent today: answer with the same message, so a phone that lost the response
+    // (a timeout while backgrounded) can still show it. Nothing new is sent or counted.
+    const [earlier] = await tx.select().from(messages).where(eq(messages.dedupeKey, dedupeKey)).limit(1);
+    if (earlier?.status === "sent") return { status: "sent", message: earlier };
+    if (earlier?.status === "holdout") return { status: "suppressed", reason: "holdout" };
+
     const result = await dispatchCampaignMessage(tx, {
       campaign,
       ctx,
       card,
       now,
-      dedupeKey: `${campaign.id}:${card.id}:nearby:${local.year}-${local.month}-${local.day}`,
+      dedupeKey,
       respectQuietHours: true,
       duringQuietHours: "skip",
       updatesCard: false,
-      dedupeSkips: false,
+      // A stored skip would log when a named member was near a spot (PRD SEC-12).
+      recordsSkips: false,
     });
     switch (result.status) {
       case "sent":
@@ -146,13 +155,11 @@ export async function triggerNearbyPromotion(
       case "queued":
         // Not reachable with duringQuietHours "skip", but never leave a nearby alert waiting.
         return { status: "suppressed", reason: "quiet_hours" };
-      case "skipped": {
-        const reason = result.message?.skipReason;
+      case "skipped":
         return {
           status: "suppressed",
-          reason: isSuppressReason(reason) ? reason : "frequency_cap",
+          reason: isSuppressReason(result.skipReason) ? result.skipReason : "frequency_cap",
         };
-      }
     }
   });
 }

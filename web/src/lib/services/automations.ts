@@ -20,6 +20,7 @@ import type { Business, Campaign, Card, Message, Program } from "@/lib/db/schema
 import { at } from "@/lib/db/sql";
 import { CAMPAIGN_TEMPLATES } from "@/lib/domain/campaign-templates";
 import { decideSend, isHoldout, pickVariant } from "@/lib/domain/guardrails";
+import type { SkipReason } from "@/lib/domain/guardrails";
 import { AT_RISK_MIN_DAYS, LAPSED_DAYS, VIP_MIN_VISITS_90D, VIP_TOP_SHARE } from "@/lib/domain/lifecycle";
 import { renderTemplate, rewardInSentence } from "@/lib/domain/message-text";
 import type { MessageVars } from "@/lib/domain/message-text";
@@ -200,7 +201,12 @@ async function attachOffer(tx: DbOrTx, campaign: Campaign, card: Card, business:
 // --- Sending one campaign message to one card --------------------------------------
 
 export type DispatchStatus = "sent" | "queued" | "holdout" | "skipped" | "duplicate" | "cooldown";
-export type DispatchResult = { status: DispatchStatus; message: Message | null };
+export type DispatchResult = {
+  status: DispatchStatus;
+  message: Message | null;
+  /** Why it was skipped. Set even when the skip wasn't recorded (`recordsSkips: false`). */
+  skipReason?: SkipReason;
+};
 
 type DispatchInput = {
   campaign: Campaign;
@@ -216,10 +222,10 @@ type DispatchInput = {
   /** False for nearby alerts, which the Loop app shows itself (see recordSentMessage). */
   updatesCard?: boolean;
   /**
-   * False when a skip shouldn't use up the dedupe key, so the same occurrence can be tried
-   * again (a nearby walk-by skipped at 8:55am, inside quiet hours, can still send at noon).
+   * False when skips must leave no trace. For nearby alerts a skipped row would log when a
+   * named member was near a spot (PRD SEC-12), and a later walk-by that day can still send.
    */
-  dedupeSkips?: boolean;
+  recordsSkips?: boolean;
   expiryDate?: string | null;
 };
 
@@ -280,10 +286,24 @@ export async function dispatchCampaignMessage(tx: DbOrTx, input: DispatchInput):
     quietHoursEnd: ctx.business.settings.quietHoursEnd,
     respectQuietHours: input.respectQuietHours,
   });
-  const skipped = input.dedupeSkips === false ? { ...base, dedupeKey: null } : base;
-  if (decision.action === "skip") {
-    const message = await recordUnsentMessage(tx, { ...skipped, status: "skipped", skipReason: decision.reason });
-    return { status: "skipped", message };
+  const skip = async (skipReason: SkipReason): Promise<DispatchResult> => {
+    if (input.recordsSkips === false) return { status: "skipped", message: null, skipReason };
+    const message = await recordUnsentMessage(tx, { ...base, status: "skipped", skipReason });
+    return { status: "skipped", message, skipReason };
+  };
+  const overBudget = async (): Promise<boolean> => {
+    if (campaign.weeklyBudgetCents === null || !campaign.offerTemplate) return false;
+    const spent = await offerCostLast7Days(tx, campaign, ctx.program, now);
+    return spent + estimatedOfferCostCents(campaign.offerTemplate, ctx.program) > campaign.weeklyBudgetCents;
+  };
+  // Messages that are pointless later (nearby alerts) skip quiet hours instead of waiting.
+  const skipsQuietHours = input.duringQuietHours === "skip";
+
+  if (decision.action === "skip") return skip(decision.reason);
+  if (skipsQuietHours) {
+    // Before the holdout, so the holdout group only has people who could have got it right now.
+    if (decision.action === "defer") return skip("quiet_hours");
+    if (await overBudget()) return skip("budget");
   }
 
   // Holdout comes after eligibility, so the holdout group is comparable to the people who got the message.
@@ -292,18 +312,8 @@ export async function dispatchCampaignMessage(tx: DbOrTx, input: DispatchInput):
     return { status: "holdout", message };
   }
 
-  if (campaign.weeklyBudgetCents !== null && campaign.offerTemplate) {
-    const spent = await offerCostLast7Days(tx, campaign, ctx.program, now);
-    if (spent + estimatedOfferCostCents(campaign.offerTemplate, ctx.program) > campaign.weeklyBudgetCents) {
-      const message = await recordUnsentMessage(tx, { ...skipped, status: "skipped", skipReason: "budget" });
-      return { status: "skipped", message };
-    }
-  }
+  if (!skipsQuietHours && (await overBudget())) return skip("budget");
 
-  if (decision.action === "defer" && input.duringQuietHours === "skip") {
-    const message = await recordUnsentMessage(tx, { ...skipped, status: "skipped", skipReason: "quiet_hours" });
-    return { status: "skipped", message };
-  }
   if (decision.action === "defer") {
     const message = await recordUnsentMessage(tx, { ...base, status: "queued", scheduledFor: decision.until });
     return { status: "queued", message };
