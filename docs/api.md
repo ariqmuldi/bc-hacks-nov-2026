@@ -311,10 +311,10 @@ Colors are always `#RRGGBB`. `logoText` is a 1–3 character monogram to draw wh
   "name": "The Library Café",
   "category": "coffee",
   "tagline": "Slow-bar espresso next to the stacks",
-  "address": "1958 Main Mall",
-  "city": "Vancouver, BC",
-  "latitude": 49.2676,
-  "longitude": -123.2529,
+  "address": "3297 University Way",
+  "city": "Kelowna, BC",
+  "latitude": 49.9404,
+  "longitude": -119.3953,
   "distanceMeters": 240,
   "isOpenNow": true,
   "todayHours": "7:00 AM – 6:00 PM",
@@ -342,7 +342,7 @@ Everything in `BusinessSummary`, plus:
 ```json
 {
   "description": "Longer paragraph about the business.",
-  "phone": "+1 604 555 0142",
+  "phone": "+1 250 555 0142",
   "website": "https://example.com",
   "hours": [
     { "day": 0, "opens": null, "closes": null },
@@ -404,7 +404,7 @@ time; `null` opens/closes means closed that day.
 {
   "id": "cmp_01HZ…",
   "spots": [
-    { "id": "s1", "latitude": 49.2667, "longitude": -123.255, "radiusMeters": 200 }
+    { "id": "s1", "latitude": 49.94, "longitude": -119.3954, "radiusMeters": 200 }
   ],
   "activeHours": { "weekdays": [1, 2, 3, 4, 5], "startHour": 14, "endHour": 18, "timeZone": "America/Vancouver" }
 }
