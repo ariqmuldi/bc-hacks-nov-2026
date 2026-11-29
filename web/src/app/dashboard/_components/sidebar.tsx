@@ -88,8 +88,8 @@ export async function Sidebar() {
         <NavLink href="/dashboard/customers" icon={<Users aria-hidden="true" />}>
           Customers
         </NavLink>
-        <NavLink href="/dashboard/campaigns" icon={<Megaphone aria-hidden="true" />}>
-          Campaigns
+        <NavLink href="/dashboard/promotions" icon={<Megaphone aria-hidden="true" />}>
+          Promotions
         </NavLink>
         <NavLink href="/dashboard/analytics" icon={<ChartColumn aria-hidden="true" />}>
           Analytics
@@ -105,7 +105,7 @@ export async function Sidebar() {
             Card design
           </NavLink>
           <NavLink href="/dashboard/program" icon={<Gift aria-hidden="true" />}>
-            Program &amp; offers
+            Program
           </NavLink>
           <NavLink href="/dashboard/tap-keys" icon={<Nfc aria-hidden="true" />}>
             Tap keys

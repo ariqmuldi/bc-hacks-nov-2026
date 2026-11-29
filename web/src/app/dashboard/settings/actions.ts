@@ -38,7 +38,7 @@ export async function saveGuardrailsAction(_previous: FormResult, formData: Form
   return {
     ok: true,
     message:
-      "Messaging limits saved. The weekly limit, quiet hours and auto-pause apply to every message from now on. Holdout and conversion window are defaults for new campaigns; existing campaigns keep their own.",
+      "Messaging limits saved. The weekly limit, quiet hours and auto-pause apply to every message from now on. Holdout and conversion window are defaults for new promotions; existing promotions keep their own.",
   };
 }
 

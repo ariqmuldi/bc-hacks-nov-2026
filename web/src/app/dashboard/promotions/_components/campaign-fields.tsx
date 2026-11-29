@@ -1,13 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { LockScreenPreview, PhoneFrame } from "@/components/phone";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 import { OFFER_KINDS } from "@/lib/db/json-types";
 import type { OfferKind, OfferTemplate } from "@/lib/db/json-types";
 import { OFFER_KIND_LABELS } from "@/lib/domain/defaults";
-import { MESSAGE_HARD_LIMIT, MESSAGE_MAX_LENGTH, PLACEHOLDERS, renderTemplate } from "@/lib/domain/message-text";
+import {
+  FRIENDLY_TAGS,
+  MESSAGE_HARD_LIMIT,
+  MESSAGE_MAX_LENGTH,
+  fromFriendlyTags,
+  renderTemplate,
+  toFriendlyTags,
+} from "@/lib/domain/message-text";
 import type { MessageVars } from "@/lib/domain/message-text";
 
 export type FieldErrors = Record<string, string> | undefined;
@@ -20,43 +28,118 @@ type MessageFieldsProps = {
   /** Automations let the owner set how many people get version B; broadcasts split evenly. */
   showShare: boolean;
   errors: FieldErrors;
+  /** Fields shown above the message, in the same column (e.g. the name). */
+  leading?: ReactNode;
+  /** Fields shown below the message, in the same column, so the preview runs alongside all of them. */
+  children?: ReactNode;
 };
 
 function Counter({ length }: { length: number }) {
   const tooLong = length > MESSAGE_MAX_LENGTH;
   return (
     <span className={tooLong ? "text-warn" : undefined}>
-      {length}/{MESSAGE_MAX_LENGTH} characters.
-      {tooLong ? " This will be cut off on the lock screen. Put the important part first." : ""}
+      About {length}/{MESSAGE_MAX_LENGTH} characters on the lock screen.
+      {tooLong ? " It will be cut off there, so put the important part first." : ""}
     </span>
   );
 }
 
+type MessageBoxProps = {
+  name: "bodyA" | "bodyB";
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  onFocus: () => void;
+  vars: MessageVars;
+  tags: typeof FRIENDLY_TAGS;
+  error?: string;
+  placeholder: string;
+  required?: boolean;
+};
+
+/**
+ * One message box. The owner sees readable tags like [First name] and adds them with a click;
+ * the hidden field sends the stored {first_name} form.
+ */
+function MessageBox({ name, label, value, onChange, onFocus, vars, tags, error, placeholder, required }: MessageBoxProps) {
+  const box = useRef<HTMLTextAreaElement>(null);
+  const stored = fromFriendlyTags(value);
+
+  function insert(tag: string) {
+    const element = box.current;
+    const start = element?.selectionStart ?? value.length;
+    const end = element?.selectionEnd ?? value.length;
+    const before = value.slice(0, start);
+    const spaceBefore = before.length > 0 && !/\s$/.test(before) ? " " : "";
+    const text = `${spaceBefore}[${tag}]`;
+    onChange(before + text + value.slice(end));
+    requestAnimationFrame(() => {
+      element?.focus();
+      element?.setSelectionRange(start + text.length, start + text.length);
+    });
+  }
+
+  return (
+    <Field label={label} htmlFor={`${name}-text`} error={error} hint={<Counter length={renderTemplate(stored, vars).length} />}>
+      <Textarea
+        ref={box}
+        id={`${name}-text`}
+        required={required}
+        minLength={5}
+        maxLength={MESSAGE_HARD_LIMIT + 40}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        onFocus={onFocus}
+        placeholder={placeholder}
+      />
+      <input type="hidden" name={name} value={stored} />
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Add a detail that changes for each customer">
+        <span className="text-[13px] text-muted">Add:</span>
+        {tags.map((tag) => (
+          <button
+            key={tag.key}
+            type="button"
+            title={tag.description}
+            onClick={() => insert(tag.label)}
+            className="h-7 rounded-full border border-line bg-surface px-2.5 text-[13px] text-ink-2 hover:border-ink hover:text-ink"
+          >
+            + {tag.label}
+          </button>
+        ))}
+      </div>
+    </Field>
+  );
+}
+
 /** Message wording with a live lock-screen preview, a length warning and an optional A/B wording (AUTO-15, AUTO-16). */
-export function MessageFields({ businessName, vars, defaults, showShare, errors }: MessageFieldsProps) {
-  const [bodyA, setBodyA] = useState(defaults.bodyA);
-  const [bodyB, setBodyB] = useState(defaults.bodyB);
+export function MessageFields({ businessName, vars, defaults, showShare, errors, leading, children }: MessageFieldsProps) {
+  const [bodyA, setBodyA] = useState(() => toFriendlyTags(defaults.bodyA));
+  const [bodyB, setBodyB] = useState(() => toFriendlyTags(defaults.bodyB));
   const [testing, setTesting] = useState(defaults.testEnabled);
   const [previewing, setPreviewing] = useState<"a" | "b">("a");
   const shown = testing && previewing === "b" ? bodyB : bodyA;
-  const preview = renderTemplate(shown, vars) || "Your message will appear here.";
+  const preview = renderTemplate(fromFriendlyTags(shown), vars) || "Your message will appear here.";
+  // The expiry date only means something in reminders that already use it.
+  const tags = FRIENDLY_TAGS.filter(
+    (tag) => tag.key !== "expiry_date" || `${defaults.bodyA} ${defaults.bodyB}`.includes("{expiry_date}"),
+  );
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_220px]">
-      <div className="flex flex-col gap-4">
-        <Field label={testing ? "Message, version A" : "Message"} htmlFor="bodyA" error={errors?.bodyA} hint={<Counter length={bodyA.length} />}>
-          <Textarea
-            id="bodyA"
-            name="bodyA"
-            required
-            minLength={5}
-            maxLength={MESSAGE_HARD_LIMIT}
-            value={bodyA}
-            onChange={(event) => setBodyA(event.target.value)}
-            onFocus={() => setPreviewing("a")}
-            placeholder="We miss you! Double stamps on your next visit this week."
-          />
-        </Field>
+      <div className="flex min-w-0 flex-col gap-5">
+        {leading}
+        <MessageBox
+          name="bodyA"
+          label={testing ? "Message, version A" : "Message"}
+          value={bodyA}
+          onChange={setBodyA}
+          onFocus={() => setPreviewing("a")}
+          vars={vars}
+          tags={tags}
+          error={errors?.bodyA}
+          placeholder="We miss you! Double stamps on your next visit this week."
+          required
+        />
 
         <Checkbox
           id="testEnabled"
@@ -72,18 +155,17 @@ export function MessageFields({ businessName, vars, defaults, showShare, errors 
 
         {testing ? (
           <>
-            <Field label="Message, version B" htmlFor="bodyB" error={errors?.bodyB} hint={<Counter length={bodyB.length} />}>
-              <Textarea
-                id="bodyB"
-                name="bodyB"
-                minLength={5}
-                maxLength={MESSAGE_HARD_LIMIT}
-                value={bodyB}
-                onChange={(event) => setBodyB(event.target.value)}
-                onFocus={() => setPreviewing("b")}
-                placeholder="It's been a minute. Come back this week for double stamps."
-              />
-            </Field>
+            <MessageBox
+              name="bodyB"
+              label="Message, version B"
+              value={bodyB}
+              onChange={setBodyB}
+              onFocus={() => setPreviewing("b")}
+              vars={vars}
+              tags={tags}
+              error={errors?.bodyB}
+              placeholder="It's been a minute. Come back this week for double stamps."
+            />
             {showShare ? (
               <Field
                 label="Share of people who get version B"
@@ -97,23 +179,13 @@ export function MessageFields({ businessName, vars, defaults, showShare, errors 
             ) : null}
           </>
         ) : (
-          <input type="hidden" name="bodyB" value={bodyB} />
+          <input type="hidden" name="bodyB" value={fromFriendlyTags(bodyB)} />
         )}
 
-        <details className="rounded-xl border border-line px-3 py-2 text-[13px] text-muted">
-          <summary className="cursor-pointer text-ink-2">Personalize with placeholders</summary>
-          <ul className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-2">
-            {PLACEHOLDERS.map((placeholder) => (
-              <li key={placeholder.token}>
-                <code className="rounded bg-sunken px-1 font-mono text-[12px] text-ink">{placeholder.token}</code>{" "}
-                {placeholder.meaning}
-              </li>
-            ))}
-          </ul>
-        </details>
+        {children}
       </div>
 
-      <div className="flex flex-col items-center gap-2">
+      <div className="order-first flex flex-col items-center gap-2 self-start lg:sticky lg:top-6 lg:order-none">
         <PhoneFrame className="max-w-[220px]">
           <LockScreenPreview key={previewing} title={businessName} body={preview} />
         </PhoneFrame>
@@ -135,7 +207,7 @@ export function MessageFields({ businessName, vars, defaults, showShare, errors 
             ))}
           </div>
         ) : null}
-        <p className="text-center text-xs text-muted">Preview with sample values. Wallet shows your business name as the title.</p>
+        <p className="text-center text-xs text-muted">Preview with a sample customer. Wallet shows your business name as the title.</p>
       </div>
     </div>
   );

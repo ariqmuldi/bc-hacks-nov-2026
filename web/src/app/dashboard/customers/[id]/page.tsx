@@ -356,7 +356,7 @@ async function Profile({ params }: Pick<PageProps<"/dashboard/customers/[id]">, 
                           <Badge>{message.kind === "marketing" ? "Promotion" : "Card update"}</Badge>
                           {campaign ? (
                             <Link
-                              href={`/dashboard/campaigns/${message.campaignId}`}
+                              href={`/dashboard/promotions/${message.campaignId}`}
                               className="text-xs text-muted hover:text-ink hover:underline"
                             >
                               {campaign}

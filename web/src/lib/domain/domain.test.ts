@@ -4,7 +4,7 @@ import { contrastRatio, designWarnings, defaultDesign } from "./defaults";
 import { bucketOf, decideSend, isHoldout, pickVariant } from "./guardrails";
 import type { SendInput } from "./guardrails";
 import { classify } from "./lifecycle";
-import { renderTemplate, stampMessage } from "./message-text";
+import { fromFriendlyTags, renderTemplate, stampMessage, toFriendlyTags } from "./message-text";
 import { publishReachText } from "./publish-reach";
 import { applyAdjustment, computeStamps, cooldownRemainingSeconds, nextAverageGap } from "./stamps";
 import { aesCmac, computeSdmMac, decryptPiccData, verifySun } from "./sun";
@@ -199,6 +199,17 @@ describe("message text", () => {
     const vars = { business: "Test Café", firstName: null, stamps: 9, required: 10, reward: "free coffee" };
     expect(renderTemplate("Hi {first_name}! {remaining} more for a {reward} at {business}. {oops}", vars)).toBe(
       "Hi there! 1 more for a free coffee at Test Café. {oops}",
+    );
+  });
+
+  it("shows owners readable tags instead of braces, and stores braces", () => {
+    const stored = "Hi {first_name}! {remaining} more for a {reward}. {oops}";
+    const friendly = toFriendlyTags(stored);
+    expect(friendly).toBe("Hi [First name]! [Stamps left] more for a [Reward]. {oops}");
+    expect(fromFriendlyTags(friendly)).toBe(stored);
+    // Typed by hand, in any case, with stray spaces; unrelated brackets are left alone.
+    expect(fromFriendlyTags("Hey [first  NAME], see [the menu] at [Business name]")).toBe(
+      "Hey {first_name}, see [the menu] at {business}",
     );
   });
 });

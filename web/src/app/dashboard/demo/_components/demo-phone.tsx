@@ -69,7 +69,7 @@ export function DemoPhone() {
           </li>
           <li>
             <span className="font-medium text-ink">2. Tap again.</span> A second tap right away is refused: that&apos;s
-            the cooldown that stops double stamping. Lower it under Program &amp; offers to keep going.
+            the cooldown that stops double stamping. Lower it under Program to keep going.
           </li>
           <li>
             <span className="font-medium text-ink">3. Watch the dashboard.</span> Each tap shows up in Live activity on

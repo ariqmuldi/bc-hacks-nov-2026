@@ -36,7 +36,7 @@ import {
 import type { RangeKey } from "@/lib/services/analytics";
 import { segmentCounts } from "@/lib/services/customers";
 import { DAY_MS } from "@/lib/time";
-import { ConfidenceBadge, formatPoints } from "../campaigns/_components/campaign-bits";
+import { ConfidenceBadge, formatPoints } from "../promotions/_components/campaign-bits";
 import { MonthlySummary } from "./_components/monthly-summary";
 
 export const metadata: Metadata = { title: "Analytics" };
@@ -306,7 +306,7 @@ async function Analytics({ searchParams }: Pick<PageProps<"/dashboard/analytics"
                   </p>
                   <p className="text-[13px] text-muted">
                     {pluralize(heat.slowest.visits, "member visit")}.{" "}
-                    <Link href="/dashboard/campaigns?enable=slow_hours" className="font-medium text-ink-2 underline underline-offset-2">
+                    <Link href="/dashboard/promotions?enable=slow_hours" className="font-medium text-ink-2 underline underline-offset-2">
                       Fill it with a slow-hours boost
                     </Link>
                   </p>
@@ -373,7 +373,7 @@ async function Analytics({ searchParams }: Pick<PageProps<"/dashboard/analytics"
                 it.
               </Definition>
               <Definition term="Extra revenue (“revenue Loop brought you”)">
-                Campaign revenue beyond what would have happened anyway. Each campaign holds back a random group that
+                Promotion revenue beyond what would have happened anyway. Each promotion holds back a random group that
                 gets nothing; their visit rate is the baseline. This is the honest number, so it&apos;s the headline on
                 your home page.
               </Definition>
@@ -452,17 +452,17 @@ async function Analytics({ searchParams }: Pick<PageProps<"/dashboard/analytics"
 
       <Card>
         <CardHeader
-          title="Campaign performance"
-          description={`Messages from the last ${campaignDays} days. Extra revenue across measured campaigns: ${formatMoney(incremental)}.`}
+          title="Promotion performance"
+          description={`Messages from the last ${campaignDays} days. Extra revenue across measured promotions: ${formatMoney(incremental)}.`}
           action={
-            <Link href="/dashboard/campaigns" className="text-[13px] font-medium text-ink-2 hover:underline">
-              All campaigns
+            <Link href="/dashboard/promotions" className="text-[13px] font-medium text-ink-2 hover:underline">
+              All promotions
             </Link>
           }
         />
         {campaigns.length === 0 ? (
           <CardBody>
-            <p className="text-[13px] text-muted">No campaign has sent a message in this period.</p>
+            <p className="text-[13px] text-muted">No promotion has sent a message in this period.</p>
           </CardBody>
         ) : (
           <div className="overflow-x-auto pt-3 pb-2">
@@ -501,7 +501,7 @@ async function Analytics({ searchParams }: Pick<PageProps<"/dashboard/analytics"
                   return (
                     <tr key={entry.campaign.id} className="hover:bg-canvas">
                       <td className="px-5 py-2.5">
-                        <Link href={`/dashboard/campaigns/${entry.campaign.id}`} className="font-medium text-ink hover:underline">
+                        <Link href={`/dashboard/promotions/${entry.campaign.id}`} className="font-medium text-ink hover:underline">
                           {entry.campaign.name}
                         </Link>
                         <p className="text-xs text-muted">

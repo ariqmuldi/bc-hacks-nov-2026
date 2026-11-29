@@ -17,6 +17,13 @@ const nextConfig: NextConfig = {
   // node_modules, so it must not be bundled. passkit-generator and node-forge
   // are plain Node libraries used only on the server.
   serverExternalPackages: ["@electric-sql/pglite", "passkit-generator", "node-forge"],
+  // Campaigns became Promotions. Keep old links and bookmarks working, query string included.
+  async redirects() {
+    return [
+      { source: "/dashboard/campaigns", destination: "/dashboard/promotions", permanent: true },
+      { source: "/dashboard/campaigns/:path*", destination: "/dashboard/promotions/:path*", permanent: true },
+    ];
+  },
   // SQL migrations are read from disk at startup, so ship them with the server.
   outputFileTracingIncludes: {
     "/**": ["./drizzle/**/*"],

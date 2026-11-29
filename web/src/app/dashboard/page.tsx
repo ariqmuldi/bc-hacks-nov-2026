@@ -85,7 +85,7 @@ async function Home() {
           value={formatMoneyCompact(roi.incrementalRevenueCents)}
           hint={
             roi.messagesSent === 0
-              ? "No campaigns have sent yet."
+              ? "No promotions have sent yet."
               : `Extra sales from your ${formatNumber(roi.messagesSent)} messages.`
           }
         />
