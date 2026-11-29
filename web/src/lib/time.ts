@@ -213,3 +213,23 @@ export function formatTime(date: Date, timeZone = "America/Vancouver"): string {
 export function formatWeekday(date: Date, timeZone = "America/Vancouver"): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone, weekday: "long" }).format(date);
 }
+
+/**
+ * A short name for a time zone that reads well anywhere in it: "Pacific time" for both
+ * Vancouver and Kelowna, rather than the city in the zone's id. Falls back to that city
+ * ("Tokyo time") when there's no generic name, or the zone id when Intl doesn't know it.
+ * Pass the current time: names can differ for dates when a zone followed other rules.
+ */
+export function timeZoneLabel(timeZone: string, date: Date): string {
+  const city = `${timeZone.split("/").pop()?.replace(/_/g, " ") ?? timeZone} time`;
+  try {
+    const name = new Intl.DateTimeFormat("en-CA", { timeZone, timeZoneName: "longGeneric" })
+      .formatToParts(date)
+      .find((part) => part.type === "timeZoneName")?.value;
+    // Zones without a generic name come back as an offset such as "GMT+09:00".
+    if (!name || /^(GMT|UTC)/.test(name)) return city;
+    return name.replace(/ Time$/, " time");
+  } catch {
+    return city;
+  }
+}
