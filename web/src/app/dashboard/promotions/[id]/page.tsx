@@ -52,7 +52,7 @@ async function CampaignDetail({ params, searchParams }: Pick<PageProps<"/dashboa
   const [entry] = await campaignStats(db, business, program, { campaignId: id });
   if (!entry) notFound();
   const { campaign } = entry;
-  const log = await campaignMessages(db, business.id, campaign.id, 40);
+  const log = await campaignMessages(db, business.id, campaign.id, 10);
   const template = findTemplate(campaign.templateKey);
   const tz = business.timezone;
   const automation = campaign.kind === "automation";
@@ -418,7 +418,7 @@ const LOG_STATUS: Record<CampaignMessageRow["status"], { label: string; tone: Ba
 function MessageLog({ rows, now, timeZone, showVersion }: { rows: CampaignMessageRow[]; now: Date; timeZone: string; showVersion: boolean }) {
   return (
     <Card>
-      <CardHeader title="Recent messages" description="Latest 40" />
+      <CardHeader title="Recent messages" description="Latest 10" />
       {rows.length === 0 ? (
         <CardBody>
           <p className="text-[13px] text-muted">No messages yet.</p>

@@ -19,7 +19,6 @@ import { SEGMENT_LABELS } from "@/lib/domain/lifecycle";
 import { MESSAGE_HARD_LIMIT, rewardInSentence } from "@/lib/domain/message-text";
 import { campaignGroup, nextWindowStart, perkGroup } from "@/lib/domain/promotions";
 import type { PromotionGroup } from "@/lib/domain/promotions";
-import { formatMoney, formatNumber, formatPercent } from "@/lib/format";
 import { campaignStats } from "@/lib/services/analytics";
 import type { CampaignStats } from "@/lib/services/analytics";
 import { estimateAllAudiences } from "@/lib/services/campaigns";
@@ -27,7 +26,7 @@ import { listBusinessOffers } from "@/lib/services/offers";
 import type { OfferRow } from "@/lib/services/offers";
 import { formatClock, formatDateTime, formatWeekday, zonedParts } from "@/lib/time";
 import { AutomationSwitch, ScrollIntoView } from "./_components/automation-switch";
-import { CampaignStatusBadge, ConfidenceBadge, formatPoints, triggerLabel } from "./_components/campaign-bits";
+import { CampaignStatusBadge, triggerLabel } from "./_components/campaign-bits";
 import { PromotionBuilder } from "./_components/promotion-builder";
 import {
   cancelBroadcastAction,
@@ -63,6 +62,15 @@ const NOTICES: Record<string, string> = {
 const pad = (value: number) => String(value).padStart(2, "0");
 const hour = (value: number) => formatClock(`${pad(value)}:00`);
 
+/** Your own promotions first (newest first), then starters in template order. */
+function listOrder(entry: Entry): number {
+  if (entry.type === "campaign" && entry.stats.campaign.templateKey !== null) {
+    return 1e15 + templateOrder(entry.stats.campaign.templateKey);
+  }
+  const created = entry.type === "campaign" ? entry.stats.campaign.createdAt : entry.row.offer.createdAt;
+  return -created.getTime();
+}
+
 function templateOrder(key: string | null): number {
   const index = CAMPAIGN_TEMPLATES.findIndex((template) => template.key === key);
   return index < 0 ? CAMPAIGN_TEMPLATES.length : index;
@@ -96,12 +104,11 @@ async function Promotions({ searchParams }: Pick<PageProps<"/dashboard/promotion
     })),
   ];
   const inGroup = (...groups: PromotionGroup[]) => entries.filter((entry) => groups.includes(entry.group));
-  const active = inGroup("running", "measuring").sort((a, b) => b.sortAt - a.sortAt);
+  // One fixed order, so switching a promotion on or off never moves its row: your own promotions
+  // newest first, then the starters in their usual order.
+  const listed = inGroup("running", "measuring", "off", "draft").sort((a, b) => listOrder(a) - listOrder(b));
+  const onCount = inGroup("running", "measuring").length;
   const upcoming = upcomingItems(entries, now, business.timezone);
-  const off = inGroup("off", "draft").sort((a, b) => {
-    const key = (entry: Entry) => (entry.type === "campaign" ? templateOrder(entry.stats.campaign.templateKey) : 99);
-    return key(a) - key(b);
-  });
   const cardUpdates = inGroup("card_update").sort((a, b) =>
     a.type === "campaign" && b.type === "campaign" ? templateOrder(a.stats.campaign.templateKey) - templateOrder(b.stats.campaign.templateKey) : 0,
   );
@@ -159,9 +166,9 @@ async function Promotions({ searchParams }: Pick<PageProps<"/dashboard/promotion
       <Section
         id="promotions-heading"
         title="Your promotions"
-        description={`${active.length} on · ${off.length} off`}
+        description={`${onCount} on · ${listed.length - onCount} off`}
       >
-        {active.length + off.length === 0 ? (
+        {listed.length === 0 ? (
           <EmptyState
             icon={<Megaphone aria-hidden="true" />}
             title="No promotions yet"
@@ -175,7 +182,7 @@ async function Promotions({ searchParams }: Pick<PageProps<"/dashboard/promotion
           />
         ) : (
           <ul className="divide-y divide-line">
-            {[...active, ...off].map((entry) => (
+            {listed.map((entry) => (
               <PromotionRow key={entry.id} entry={entry} {...rowProps} />
             ))}
           </ul>
@@ -372,7 +379,11 @@ function CampaignRow({ stats, entry, timeZone, enable, focus }: RowProps & { sta
         <div className="min-w-0 flex-1 basis-72">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-[15px] font-semibold text-ink">{campaign.name}</h3>
-            {entry.group === "measuring" ? <Badge tone="info">Measuring results</Badge> : <CampaignStatusBadge campaign={campaign} />}
+            {entry.group === "measuring" ? (
+              <Badge tone="info">Measuring results</Badge>
+            ) : isAutomation && entry.group !== "past" && !campaign.pausedReason ? null : (
+              <CampaignStatusBadge campaign={campaign} />
+            )}
             <KindLabel>
               {!isAutomation ? "Once" : campaign.trigger.type === "time_window" ? "Every week" : marketing ? "Automatic" : "Card update"}
             </KindLabel>
@@ -386,7 +397,7 @@ function CampaignRow({ stats, entry, timeZone, enable, focus }: RowProps & { sta
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <LinkButton href={`/dashboard/promotions/${campaign.id}`} variant="secondary" size="sm">
-            {campaign.status === "draft" || campaign.status === "scheduled" ? "Edit" : "Results and edit"}
+            {campaign.status === "draft" || campaign.status === "scheduled" ? "Edit" : "Details"}
             <ArrowRight aria-hidden="true" />
           </LinkButton>
           {campaign.status === "scheduled" ? (
@@ -426,48 +437,7 @@ function CampaignRow({ stats, entry, timeZone, enable, focus }: RowProps & { sta
         </form>
       ) : null}
 
-      <ResultsLine stats={stats} />
     </li>
-  );
-}
-
-function ResultsLine({ stats }: { stats: CampaignStats }) {
-  const { campaign } = stats;
-  if (stats.sent === 0 && stats.holdout === 0) {
-    if (stats.queued > 0) {
-      return <p className="text-[13px] text-muted">{formatNumber(stats.queued)} waiting for quiet hours to end.</p>;
-    }
-    return null;
-  }
-  if (campaign.messageKind !== "marketing") {
-    return <p className="text-[13px] text-muted">Sent {formatNumber(stats.sent)} times.</p>;
-  }
-  return (
-    <dl className="flex flex-wrap items-center gap-x-6 gap-y-1 text-[13px]">
-      <Stat label="Sent" value={formatNumber(stats.sent)} />
-      <Stat label="Came back" value={stats.sent > 0 ? formatPercent(stats.lift.treatedRate, 0) : "–"} />
-      <div className="flex items-center gap-1.5">
-        <dt className="text-muted">Lift</dt>
-        <dd className="font-medium text-ink tabular-nums">
-          {stats.lift.liftPoints === null ? "not measured yet" : formatPoints(stats.lift.liftPoints)}
-        </dd>
-        {stats.lift.liftPoints === null ? null : (
-          <dd>
-            <ConfidenceBadge confidence={stats.lift.confidence} />
-          </dd>
-        )}
-      </div>
-      {stats.incrementalRevenueCents !== null ? <Stat label="Extra revenue" value={formatMoney(stats.incrementalRevenueCents)} /> : null}
-    </dl>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center gap-1.5">
-      <dt className="text-muted">{label}</dt>
-      <dd className="font-medium text-ink tabular-nums">{value}</dd>
-    </div>
   );
 }
 
@@ -497,9 +467,6 @@ function PerkRow({ row, entry, timeZone, focus }: RowProps & { row: OfferRow }) 
           {status === "scheduled" ? "Starts" : "Started"} {formatDateTime(offer.startsAt, timeZone)}
           {offer.endsAt ? ` · ${status === "ended" ? "ended" : "ends"} ${formatDateTime(offer.endsAt, timeZone)}` : " · no end date"} ·{" "}
           {offer.limitPerCard} per customer
-        </p>
-        <p className="mt-1.5 text-[13px] text-muted">
-          Used {formatNumber(used)} {used === 1 ? "time" : "times"}
         </p>
       </div>
       {entry.group !== "past" ? (
