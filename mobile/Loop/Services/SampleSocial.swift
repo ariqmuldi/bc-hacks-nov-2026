@@ -1,7 +1,7 @@
-/// Friends and their visits for the sample data.
+/// Made-up friends and their visits.
 ///
-/// The API has no social graph yet, so these only appear while the app is showing sample data
-/// (see `AppModel.friends(visiting:)`). Real friends would come from the server.
+/// The API has no social graph yet, so these are hardcoded mock data shown on top of whatever
+/// businesses the app has, sample or live. Real friends would come from the server.
 enum SampleSocial {
     /// The person using the app.
     static let you = Friend(id: "me", name: "You", avatarName: "avatar-aiko")
@@ -31,12 +31,42 @@ enum SampleSocial {
         "biz_pedal_press": ["sam", "zara"],
     ]
 
+    /// Friends who've been to a business, most recent first. Businesses outside the sample set,
+    /// such as the live server's, get one to four friends picked from their id, so the same
+    /// faces show up there on every launch.
     static func friends(visiting businessID: String) -> [Friend] {
-        let byID = Dictionary(uniqueKeysWithValues: friends.map { ($0.id, $0) })
-        return (visitsByBusinessID[businessID] ?? []).compactMap { byID[$0] }
+        if let visitorIDs = visitsByBusinessID[businessID] {
+            let byID = Dictionary(uniqueKeysWithValues: friends.map { ($0.id, $0) })
+            return visitorIDs.compactMap { byID[$0] }
+        }
+        let seed = stableSeed(businessID)
+        let count = 1 + seed % 4
+        let start = (seed / 4) % friends.count
+        return (0..<count).map { friends[(start + $0) % friends.count] }
     }
 
-    /// Recent things friends did, newest first.
+    /// Recent things friends did at these businesses, newest first. Uses the hand-written
+    /// sample feed when the sample businesses are loaded, and builds one otherwise.
+    static func activity(at businesses: [BusinessSummary]) -> [FriendActivity] {
+        let businessIDs = Set(businesses.map(\.id))
+        let sampleFeed = activity
+        if sampleFeed.allSatisfy({ businessIDs.contains($0.businessID) }) {
+            return sampleFeed
+        }
+        return businesses.prefix(6).enumerated().compactMap { index, business in
+            guard let friend = friends(visiting: business.id).first else { return nil }
+            let reward = rewardPhrase(business.program.rewardTitle)
+            let actions = [
+                "got \(reward)", "collected double stamps", "tried somewhere new",
+                "is 1 visit from \(reward)", "got a stamp", "gifted \(reward)",
+            ]
+            return FriendActivity(
+                id: "\(friend.id)-\(business.id)", friend: friend, action: actions[index % actions.count],
+                businessID: business.id, businessName: business.name, daysAgo: index / 2)
+        }
+    }
+
+    /// Recent things friends did at the sample businesses, newest first.
     static var activity: [FriendActivity] {
         let byID = Dictionary(uniqueKeysWithValues: friends.map { ($0.id, $0) })
         let rows: [(String, String, String, String, Int)] = [
@@ -53,5 +83,17 @@ enum SampleSocial {
                 id: "\(friendID)-\(businessID)", friend: friend, action: action, businessID: businessID,
                 businessName: businessName, daysAgo: daysAgo)
         }
+    }
+
+    // MARK: - Helpers
+
+    /// "Free coffee" reads as "a free coffee"; "$10 off" stays as it is.
+    private static func rewardPhrase(_ rewardTitle: String) -> String {
+        rewardTitle.lowercased().hasPrefix("free ") ? "a \(rewardTitle.lowercased())" : rewardTitle
+    }
+
+    /// A number derived from the text that stays the same between launches, unlike `hashValue`.
+    private static func stableSeed(_ text: String) -> Int {
+        text.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0x7fff_ffff }
     }
 }

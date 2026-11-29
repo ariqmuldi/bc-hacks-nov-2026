@@ -24,6 +24,26 @@ struct FriendsSummaryTests {
         #expect(Set(SampleSocial.visitsByBusinessID.keys).isSubset(of: businessIDs))
         #expect(
             SampleSocial.friends(visiting: "biz_tidewater_tea").map(\.name) == ["Maya", "Leo", "Priya", "Sam", "Noah"])
-        #expect(SampleSocial.friends(visiting: "biz_unknown").isEmpty)
+    }
+
+    @Test func businessesOutsideTheSampleSetGetTheSameFriendsEveryTime() {
+        let visitors = SampleSocial.friends(visiting: "biz_8f3a2c")
+        #expect((1...4).contains(visitors.count))
+        #expect(Set(visitors).count == visitors.count)
+        #expect(SampleSocial.friends(visiting: "biz_8f3a2c") == visitors)
+    }
+
+    @Test func buildsAFeedForBusinessesOutsideTheSampleSet() {
+        let sample = SampleData.businesses
+        #expect(SampleSocial.activity(at: sample) == SampleSocial.activity)
+
+        let live = [
+            TestData.business(id: "biz_a1", name: "Grindstone", rewardTitle: "Free espresso drink"),
+            TestData.business(id: "biz_b2", name: "Paper Crane", rewardTitle: "$10 off"),
+            TestData.business(id: "biz_c3", name: "Matcha Hour"),
+        ]
+        let feed = SampleSocial.activity(at: live)
+        #expect(feed.map(\.businessID) == live.map(\.id))
+        #expect(feed.first?.action == "got a free espresso drink")
     }
 }

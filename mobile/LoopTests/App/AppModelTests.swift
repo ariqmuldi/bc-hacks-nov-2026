@@ -56,10 +56,10 @@ struct AppModelTests {
         #expect(empty.invitableCards.isEmpty)
     }
 
-    @Test func theInviteRowShowsMadeUpFriendsOnlyWithSampleData() throws {
+    @Test func showsMockFriendsWithLiveAndSampleData() throws {
         let (live, cleanUp) = try makeModel()
         defer { cleanUp() }
-        #expect(live.inviteRowFriends.isEmpty)
+        #expect(live.inviteRowFriends.count == 3)
 
         let suiteName = "loop.tests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))

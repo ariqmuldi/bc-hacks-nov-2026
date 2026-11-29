@@ -6,7 +6,7 @@ struct FriendsView: View {
 
     var body: some View {
         @Bindable var router = app.router
-        let activity = app.showsSampleFriends ? SampleSocial.activity : []
+        let activity = app.friendActivity
         let invitableCards = app.invitableCards
 
         NavigationStack(path: $router.friendsPath) {
