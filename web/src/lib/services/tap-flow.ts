@@ -16,6 +16,7 @@ import {
 } from "./cards";
 import type { StampResult } from "./cards";
 import { findCardForConsumer, loadTapKeyContext, toCardView } from "./customer-view";
+import { inviteForJoin } from "./referrals";
 import { consumeTapSession, openTapSession, verifyTap } from "./taps";
 import type { TapFailure, TapParams, TapProofKind } from "./taps";
 
@@ -102,6 +103,8 @@ export type ClaimInput = {
   deviceToken: string | null;
   /** True for signed-in staff testing a program before it goes live. */
   allowNotLive: boolean;
+  /** A friend's invite this browser opened earlier, if any (shown on the join screen). */
+  referralCode?: string | null;
   now: Date;
 };
 
@@ -127,7 +130,11 @@ export async function claimTap(db: Db, input: ClaimInput): Promise<TapState> {
 
   // Someone who left the program joins again (their old progress comes back).
   if (!card || card.removedAt) {
-    return { status: "join", sessionId: await openTapSession(db, verified.tapKey, verified.proof, now) };
+    // A returning member gets their old card back, so a friend's invite can't apply to them.
+    const invite = card
+      ? null
+      : await inviteForJoin(db, input.referralCode, ctx.business.id, consumer?.consumerId ?? null);
+    return { status: "join", sessionId: await openTapSession(db, verified.tapKey, verified.proof, now), invite };
   }
   if (card.blockedAt) return failure("blocked", await toCardView(db, card, ctx, now));
 
@@ -172,12 +179,21 @@ export type FlowResult = {
   state: TapState;
   /** Set when a device was created for this browser; the caller stores it in the cookie. */
   newDeviceToken: string | null;
+  /** True when a friend's invite was used, so the caller can forget it. */
+  referred?: boolean;
 };
 
 /** Joins the program after a verified tap. The tap counts as the first visit. */
 export async function joinFromTap(
   db: Db,
-  input: { sessionId: string; deviceToken: string | null; details: JoinDetails; now: Date },
+  input: {
+    sessionId: string;
+    deviceToken: string | null;
+    details: JoinDetails;
+    /** A friend's invite this browser opened; applied only if the card is new. */
+    referralCode?: string | null;
+    now: Date;
+  },
 ): Promise<FlowResult> {
   const { now } = input;
   const session = await consumeTapSession(db, input.sessionId, now);
@@ -194,6 +210,7 @@ export async function joinFromTap(
     marketingOptIn: input.details.marketingOptIn,
     ...joinProfile(input.details),
     tapKeyId: session.tapKeyId,
+    referralCode: input.referralCode,
     now,
   });
   if (!joined.created) {
@@ -206,7 +223,11 @@ export async function joinFromTap(
     }
     return { state, newDeviceToken };
   }
-  return { state: { status: "joined", card: await toCardView(db, joined.card, ctx, now) }, newDeviceToken };
+  return {
+    state: { status: "joined", card: await toCardView(db, joined.card, ctx, now) },
+    newDeviceToken,
+    referred: joined.referred,
+  };
 }
 
 /** Second step for a customer with a reward waiting: use it now, or keep it and take the stamp. */
@@ -244,7 +265,7 @@ export async function completeTap(
 }
 
 export type QrJoinResult =
-  | { ok: true; accessToken: string; created: boolean }
+  | { ok: true; accessToken: string; created: boolean; referred: boolean }
   | { ok: false; reason: "not_found" | "not_live" | "blocked" };
 
 /**
@@ -253,7 +274,15 @@ export type QrJoinResult =
  */
 export async function joinByQr(
   db: Db,
-  input: { slug: string; deviceToken: string | null; details: JoinDetails; allowNotLive: boolean; now: Date },
+  input: {
+    slug: string;
+    deviceToken: string | null;
+    details: JoinDetails;
+    allowNotLive: boolean;
+    /** A friend's invite; applied only if the card is new. */
+    referralCode?: string | null;
+    now: Date;
+  },
 ): Promise<{ result: QrJoinResult; newDeviceToken: string | null }> {
   const ctx = await loadContextBySlug(db, input.slug);
   if (!ctx) return { result: { ok: false, reason: "not_found" }, newDeviceToken: null };
@@ -268,8 +297,12 @@ export async function joinByQr(
     isVisit: false,
     marketingOptIn: input.details.marketingOptIn,
     ...joinProfile(input.details),
+    referralCode: input.referralCode,
     now: input.now,
   });
   if (joined.card.blockedAt) return { result: { ok: false, reason: "blocked" }, newDeviceToken };
-  return { result: { ok: true, accessToken: joined.card.accessToken, created: joined.created }, newDeviceToken };
+  return {
+    result: { ok: true, accessToken: joined.card.accessToken, created: joined.created, referred: joined.referred },
+    newDeviceToken,
+  };
 }
