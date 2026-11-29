@@ -51,7 +51,7 @@ type Entry =
   | { type: "campaign"; id: string; group: PromotionGroup; sortAt: number; stats: CampaignStats }
   | { type: "perk"; id: string; group: PromotionGroup; sortAt: number; row: OfferRow };
 
-const PAST_LIMIT = 25;
+const PAST_LIMIT = 15;
 const UPCOMING_LIMIT = 10;
 
 const NOTICES: Record<string, string> = {
