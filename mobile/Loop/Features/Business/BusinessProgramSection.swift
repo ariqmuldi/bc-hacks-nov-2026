@@ -28,26 +28,16 @@ private struct MemberProgress: View {
 
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Text(card.hasRewardReady ? "Ready to use" : "Your card")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(card.hasRewardReady ? Color.green : Color.secondary)
+                Text(card.hasRewardReady ? reward : program.rewardTitle)
+                    .font(.title3.weight(.semibold))
                 Spacer()
-                Text("\(card.stamps) of \(card.stampsRequired)")
-                    .font(.subheadline)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                Text(card.hasRewardReady ? "Ready" : "\(card.stampsRemaining) to go")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(card.hasRewardReady ? Color.green : Color.secondary)
             }
-            Text(card.hasRewardReady ? reward : progressText(reward: program.rewardTitle))
-                .font(.title3.weight(.semibold))
-            HStack(spacing: 4) {
-                ForEach(0..<max(card.stampsRequired, 1), id: \.self) { index in
-                    Capsule()
-                        .fill(index < card.stamps ? card.business.brand.background : Color.primary.opacity(0.12))
-                        .frame(height: 6)
-                }
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(card.stamps) of \(card.stampsRequired) stamps")
+            StampSlots(
+                emoji: StampEmoji.emoji(for: card.business), collected: card.stamps,
+                required: card.stampsRequired)
             NavigationLink(value: Route.card(id: card.id)) {
                 Text("Show code")
                     .frame(maxWidth: .infinity)
@@ -55,12 +45,6 @@ private struct MemberProgress: View {
             .buttonStyle(PillButtonStyle(isProminent: true, height: 46))
             .padding(.top, 2)
         }
-    }
-
-    private func progressText(reward: String) -> String {
-        let lowered = reward.prefix(1).lowercased() + reward.dropFirst()
-        let remaining = card.stampsRemaining
-        return remaining == 1 ? "1 more for a \(lowered)" : "\(remaining) more for a \(lowered)"
     }
 }
 
@@ -71,12 +55,17 @@ private struct JoinProgram: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(business.program.name)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
-            Text(business.program.summary)
-                .font(.title3.weight(.semibold))
-                .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .firstTextBaseline) {
+                Text(business.program.rewardTitle)
+                    .font(.title3.weight(.semibold))
+                Spacer()
+                Text("×\(business.program.stampsRequired)")
+                    .font(.subheadline.weight(.medium))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            StampSlots(
+                emoji: StampEmoji.emoji(for: business), collected: 0, required: business.program.stampsRequired)
             Toggle(isOn: $model.wantsOffers) {
                 Text("Send me offers from \(business.name)")
                     .font(.subheadline)

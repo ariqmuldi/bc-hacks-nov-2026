@@ -72,11 +72,8 @@ struct NearbyTile: View {
                 .font(.subheadline.weight(.semibold))
                 .lineLimit(1)
                 .padding(.top, 8)
-            Text(business.program.summary)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .padding(.top, 1)
+            StampGoal(business: business, slotSize: 22)
+                .padding(.top, 4)
         }
         .contentShape(.rect)
         .accessibilityElement(children: .combine)

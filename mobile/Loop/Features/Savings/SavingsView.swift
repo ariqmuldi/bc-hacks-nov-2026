@@ -188,14 +188,13 @@ private struct SavingsEstimateCard: View {
             ForEach(estimate.suggestions) { suggestion in
                 NavigationLink(value: Route.business(id: suggestion.business.id)) {
                     HStack(spacing: 12) {
-                        BrandLogoView(brand: suggestion.business.brand, size: 44)
-                        VStack(alignment: .leading, spacing: 2) {
+                        PlacePhoto(business: suggestion.business)
+                            .frame(width: 44, height: 44)
+                            .clipShape(.rect(cornerRadius: 12, style: .continuous))
+                        VStack(alignment: .leading, spacing: 3) {
                             Text(suggestion.business.name)
                                 .font(.subheadline.weight(.semibold))
-                            Text(suggestion.business.program.summary)
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
+                            StampGoal(business: suggestion.business, slotSize: 20)
                         }
                         Spacer(minLength: 4)
                         Text("about \(monthlyText(for: suggestion))/mo")

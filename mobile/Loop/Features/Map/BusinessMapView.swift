@@ -147,10 +147,14 @@ private struct MapPlaceCard: View {
                 Text(business.name)
                     .font(.subheadline.weight(.medium))
                     .lineLimit(1)
-                Text(business.activeOffer?.title ?? business.program.summary)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
+                if let offer = business.activeOffer {
+                    Text(offer.title)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                } else {
+                    StampGoal(business: business, slotSize: 20)
+                }
                 if !friends.isEmpty {
                     FriendStack(friends: friends, size: 18)
                         .padding(.top, 2)
