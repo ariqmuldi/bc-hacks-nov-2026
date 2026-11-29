@@ -11,6 +11,7 @@ export type JobType =
   | "profile.generate"
   | "competitors.refresh"
   | "ideas.generate"
+  | "project.script"
   | "project.ingest"
   | "variants.plan"
   | "variant.render"

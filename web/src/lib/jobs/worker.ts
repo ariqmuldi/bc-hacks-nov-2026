@@ -44,7 +44,7 @@ function describe(error: unknown): string {
 
 async function runJob(job: Job): Promise<void> {
   const { handlers } = await import("./handlers");
-  const handler = handlers[job.type];
+  const handler = (handlers as Record<string, JobHandler | undefined>)[job.type];
   if (!handler) throw new FatalJobError(`No handler for job type "${job.type}".`);
   await handler(job);
 }
@@ -180,7 +180,7 @@ export async function drainJobs(options: { timeoutMs?: number; includeScheduled?
       .where(eq(jobs.status, "queued"));
     const due = options.includeScheduled
       ? waiting
-      : waiting.filter((job) => job.runAt.getTime() <= Date.now() + 1_000);
+      : waiting.filter((job) => job.runAt.getTime() <= Date.now() + 5_000);
     if (active === 0 && due.length === 0) return;
     if (Date.now() > deadline) throw new Error("Timed out waiting for background jobs.");
     await new Promise((resolve) => setTimeout(resolve, 150));
