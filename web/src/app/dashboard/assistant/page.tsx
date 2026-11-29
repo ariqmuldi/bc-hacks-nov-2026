@@ -8,6 +8,7 @@ import {
   AI_MODEL,
   COPY_GOALS,
   COPY_GOAL_INFO,
+  TEMPLATE_DETAIL_MAX_LENGTH,
   aiConfigured,
   digestFacts,
   ruleDigest,
@@ -57,6 +58,8 @@ async function Assistant() {
               key,
               label: COPY_GOAL_INFO[key].label,
               usesDetails: aiOn || templatesUseDetails(key),
+              // AI rewrites the details; the templates quote them, so they must fit.
+              detailsMaxLength: aiOn ? 600 : TEMPLATE_DETAIL_MAX_LENGTH,
             }))}
           />
         </CardBody>

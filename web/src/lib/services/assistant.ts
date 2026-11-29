@@ -243,13 +243,33 @@ export function templatesUseDetails(goal: CopyGoal): boolean {
   return goal === "announcement";
 }
 
+/** The built-in announcement wordings, around the owner's detail. */
+const ANNOUNCEMENTS: Array<(what: string) => string> = [
+  (what) => `${what}. Come try it this week.`,
+  (what) => `New this week: ${lowerFirstWord(what)}.`,
+  (what) => `${what}. Your card's waiting.`,
+];
+
+/** The longest detail that fits a lock screen in every announcement wording. */
+export const TEMPLATE_DETAIL_MAX_LENGTH =
+  MESSAGE_MAX_LENGTH - Math.max(...ANNOUNCEMENTS.map((write) => write("x").length - 1));
+
+/** Cuts text to `max` characters, at a word boundary where there is one. */
+function trimToWords(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max + 1);
+  const space = cut.lastIndexOf(" ");
+  return (space > 0 ? cut.slice(0, space) : text.slice(0, max)).replace(/[\s.,;:!?-]+$/, "");
+}
+
 function templateVariants(goal: CopyGoal, details: string): string[] {
   const info = COPY_GOAL_INFO[goal];
   const template = findTemplate(info.templateKey);
   const detail = details.trim().replace(/\s+/g, " ").replace(/[.!]+$/, "");
   if (templatesUseDetails(goal)) {
     const what = detail || "Something new just landed";
-    return [`${what}. Come try it this week.`, `New this week: ${lowerFirstWord(what)}.`, `${what}. Your card's waiting.`];
+    // Each wording trims the detail only as far as it needs to.
+    return ANNOUNCEMENTS.map((write) => write(trimToWords(what, MESSAGE_MAX_LENGTH - (write("x").length - 1))));
   }
   const base = template ? [template.body, template.alternateBody] : [];
   const extra: Record<CopyGoal, string> = {
@@ -314,7 +334,7 @@ export async function writeMessageVariants(business: Business, program: Program,
     }
     const variants = response.parsed_output.variants
       .map((variant) => variant.trim().replace(/\s+/g, " "))
-      .filter((variant) => variant.length > 0 && variant.length <= MESSAGE_MAX_LENGTH + 30)
+      .filter((variant) => variant.length > 0 && variant.length <= MESSAGE_MAX_LENGTH)
       .slice(0, 3);
     if (variants.length === 0) return fromTemplates;
     return { variants, segment: info.segment, source: "ai", note: null };
