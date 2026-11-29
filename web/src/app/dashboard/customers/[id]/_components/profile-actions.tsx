@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, Gift, MessageSquare, PlusCircle, ShieldCheck, Trash2 } from "lucide-react";
+import { Ban, Gift, MessageSquare, PlusCircle, RotateCcw, ShieldCheck, Trash2 } from "lucide-react";
 import { useActionState, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { MESSAGE_HARD_LIMIT, MESSAGE_MAX_LENGTH } from "@/lib/domain/message-tex
 import {
   adjustStampsAction,
   grantRewardAction,
+  resetStampsAction,
   saveNotesAction,
   sendMessageAction,
   setBlockedAction,
@@ -105,6 +106,52 @@ export function AdjustStampsDialog({ cardId, stamps, required }: { cardId: strin
       description={`They have ${stamps} of ${required}.`}
     >
       <AdjustForm cardId={cardId} stamps={stamps} />
+    </Dialog>
+  );
+}
+
+// --- Reset to 0 -----------------------------------------------------------------------------------
+
+function ResetForm({ cardId }: { cardId: string }) {
+  const [state, action] = useDialogAction(resetStampsAction);
+  return (
+    <form action={action} className="flex flex-col gap-4">
+      <input type="hidden" name="cardId" value={cardId} />
+      <Result state={state} />
+      <DialogButtons>
+        <SubmitButton variant="danger" pendingLabel="Resetting…">
+          Reset to 0
+        </SubmitButton>
+      </DialogButtons>
+    </form>
+  );
+}
+
+export function ResetStampsDialog({
+  cardId,
+  stamps,
+  required,
+  readyRewards,
+}: {
+  cardId: string;
+  stamps: number;
+  required: number;
+  readyRewards: number;
+}) {
+  const rewardsNote =
+    readyRewards > 0 ? ` and void ${readyRewards} unused reward${readyRewards === 1 ? "" : "s"}` : "";
+  return (
+    <Dialog
+      trigger={
+        <>
+          <RotateCcw aria-hidden="true" />
+          Reset to 0
+        </>
+      }
+      title="Reset this card to 0?"
+      description={`This takes the card from ${stamps} of ${required} to 0 of ${required}${rewardsNote}. Their wallet card updates and says so on the lock screen. It's saved in the activity log.`}
+    >
+      <ResetForm cardId={cardId} />
     </Dialog>
   );
 }
