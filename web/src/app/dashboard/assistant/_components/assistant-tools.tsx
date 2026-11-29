@@ -24,7 +24,7 @@ export function DigestCard({ initial, aiOn }: { initial: Digest; aiOn: boolean }
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xl font-semibold tracking-tight text-ink">{digest.headline}</p>
-          {digest.source === "ai" ? <p className="mt-0.5 text-[13px] text-muted">Written by AI from your numbers.</p> : null}
+          {digest.source === "ai" ? <p className="mt-0.5 text-[13px] text-muted">Written by AI.</p> : null}
         </div>
         {aiOn ? (
           <Button
@@ -97,7 +97,7 @@ export function Copywriter({ goals }: { goals: GoalOption[] }) {
           />
         </Field>
         <p id="details-hint" className="-mt-2.5 text-[13px] text-muted sm:col-start-2 sm:row-start-2">
-          {usesDetails ? "An offer, a new item, a date. Leave blank for a general message." : "Only used for announcements."}
+          {usesDetails ? "Optional: an item, offer or date." : "Only used for announcements."}
         </p>
         <SubmitButton pendingLabel="Writing…" className="sm:col-start-3 sm:row-start-1">
           <Sparkles aria-hidden="true" />
@@ -125,10 +125,7 @@ export function Copywriter({ goals }: { goals: GoalOption[] }) {
               </Link>
             </li>
           ))}
-          <li className="text-[13px] text-muted">
-            {result.source === "ai" ? "Written by AI for your business." : "From Loop's built-in templates."} You review
-            the audience and send from the next screen; weekly limits and quiet hours still apply.
-          </li>
+          <li className="text-[13px] text-muted">{result.source === "ai" ? "Written by AI." : "From built-in templates."}</li>
         </ul>
       ) : null}
     </div>

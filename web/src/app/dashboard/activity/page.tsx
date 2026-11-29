@@ -64,7 +64,6 @@ async function Activity({ searchParams }: Pick<PageProps<"/dashboard/activity">,
     <>
       <PageHeader
         title="Activity"
-        description="Every stamp, join, redemption and manual change, with who did it."
         actions={
           // A file download, not a page, so a plain link is right here.
           <a href="/dashboard/activity/export" download className={buttonClass("secondary")}>
@@ -91,13 +90,12 @@ async function Activity({ searchParams }: Pick<PageProps<"/dashboard/activity">,
       <Card>
         <CardHeader
           title="Event log"
-          description={`${formatNumber(total)} ${total === 1 ? "event" : "events"}${filter.key === "all" ? "" : ` in "${filter.label}"`}, newest first`}
+          description={`${formatNumber(total)} ${total === 1 ? "event" : "events"}`}
         />
         {events.length === 0 ? (
           <EmptyState
             icon={<History aria-hidden="true" />}
             title="Nothing here yet"
-            description="Events of this kind will be listed as they happen."
           />
         ) : (
           <div className="mt-4 overflow-x-auto border-t border-line">

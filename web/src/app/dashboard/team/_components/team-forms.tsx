@@ -6,7 +6,7 @@ import { Field, FormMessage, Input } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { addManagerAction, addStaffAction, changePinAction } from "../actions";
 
-const PIN_HINT = "4 to 6 digits. Each person needs their own, so their stamps show under their name.";
+const PIN_HINT = "4 to 6 digits, one per person.";
 
 export function AddStaffForm() {
   const [state, action] = useActionState(addStaffAction, null);
@@ -18,7 +18,7 @@ export function AddStaffForm() {
   return (
     <form action={action} className="flex flex-col gap-4">
       {state && !state.ok && state.message ? <FormMessage tone="error">{state.message}</FormMessage> : null}
-      <Field label="Name" htmlFor="staff-name" error={state?.fields?.name} hint="Shown in the activity log next to what they do.">
+      <Field label="Name" htmlFor="staff-name" error={state?.fields?.name}>
         <Input id="staff-name" name="name" required maxLength={40} placeholder="Maya" defaultValue={state?.values?.name ?? ""} />
       </Field>
       <Field label="PIN" htmlFor="staff-pin" error={state?.fields?.pin} hint={PIN_HINT}>
@@ -54,7 +54,7 @@ export function ChangePinForm({ staffId, name }: { staffId: string; name: string
         label={`New PIN for ${name}`}
         htmlFor={`pin-${staffId}`}
         error={state?.fields?.pin}
-        hint="4 to 6 digits. The old PIN stops working as soon as you save."
+        hint="4 to 6 digits."
       >
         <Input
           id={`pin-${staffId}`}
@@ -101,7 +101,7 @@ export function AddManagerForm() {
           </p>
         ) : (
           <p id="manager-email-help" className="text-[13px] text-muted">
-            They need a Loop account first. Managers can do everything except change who manages the business.
+            They need a Loop account first.
           </p>
         )}
       </div>

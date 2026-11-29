@@ -100,34 +100,31 @@ export function ProgramForm({ initial }: { initial: ProgramFormValues }) {
         {input("name", "Card name", { maxLength: 40 })}
         {input("stampsRequired", "Stamps for a reward", { inputMode: "numeric" })}
         {input("stampsPerVisit", "Stamps per visit", { inputMode: "numeric" })}
-        {input("welcomeStamps", "Welcome stamps", {
-          inputMode: "numeric",
-          hint: "Already on the card when someone joins. 1 gets people started.",
-        })}
+        {input("welcomeStamps", "Welcome stamps", { inputMode: "numeric", hint: "Given when someone joins." })}
       </fieldset>
 
       <fieldset className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <legend className="mb-3 text-sm font-semibold text-ink">The reward</legend>
         {input("rewardTitle", "Reward", { maxLength: 40 })}
-        {input("rewardValue", "Worth to the customer", {
+        {input("rewardValue", "Menu price", {
           inputMode: "decimal",
           prefix: "$",
-          hint: "The menu price. Shown to customers as savings.",
+          hint: "Shown to customers as savings.",
         })}
         {input("rewardCost", "Cost to you", {
           inputMode: "decimal",
           prefix: "$",
-          hint: "What giving it away costs. Used for your return on rewards.",
+          hint: "What it costs you to make.",
         })}
         {input("rewardExpiryDays", "Reward expires after (days)", {
           inputMode: "numeric",
-          hint: "Leave empty for no expiry. Customers get a reminder a week before.",
+          hint: "Empty means never.",
         })}
         <Field
           label="Reward details"
           htmlFor="program-rewardDescription"
           error={errors.rewardDescription}
-          hint={'Optional. Any limits, like "Any size, any milk".'}
+          hint={'Optional, like "Any size, any milk".'}
           className="sm:col-span-2"
         >
           <Input
@@ -143,19 +140,16 @@ export function ProgramForm({ initial }: { initial: ProgramFormValues }) {
         <legend className="mb-3 text-sm font-semibold text-ink">Fair-play limits</legend>
         {input("cooldownMinutes", "Minutes between taps", {
           inputMode: "numeric",
-          hint: "A second tap inside this time doesn't stamp. 30 stops double taps.",
+          hint: "Stops double taps.",
         })}
-        {input("dailyMaxStamps", "Most stamps per card, per day", {
-          inputMode: "numeric",
-          hint: "Covers group orders in staff mode while capping misuse.",
-        })}
+        {input("dailyMaxStamps", "Most stamps per card, per day", { inputMode: "numeric" })}
       </fieldset>
 
       <Field
         label="Terms"
         htmlFor="program-terms"
         error={errors.terms}
-        hint="Shown on the back of the card and in the app. Plain language works best."
+        hint="Shown on the back of the card."
       >
         <Textarea
           id="program-terms"

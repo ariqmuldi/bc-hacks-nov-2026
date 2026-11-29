@@ -206,7 +206,7 @@ export function parseProgramForm(values: ProgramFormValues): Parsed<ProgramInput
 
   const rewardValue = parseDollars(get("rewardValue"));
   if (rewardValue === null || rewardValue === undefined || rewardValue > 100_000) {
-    fields.rewardValue = "Enter what the reward is worth, like 5.50.";
+    fields.rewardValue = "Enter the menu price, like 5.50.";
   }
   const rewardCost = parseDollars(get("rewardCost"));
   if (rewardCost === null || rewardCost === undefined || rewardCost > 100_000) {

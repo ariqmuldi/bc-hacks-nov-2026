@@ -15,10 +15,7 @@ function change(current: number, previous: number | undefined): string | null {
 export function MonthlySummary({ months }: { months: MonthSummary[] }) {
   return (
     <Card>
-      <CardHeader
-        title="Monthly summary"
-        description="Member visits and revenue by calendar month. Changes compare each full month with the one before it."
-      />
+      <CardHeader title="Monthly summary" />
       <div className="mt-3 overflow-x-auto border-t border-line">
         <table className="w-full min-w-[640px] text-left text-[13px]">
           <thead className="bg-sunken text-muted">

@@ -1,4 +1,3 @@
-import { Info } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { BarList, SegmentedBar } from "@/components/charts/bar-list";
@@ -52,22 +51,17 @@ export async function BusinessAnalytics({ business, program, now }: { business: 
     <>
       <div className="grid gap-4 xl:grid-cols-2">
         <Card>
-          <CardHeader title="Membership" description="Cards you've issued, and how people joined" />
+          <CardHeader title="Membership" />
           <CardBody className="flex flex-col gap-5">
-            {/* 2×2 like Engagement, so "Promotions off" isn't left alone on a second row. */}
             <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
               <Fact label="Cards issued" value={formatNumber(members.issued)} />
-              <Fact label="Active cards" value={formatNumber(members.active)} note={`${formatNumber(members.visited30d)} visited in the last 30 days`} />
+              <Fact label="Active cards" value={formatNumber(members.active)} note={`${formatNumber(members.visited30d)} visited in 30 days`} />
               <Fact
                 label="Removed"
                 value={formatNumber(members.removed)}
-                note={`${formatPercent(members.removalRate)} of all cards issued`}
+                note={`${formatPercent(members.removalRate)} of issued`}
               />
-              <Fact
-                label="Promotions off"
-                value={formatNumber(members.optedOut)}
-                note="Still get stamp and reward updates"
-              />
+              <Fact label="Promotions off" value={formatNumber(members.optedOut)} />
             </dl>
             <div>
               <p className="mb-3 text-[13px] font-medium text-ink-2">How members joined</p>
@@ -79,7 +73,6 @@ export async function BusinessAnalytics({ business, program, now }: { business: 
                     label: SOURCE_LABELS[source.source] ?? source.source,
                     value: source.count,
                     display: formatNumber(source.count),
-                    note: members.issued > 0 ? `${formatPercent(source.count / members.issued, 0)} of members` : undefined,
                   }))}
                 />
               )}
@@ -88,116 +81,77 @@ export async function BusinessAnalytics({ business, program, now }: { business: 
         </Card>
 
         <Card>
-          <CardHeader title="Engagement" description="How often members come back" />
+          <CardHeader title="Engagement" />
           <CardBody className="flex flex-col gap-5">
             <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
               <Fact
                 label="Visits per member"
                 value={engaged.visitsPerMember30d.toFixed(1)}
-                note="Average over the last 30 days"
+                note="Last 30 days"
               />
-              <Fact
-                label="Repeat rate"
-                value={formatPercent(engaged.repeatRate, 0)}
-                note="Came back at least once after their first visit"
-              />
+              <Fact label="Repeat rate" value={formatPercent(engaged.repeatRate, 0)} />
               <Fact
                 label="Days between visits"
                 value={engaged.avgDaysBetweenVisits === null ? "–" : engaged.avgDaysBetweenVisits.toFixed(1)}
-                note="Average gap for members with 2 or more visits"
               />
               <Fact
                 label="Revenue per member"
                 value={formatMoney(engaged.revenuePerMemberCents)}
-                note="Member revenue in the last 30 days ÷ active cards"
+                note="Last 30 days"
               />
             </dl>
             <div>
-              <p className="mb-3 text-[13px] font-medium text-ink-2">Who&apos;s slipping away</p>
+              <p className="mb-3 flex items-center justify-between gap-2 text-[13px] font-medium text-ink-2">
+                Who&apos;s slipping away
+                <Link href="/dashboard/customers?segment=at_risk" className="font-medium underline underline-offset-2">
+                  See who
+                </Link>
+              </p>
               <BarList
                 max={Math.max(1, counts.all)}
                 items={SLIPPING_SEGMENTS.map((segment) => ({
                   label: SEGMENT_LABELS[segment],
                   value: counts[segment],
                   display: formatNumber(counts[segment]),
-                  note: counts.all > 0 ? `${formatPercent(counts[segment] / counts.all, 0)} of active cards` : undefined,
                 }))}
               />
             </div>
-            <p className="rounded-xl bg-canvas px-3 py-2.5 text-[13px] text-ink-2">
-              A member counts as <strong className="font-semibold">at risk</strong> after twice their own usual gap
-              without a visit (at least 14 days), and <strong className="font-semibold">lapsed</strong> after 30 days.{" "}
-              <Link href="/dashboard/customers?segment=at_risk" className="font-medium underline underline-offset-2">
-                See who&apos;s at risk
-              </Link>
-            </p>
-          </CardBody>
-        </Card>
-      </div>
-
-      {/* The definitions run much longer than the reward stats, so each card keeps its own height. */}
-      <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
-        <Card>
-          <CardHeader title="Rewards" description="All time. Outstanding rewards are a promise you still owe." />
-          <CardBody className="flex flex-col gap-5">
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
-              <Fact label="Earned" value={formatNumber(rewards.earned)} />
-              <Fact
-                label="Redeemed"
-                value={formatNumber(rewards.redeemed)}
-                note={`${formatPercent(rewards.redemptionRate, 0)} redemption rate`}
-              />
-              <Fact label="Cost so far" value={formatMoney(rewards.costCents)} note="Redeemed × your reward cost" />
-              <Fact
-                label="Outstanding"
-                value={formatNumber(rewards.outstanding)}
-                note={`Worth ${formatMoney(rewards.outstandingValueCents)} to customers, about ${formatMoney(rewards.outstandingCostCents)} to you`}
-              />
-              <Fact
-                label="Expiring soon"
-                value={formatNumber(rewards.expiringSoon)}
-                note="In the next 14 days"
-              />
-              <Fact label="Expired unused" value={formatNumber(rewards.expired)} />
-            </dl>
-            <SegmentedBar
-              segments={[
-                { label: "Redeemed", value: rewards.redeemed, color: "series-1" },
-                { label: "Waiting to be used", value: rewards.outstanding, color: "series-2" },
-                { label: "Expired unused", value: rewards.expired, color: "muted" },
-              ]}
-            />
-          </CardBody>
-        </Card>
-
-        <Card>
-          <CardHeader title="How we calculate this" />
-          <CardBody>
-            <dl className="flex flex-col gap-3 text-[13px]">
-              <Definition term="Member revenue">
-                Revenue from visits recorded through Loop. We use the order amount when staff enter one, and your average
-                order value of {formatMoney(business.avgOrderValueCents, { alwaysCents: true })} per visit otherwise, so
-                treat it as an estimate.
-              </Definition>
-              <Definition term="Revenue Loop brought you">
-                Extra revenue from your promotions beyond what would have happened anyway, measured against a holdout
-                group that got nothing.{" "}
-                <Link href="/dashboard/analytics" className="font-medium text-ink-2 underline underline-offset-2">
-                  See how each promotion did
-                </Link>
-                .
-              </Definition>
-              <Definition term="Reward cost">Rewards redeemed × the cost per reward you set in Program.</Definition>
-              <Definition term="Active card">A card that hasn&apos;t been removed from the customer&apos;s phone.</Definition>
-            </dl>
           </CardBody>
         </Card>
       </div>
 
       <Card>
+        <CardHeader title="Rewards · all time" />
+        <CardBody className="flex flex-col gap-5">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 xl:grid-cols-5">
+            <Fact label="Earned" value={formatNumber(rewards.earned)} />
+            <Fact
+              label="Redeemed"
+              value={formatNumber(rewards.redeemed)}
+              note={`${formatPercent(rewards.redemptionRate, 0)} redemption rate`}
+            />
+            <Fact label="Cost so far" value={formatMoney(rewards.costCents)} />
+            <Fact
+              label="Outstanding"
+              value={formatNumber(rewards.outstanding)}
+              note={`Costs you ${formatMoney(rewards.outstandingCostCents)}`}
+            />
+            <Fact label="Expiring soon" value={formatNumber(rewards.expiringSoon)} note="Next 14 days" />
+          </dl>
+          <SegmentedBar
+            segments={[
+              { label: "Redeemed", value: rewards.redeemed, color: "series-1" },
+              { label: "Waiting to be used", value: rewards.outstanding, color: "series-2" },
+              { label: "Expired unused", value: rewards.expired, color: "muted" },
+            ]}
+          />
+        </CardBody>
+      </Card>
+
+      <Card>
         <CardHeader
           title="Do members keep coming back?"
-          description="Each row is the group that joined in one month. Each cell is the share of that group who visited in that month after joining."
+          description="Share who visited, by month joined"
         />
         <CardBody>
           {cohorts.length === 0 ? (
@@ -249,14 +203,32 @@ export async function BusinessAnalytics({ business, program, now }: { business: 
               </table>
             </div>
           )}
-          <p className="mt-3 flex items-start gap-2 text-[13px] text-muted">
-            <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            Darker means more of that group came in. The most recent month is still in progress, so its numbers will rise.
-          </p>
         </CardBody>
       </Card>
 
       <MonthlySummary months={months} />
+
+      <details className="rounded-2xl border border-line bg-surface shadow-card">
+        <summary className="cursor-pointer px-5 py-4 text-[15px] font-semibold text-ink">How we calculate these numbers</summary>
+        <div className="border-t border-line px-5 py-4">
+          <dl className="grid gap-x-8 gap-y-3 text-[13px] md:grid-cols-2">
+            <Definition term="Member revenue">
+              Order amounts entered at the till, or {formatMoney(business.avgOrderValueCents, { alwaysCents: true })} per
+              visit when none was entered.
+            </Definition>
+            <Definition term="Revenue Loop brought you">
+              Promotion sales beyond what a holdout group predicts.{" "}
+              <Link href="/dashboard/analytics" className="font-medium text-ink-2 underline underline-offset-2">
+                By promotion
+              </Link>
+            </Definition>
+            <Definition term="Reward cost">Rewards redeemed × your cost per reward.</Definition>
+            <Definition term="At risk and lapsed">
+              At risk: no visit for twice their usual gap (14+ days). Lapsed: 30+ days.
+            </Definition>
+          </dl>
+        </div>
+      </details>
     </>
   );
 }

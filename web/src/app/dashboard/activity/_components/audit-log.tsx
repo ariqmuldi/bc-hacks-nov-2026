@@ -33,10 +33,10 @@ export async function AuditLog({ business, requestedPage }: Props) {
     <Card>
       <CardHeader
         title="Audit log"
-        description={`${formatNumber(total)} manual adjustments, setting changes and team changes, newest first, with who made them.`}
+        description={`${formatNumber(total)} changes`}
       />
       {entries.length === 0 ? (
-        <EmptyState title="Nothing logged yet" description="Manual stamp changes and setting changes will appear here." />
+        <EmptyState title="Nothing logged yet" />
       ) : (
         <div className="mt-3 overflow-x-auto border-t border-line">
           <table className="w-full min-w-[560px] text-left text-[13px]">

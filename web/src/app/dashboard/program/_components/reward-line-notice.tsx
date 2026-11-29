@@ -17,10 +17,7 @@ export function RewardLineNotice({ current, suggested, checked, onCheckedChange,
   return (
     <div className="mt-3 rounded-xl border border-warn/25 bg-warn-soft px-3 py-3">
       <p className="text-sm font-semibold text-warn">Check the reward line on the card</p>
-      <p className="mt-1 text-[13px] text-ink-2">
-        Your card says &ldquo;{current}&rdquo;. You wrote that line yourself, so it won&rsquo;t change with the new
-        rules.
-      </p>
+      <p className="mt-1 text-[13px] text-ink-2">Your card still says &ldquo;{current}&rdquo;.</p>
       <Checkbox
         id="program-update-reward-line"
         className="mt-3"

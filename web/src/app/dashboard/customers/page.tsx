@@ -34,13 +34,13 @@ const SORT_LABELS: Record<CustomerSort, string> = {
 };
 
 const EMPTY_SEGMENT: Record<Segment, string> = {
-  all: "No one has joined yet. Customers appear here as soon as they tap or scan to join.",
+  all: "No one has joined yet.",
   new: "Nobody has joined in the last 14 days.",
-  regular: "No one has visited twice in the last 30 days yet.",
-  vip: "VIPs are your top 10% by visits over 90 days. They show up once members have 5 or more visits.",
-  at_risk: "Nobody is at risk right now. Your regulars are coming back on schedule.",
+  regular: "No regulars yet.",
+  vip: "No VIPs yet.",
+  at_risk: "Nobody is at risk right now.",
   lapsed: "Nobody has gone 30 days without a visit.",
-  close_to_reward: "Nobody is 1 or 2 stamps away from a reward right now.",
+  close_to_reward: "Nobody is close to a reward.",
   reward_waiting: "No unused rewards right now.",
   removed: "Nobody has removed their card.",
 };
@@ -158,7 +158,7 @@ async function Customers({ searchParams }: Pick<PageProps<"/dashboard/customers"
                 name="q"
                 type="search"
                 defaultValue={query.search}
-                placeholder="Name, card code, phone or email"
+                placeholder="Name, phone or email"
                 className="pl-9"
               />
             </span>
@@ -187,7 +187,7 @@ async function Customers({ searchParams }: Pick<PageProps<"/dashboard/customers"
           <EmptyState
             icon={<Users aria-hidden="true" />}
             title={query.search ? `No one matches "${query.search}"` : "Nobody here"}
-            description={query.search ? "Try a shorter name or the code printed under their card's QR." : EMPTY_SEGMENT[query.segment]}
+            description={query.search ? "Try a shorter name." : EMPTY_SEGMENT[query.segment]}
           />
         ) : (
           <div className="overflow-x-auto">
@@ -226,7 +226,6 @@ async function Customers({ searchParams }: Pick<PageProps<"/dashboard/customers"
                       <Link href={`/dashboard/customers/${row.id}`} className="font-medium text-ink hover:underline">
                         {customerName(row.displayName, row.scanCode)}
                       </Link>
-                      <p className="font-mono text-[11px] text-faint">{row.scanCode}</p>
                     </td>
                     <td className="px-3 py-2.5">
                       <span className="flex flex-wrap gap-1">

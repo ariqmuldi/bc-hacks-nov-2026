@@ -11,12 +11,12 @@ const MODES = [
   {
     value: "static",
     title: "Plain NFC sticker",
-    body: "Any NFC tag (NTAG213/215). Cheapest and works today, but its link can be copied.",
+    body: "Any NFC tag. Cheap, but copyable.",
   },
   {
     value: "secure",
     title: "Secure tag (NTAG 424 DNA)",
-    body: "Makes a new one-time code on every tap, so a copied link is rejected.",
+    body: "A new code every tap. Can't be copied.",
   },
 ];
 
@@ -30,7 +30,7 @@ export function CreateTapKeyForm() {
   return (
     <form action={action} className="flex flex-col gap-4">
       {state && !state.ok && state.message ? <FormMessage tone="error">{state.message}</FormMessage> : null}
-      <Field label="Name" htmlFor="tap-key-name" error={state?.fields?.name} hint="Where it lives or who carries it.">
+      <Field label="Name" htmlFor="tap-key-name" error={state?.fields?.name}>
         <Input
           id="tap-key-name"
           name="name"
@@ -107,7 +107,8 @@ export function AssignStaffSelect({ tapKeyId, staffId, staff }: AssignProps) {
       Carried by
       <Select
         aria-label="Staff member who carries this key"
-        className="h-8 w-44 text-[13px]"
+        className="h-8 text-[13px]"
+        wrapperClassName="w-44 shrink-0"
         value={staffId ?? ""}
         disabled={pending}
         onChange={(event) => {

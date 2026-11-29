@@ -10,7 +10,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { cn } from "@/lib/cn";
 import { OFFER_KINDS, SEGMENTS } from "@/lib/db/json-types";
 import type { OfferKind, Segment } from "@/lib/db/json-types";
-import { SEGMENT_DESCRIPTIONS, SEGMENT_LABELS } from "@/lib/domain/lifecycle";
+import { SEGMENT_LABELS } from "@/lib/domain/lifecycle";
 import type { MessageVars } from "@/lib/domain/message-text";
 import { EVENT_OPTIONS, PROMOTION_EVENTS, WEEKDAY_LABELS } from "@/lib/domain/promotion-triggers";
 import type { PromotionEvent } from "@/lib/domain/promotion-triggers";
@@ -26,7 +26,6 @@ type Props = {
   estimates: Record<Segment, AudienceNumbers>;
   defaults: { segment: Segment; body: string; holdoutPercent: number };
   capPerWeek: number;
-  quietHours: string;
   timeZoneLabel: string;
   /** Earliest value for the schedule field, as local "YYYY-MM-DDTHH:mm" in the business's time zone. */
   minSchedule: string;
@@ -38,11 +37,11 @@ type When = "once" | "weekly" | "event" | "perk";
 type Mode = "now" | "schedule" | "draft";
 
 const WHEN: Array<{ key: When | "nearby"; label: string; help: string; icon: ReactNode }> = [
-  { key: "once", label: "Once", help: "Send a message now or at a set time.", icon: <Send aria-hidden="true" /> },
-  { key: "weekly", label: "Every week", help: "On the days and hours you pick.", icon: <Repeat aria-hidden="true" /> },
-  { key: "event", label: "When something happens", help: "A customer gets close to a reward, goes quiet, has a birthday…", icon: <Zap aria-hidden="true" /> },
-  { key: "perk", label: "Perk for everyone", help: "Applies at the tap while it runs. No message is sent.", icon: <Gift aria-hidden="true" /> },
-  { key: "nearby", label: "Near the shop", help: "Coming soon. Needs the Loop app on the customer's phone.", icon: <MapPin aria-hidden="true" /> },
+  { key: "once", label: "Once", help: "Now or at a set time", icon: <Send aria-hidden="true" /> },
+  { key: "weekly", label: "Every week", help: "Days and hours you pick", icon: <Repeat aria-hidden="true" /> },
+  { key: "event", label: "When something happens", help: "Birthday, close to a reward…", icon: <Zap aria-hidden="true" /> },
+  { key: "perk", label: "Perk for everyone", help: "At the tap, no message", icon: <Gift aria-hidden="true" /> },
+  { key: "nearby", label: "Near the shop", help: "Coming soon", icon: <MapPin aria-hidden="true" /> },
 ];
 
 const MODES: Array<{ key: Mode; label: string }> = [
@@ -54,11 +53,11 @@ const MODES: Array<{ key: Mode; label: string }> = [
 const AUDIENCE: Segment[] = SEGMENTS.filter((segment) => segment !== "removed");
 
 const PERK_HELP: Record<OfferKind, string> = {
-  double_stamps: "Every visit earns twice the stamps. Applied automatically at the tap.",
-  bonus_stamps: "Extra stamps on top of the visit's stamps. Applied automatically at the tap.",
-  free_item: "Staff see it at the tap and hand the item over.",
-  percent_off: "Staff see it at the tap and take the discount off at the till.",
-  bogo: "Staff see it at the tap and hand over the second item.",
+  double_stamps: "Applied automatically at the tap.",
+  bonus_stamps: "Applied automatically at the tap.",
+  free_item: "Staff hand it over.",
+  percent_off: "Staff take it off at the till.",
+  bogo: "Staff hand over the second item.",
 };
 const PERK_LABELS: Record<OfferKind, string> = {
   double_stamps: "Double stamps",
@@ -72,7 +71,7 @@ const hourLabel = (hour: number) => formatClock(`${String(hour % 24).padStart(2,
 
 /** Add a promotion: pick when it happens, who it reaches, and what it says or gives. */
 export function PromotionBuilder(props: Props) {
-  const { businessName, vars, estimates, defaults, capPerWeek, quietHours, timeZoneLabel, minSchedule, nowLocal } = props;
+  const { businessName, vars, estimates, defaults, capPerWeek, timeZoneLabel, minSchedule, nowLocal } = props;
   const [state, action] = useActionState(createPromotionAction, null);
   const [when, setWhen] = useState<When>("once");
   const [mode, setMode] = useState<Mode>("now");
@@ -145,7 +144,7 @@ export function PromotionBuilder(props: Props) {
 
       {when === "once" ? (
         <Card>
-          <CardHeader title="Send it" description={`Quiet hours are ${quietHours} (${timeZoneLabel}). Messages wait until they end.`} />
+          <CardHeader title="Send it" />
           <CardBody className="flex flex-col gap-4">
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="When to send">
               {MODES.map((item) => (
@@ -181,10 +180,7 @@ export function PromotionBuilder(props: Props) {
 
       {when === "weekly" ? (
         <Card>
-          <CardHeader
-            title="Which days and hours"
-            description={`In ${timeZoneLabel}. It goes out once per chosen day, as the window opens, never during quiet hours (${quietHours}).`}
-          />
+          <CardHeader title="Which days and hours" description={timeZoneLabel} />
           <CardBody className="flex flex-col gap-4">
             <fieldset className="flex flex-col gap-1.5">
               <legend className="text-[13px] font-medium text-ink-2">Days</legend>
@@ -228,7 +224,7 @@ export function PromotionBuilder(props: Props) {
 
       {when === "event" ? (
         <Card>
-          <CardHeader title="What sets it off" description="It runs on its own. Each customer gets it once per time it happens." />
+          <CardHeader title="What sets it off" />
           <CardBody className="flex flex-col gap-4">
             <div className="flex flex-wrap gap-4">
               <Field label="When" htmlFor="event" error={errors?.event} className="min-w-64 flex-1">
@@ -251,7 +247,7 @@ export function PromotionBuilder(props: Props) {
                   label={eventOption.param.label}
                   htmlFor={eventOption.param.name}
                   error={errors?.[eventOption.param.name]}
-                  hint={`${eventOption.param.min} to ${eventOption.param.max}.`}
+                  hint={`${eventOption.param.min}–${eventOption.param.max}`}
                   className="w-44"
                 >
                   <Input
@@ -265,12 +261,9 @@ export function PromotionBuilder(props: Props) {
                 </Field>
               ) : null}
             </div>
-            <p className="flex items-start gap-2 rounded-xl bg-canvas px-3 py-2.5 text-[13px] text-ink-2">
-              <Users className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden="true" />
-              <span>
-                <span className="font-medium text-ink">Who it reaches: </span>
-                {eventOption.reaches}
-              </span>
+            <p className="flex items-start gap-2 text-[13px] text-muted">
+              <Users className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              {eventOption.reaches}
             </p>
           </CardBody>
         </Card>
@@ -278,10 +271,10 @@ export function PromotionBuilder(props: Props) {
 
       {when === "once" || when === "weekly" ? (
         <Card>
-          <CardHeader title="Who gets it" description="Pick one group. Counts are as of right now." />
+          <CardHeader title="Who gets it" />
           <CardBody className="flex flex-col gap-4">
             <div className="flex flex-wrap gap-4">
-              <Field label="Audience" htmlFor="segment" hint={`${SEGMENT_DESCRIPTIONS[segment]}.`} error={errors?.segment} className="min-w-64 flex-1">
+              <Field label="Audience" htmlFor="segment" error={errors?.segment} className="min-w-64 flex-1">
                 <Select id="segment" name="segment" value={segment} onChange={(change) => setSegment(AUDIENCE.find((item) => item === change.target.value) ?? "all")}>
                   {AUDIENCE.map((item) => (
                     <option key={item} value={item}>
@@ -291,13 +284,12 @@ export function PromotionBuilder(props: Props) {
                 </Select>
               </Field>
             </div>
-            <p className="text-[13px] text-ink-2" role="status">
-              <span className="font-semibold text-ink">{willReceive.toLocaleString("en-CA")}</span>{" "}
-              {willReceive === 1 ? "person would" : "people would"} get it right now: {estimate.total.toLocaleString("en-CA")} in
-              the group, minus {estimate.optedOut.toLocaleString("en-CA")} who turned promotions off,{" "}
-              {estimate.overCap.toLocaleString("en-CA")} already at {capPerWeek} this week
-              {estimate.blocked > 0 ? `, ${estimate.blocked.toLocaleString("en-CA")} blocked` : ""} and {heldBack.toLocaleString("en-CA")}{" "}
-              held out to measure it.
+            <p
+              className="text-[13px] text-ink-2"
+              role="status"
+              title={`${estimate.total} in the group, minus ${estimate.optedOut} who turned promotions off, ${estimate.overCap} already at ${capPerWeek} this week${estimate.blocked > 0 ? `, ${estimate.blocked} blocked` : ""} and ${heldBack} held out.`}
+            >
+              <span className="font-semibold text-ink">{willReceive.toLocaleString("en-CA")}</span> will get it
             </p>
           </CardBody>
         </Card>
@@ -307,7 +299,7 @@ export function PromotionBuilder(props: Props) {
 
       {sendsMessage ? (
         <Card>
-          <CardHeader title="What it says" description="Short and specific works best. It shows on the lock screen and stays on the card." />
+          <CardHeader title="What it says" />
           <CardBody>
             <MessageFields
               businessName={businessName}
@@ -326,7 +318,7 @@ export function PromotionBuilder(props: Props) {
                 label="Holdout group (%)"
                 htmlFor="holdoutPercent"
                 error={errors?.holdoutPercent}
-                hint="A random share gets nothing, so you can see how many would have come in anyway. 0 turns measuring off."
+                hint="Gets nothing, to measure results."
                 className="max-w-sm"
               >
                 <Input
@@ -344,7 +336,7 @@ export function PromotionBuilder(props: Props) {
         </Card>
       ) : (
         <Card>
-          <CardHeader title="The perk" description="Every member gets it at their next taps while it runs, up to the uses you set." />
+          <CardHeader title="The perk" />
           <CardBody className="grid gap-4 sm:grid-cols-2">
             <Field label="What it gives" htmlFor="perk-kind" error={errors?.kind} hint={PERK_HELP[perkKind]} className="sm:col-span-2">
               <Select id="perk-kind" name="kind" value={perkKind} onChange={(change) => setPerkKind(OFFER_KINDS.find((item) => item === change.target.value) ?? "double_stamps")}>
@@ -355,7 +347,7 @@ export function PromotionBuilder(props: Props) {
                 ))}
               </Select>
             </Field>
-            <Field label="Title" htmlFor="perk-title" error={errors?.title} hint="Short, like “Double stamps week”.">
+            <Field label="Title" htmlFor="perk-title" error={errors?.title} hint="Like “Double stamps week”">
               <Input id="perk-title" name="title" required maxLength={40} />
             </Field>
             {perkKind === "bonus_stamps" || perkKind === "percent_off" ? (
@@ -365,21 +357,19 @@ export function PromotionBuilder(props: Props) {
             ) : (
               <input type="hidden" name="value" value="0" />
             )}
-            <Field label="What customers see" htmlFor="perk-description" error={errors?.description} hint="One sentence. Shown on their card and at the tap." className="sm:col-span-2">
+            <Field label="What customers see" htmlFor="perk-description" error={errors?.description} hint="Shown on their card." className="sm:col-span-2">
               <Input id="perk-description" name="description" required maxLength={140} placeholder="Earn 2 stamps on every visit this week." />
             </Field>
             <Field label="Starts" htmlFor="perk-starts" error={errors?.startsAt} hint={`${timeZoneLabel}.`}>
               <Input id="perk-starts" name="startsAt" type="datetime-local" defaultValue={nowLocal} />
             </Field>
-            <Field label="Ends" htmlFor="perk-ends" error={errors?.endsAt} hint="Leave empty to run until you end it.">
+            <Field label="Ends" htmlFor="perk-ends" error={errors?.endsAt} hint="Empty means no end.">
               <Input id="perk-ends" name="endsAt" type="datetime-local" />
             </Field>
-            <Field label="Uses per customer" htmlFor="perk-limit" error={errors?.limitPerCard} hint="How many visits it applies to for one person.">
+            <Field label="Uses per customer" htmlFor="perk-limit" error={errors?.limitPerCard}>
               <Input id="perk-limit" name="limitPerCard" inputMode="numeric" required defaultValue="1" />
             </Field>
-            <p className="self-end text-[13px] text-muted sm:col-span-2">
-              Nobody is told about a perk. To announce it, add a “Once” promotion with the same offer attached.
-            </p>
+            <p className="self-end text-[13px] text-muted sm:col-span-2">Customers aren&apos;t notified.</p>
           </CardBody>
         </Card>
       )}
@@ -392,11 +382,6 @@ export function PromotionBuilder(props: Props) {
         <Link href="/dashboard/promotions" className="text-sm font-medium text-ink-2 hover:underline">
           Cancel
         </Link>
-        {sendsMessage ? (
-          <p className="basis-full text-[13px] text-muted">
-            Counts toward each customer&apos;s {capPerWeek}-per-week limit, and never arrives during quiet hours.
-          </p>
-        ) : null}
       </div>
     </form>
   );

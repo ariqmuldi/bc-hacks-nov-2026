@@ -45,7 +45,6 @@ async function Team() {
     <>
       <PageHeader
         title="Team"
-        description="Staff sign in to staff mode with a PIN. Owners and managers sign in to this dashboard with their own account."
         actions={
           canManageStaff ? (
             <Dialog
@@ -57,7 +56,6 @@ async function Team() {
               }
               triggerVariant="primary"
               title="Add a staff member"
-              description="They'll sign in to staff mode on the counter device with this PIN."
             >
               <AddStaffForm />
             </Dialog>
@@ -68,17 +66,12 @@ async function Team() {
       <Card>
         <CardHeader
           title="Staff"
-          description={
-            canManageStaff
-              ? "Their stamps and redemptions appear under their name in Activity."
-              : "Their stamps and redemptions appear under their name in Activity. Only an owner can add staff or change PINs."
-          }
+          description={canManageStaff ? "Sign in to staff mode with a PIN." : "Only an owner can change staff."}
         />
         {staff.length === 0 ? (
           <EmptyState
             icon={<UserPlus aria-hidden="true" />}
             title="No staff yet"
-            description="Add the people who work the counter. Until then, you can use staff mode yourself from the sidebar."
           />
         ) : (
           <ul className="mt-3 divide-y divide-line border-t border-line">
@@ -134,7 +127,7 @@ async function Team() {
       </Card>
 
       <Card>
-        <CardHeader title="Owners and managers" description="People who can sign in to this dashboard." />
+        <CardHeader title="Owners and managers" />
         <ul className="mt-3 divide-y divide-line border-t border-line">
           {managers.map((member) => (
             <li key={member.userId} className="flex flex-wrap items-center gap-3 px-5 py-3">

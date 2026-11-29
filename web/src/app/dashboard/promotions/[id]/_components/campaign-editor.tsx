@@ -58,7 +58,7 @@ export function CampaignEditor({ campaign, suggestedAlternate, businessName, var
             label="Holdout group (%)"
             htmlFor="holdoutPercent"
             error={state?.fields?.holdoutPercent}
-            hint="Gets nothing, so lift can be measured. 0 to 50."
+            hint="0–50. Gets nothing, to measure."
           >
             <Input id="holdoutPercent" name="holdoutPercent" type="number" min={0} max={50} defaultValue={campaign.holdoutPercent} />
           </Field>
@@ -71,7 +71,7 @@ export function CampaignEditor({ campaign, suggestedAlternate, businessName, var
               label="Priority"
               htmlFor="priority"
               error={state?.fields?.priority}
-              hint="0 to 100. When several automations fit one customer, the highest sends."
+              hint="0–100. Highest sends first."
             >
               <Input id="priority" name="priority" type="number" min={0} max={100} defaultValue={campaign.priority} />
             </Field>
@@ -79,7 +79,7 @@ export function CampaignEditor({ campaign, suggestedAlternate, businessName, var
               label="Repeat after (days)"
               htmlFor="cooldownDays"
               error={state?.fields?.cooldownDays}
-              hint="Soonest the same customer can get this again."
+              hint="Before the same customer again."
             >
               <Input id="cooldownDays" name="cooldownDays" type="number" min={0} max={3650} defaultValue={campaign.cooldownDays} />
             </Field>
@@ -88,7 +88,7 @@ export function CampaignEditor({ campaign, suggestedAlternate, businessName, var
                 label="Weekly offer budget ($)"
                 htmlFor="weeklyBudget"
                 error={state?.fields?.weeklyBudget}
-                hint="Stops handing out offers past this estimated cost. Empty means no cap."
+                hint="Empty means no cap."
               >
                 <Input
                   id="weeklyBudget"

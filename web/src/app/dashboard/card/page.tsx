@@ -16,10 +16,7 @@ export const metadata: Metadata = { title: "Card design" };
 export default function CardDesignPage() {
   return (
     <>
-      <PageHeader
-        title="Card design"
-        description="This is the card customers carry in Apple Wallet and Google Wallet. Change it any time; published changes reach every card on its own."
-      />
+      <PageHeader title="Card design" />
       <Suspense fallback={<PageSkeleton />}>
         <Designer />
       </Suspense>
@@ -52,10 +49,7 @@ async function Designer() {
         canPublish={can(role, "card")}
       />
       <Card>
-        <CardHeader
-          title="Back of the card"
-          description="Customers see this when they flip the card over. It's filled in from your profile and program."
-        />
+        <CardHeader title="Back of the card" />
         <CardBody>
           <dl className="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2">
             <BackField label="Terms" value={program.terms || "Add terms in Program."} href="/dashboard/program" />
@@ -70,12 +64,6 @@ async function Designer() {
               href="/dashboard/settings"
             />
             <BackField label="Contact" value={business.phone ?? "Add a phone number in Settings."} href="/dashboard/settings" />
-            <BackField
-              label="Messages"
-              value="A link to turn promotions on or off, without losing the card."
-              href={null}
-            />
-            <BackField label="Loop app" value="Find more rewards near you: get the app." href={null} />
           </dl>
         </CardBody>
       </Card>

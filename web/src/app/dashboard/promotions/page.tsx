@@ -55,8 +55,8 @@ const PAST_LIMIT = 15;
 const UPCOMING_LIMIT = 10;
 
 const NOTICES: Record<string, string> = {
-  started: "Your promotion is on. It goes out on its own whenever it's due, within your limits.",
-  perk: "Your perk is set up. Members get it at the tap while it runs.",
+  started: "Promotion is on.",
+  perk: "Perk is set up.",
   cancelled: "Cancelled. Nothing was sent.",
 };
 
@@ -113,7 +113,6 @@ async function Promotions({ searchParams }: Pick<PageProps<"/dashboard/promotion
     <>
       <PageHeader
         title="Promotions"
-        description="Everything that brings customers back: messages on their lock screen, and perks at the tap."
         actions={
           adding ? null : (
             <LinkButton href="/dashboard/promotions?add=1#add" variant="brand">
@@ -138,23 +137,16 @@ async function Promotions({ searchParams }: Pick<PageProps<"/dashboard/promotion
 
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-ink-2">
         <ShieldCheck className="size-4 text-good" aria-hidden="true" />
-        At most <strong className="font-semibold">{settings.marketingCapPerWeek}</strong> promotions per customer a week,
-        never from <strong className="font-semibold">{hour(settings.quietHoursStart)}</strong> to{" "}
-        <strong className="font-semibold">{hour(settings.quietHoursEnd)}</strong>, one at a time.
+        Max <strong className="font-semibold">{settings.marketingCapPerWeek}</strong> a week per customer · quiet{" "}
+        {hour(settings.quietHoursStart)}–{hour(settings.quietHoursEnd)}
         <Link href="/dashboard/settings" className="font-medium underline underline-offset-2">
           Change limits
         </Link>
       </p>
 
-      <Section
-        id="upcoming-heading"
-        title="Upcoming"
-        description="What goes out next, soonest first. Promotions set off by something a customer does can't be predicted, so they aren't listed here."
-      >
+      <Section id="upcoming-heading" title="Upcoming">
         {upcoming.length === 0 ? (
-          <p className="px-5 py-4 text-[13px] text-muted">
-            Nothing scheduled. Add a one-off message for a set time, a weekly slot, or a perk that starts later.
-          </p>
+          <p className="px-5 py-4 text-[13px] text-muted">Nothing scheduled.</p>
         ) : (
           <ul className="divide-y divide-line">
             {upcoming.slice(0, UPCOMING_LIMIT).map((item) => (
@@ -167,13 +159,12 @@ async function Promotions({ searchParams }: Pick<PageProps<"/dashboard/promotion
       <Section
         id="promotions-heading"
         title="Your promotions"
-        description={`${active.length} running, ${off.length} switched off. Running ones come first.`}
+        description={`${active.length} on · ${off.length} off`}
       >
         {active.length + off.length === 0 ? (
           <EmptyState
             icon={<Megaphone aria-hidden="true" />}
             title="No promotions yet"
-            description="Add your own: a one-off message, a weekly slot, or a perk for everyone."
             action={
               adding ? null : (
                 <LinkButton href="/dashboard/promotions?add=1#add" variant="secondary">
@@ -194,7 +185,7 @@ async function Promotions({ searchParams }: Pick<PageProps<"/dashboard/promotion
       <Section
         id="updates-heading"
         title="Card updates"
-        description="Answers to what a customer just did. They're not promotions, so they never count toward the weekly limit. Switching one off brings back the default wording."
+        description="Don't count toward the weekly limit."
       >
         <ul className="divide-y divide-line">
           {cardUpdates.map((entry) => (
@@ -222,14 +213,14 @@ async function Promotions({ searchParams }: Pick<PageProps<"/dashboard/promotion
   );
 }
 
-function Section({ id, title, description, children }: { id: string; title: string; description: string; children: ReactNode }) {
+function Section({ id, title, description, children }: { id: string; title: string; description?: string; children: ReactNode }) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3">
       <div>
         <h2 id={id} className="text-lg font-semibold text-ink">
           {title}
         </h2>
-        <p className="text-[13px] text-muted">{description}</p>
+        {description ? <p className="text-[13px] text-muted">{description}</p> : null}
       </div>
       <Card>{children}</Card>
     </section>
@@ -429,7 +420,7 @@ function CampaignRow({ stats, entry, timeZone, enable, focus }: RowProps & { sta
       {campaign.pausedReason ? (
         <p role="alert" className="flex items-start gap-2 rounded-xl border border-bad/25 bg-bad-soft px-3 py-2 text-[13px] text-bad">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          {campaign.pausedReason} Review the wording, then switch it back on.
+          {campaign.pausedReason}
         </p>
       ) : null}
 
@@ -437,9 +428,7 @@ function CampaignRow({ stats, entry, timeZone, enable, focus }: RowProps & { sta
         <form action={toggleAutomationAction} className="flex flex-wrap items-center gap-3 rounded-xl bg-surface px-3 py-2.5">
           <input type="hidden" name="campaignId" value={campaign.id} />
           <input type="hidden" name="active" value="true" />
-          <p className="flex-1 basis-56 text-[13px] text-ink-2">
-            This is the promotion suggested for you. It starts with the next run and stays inside your limits.
-          </p>
+          <p className="flex-1 basis-56 text-[13px] text-ink-2">Suggested for you.</p>
           <SubmitButton variant="brand" size="sm" pendingLabel="Turning on…">
             Turn on {campaign.name}
           </SubmitButton>
@@ -520,7 +509,7 @@ function PerkRow({ row, entry, timeZone, focus }: RowProps & { row: OfferRow }) 
         </p>
         <p className="mt-1.5 text-sm text-ink-2">{offer.description}</p>
         <p className="mt-1.5 text-[13px] text-muted">
-          Used {formatNumber(used)} {used === 1 ? "time" : "times"}. Nobody is told about a perk unless you announce it.
+          Used {formatNumber(used)} {used === 1 ? "time" : "times"}
         </p>
       </div>
       {entry.group !== "past" ? (
@@ -582,7 +571,6 @@ async function BuilderLoader({
       estimates={estimates}
       defaults={{ segment, body, holdoutPercent: settings.holdoutPercent }}
       capPerWeek={settings.marketingCapPerWeek}
-      quietHours={`${hour(settings.quietHoursStart)} to ${hour(settings.quietHoursEnd)}`}
       timeZoneLabel={`${business.timezone.split("/").pop()?.replace(/_/g, " ") ?? business.timezone} time`}
       minSchedule={asLocal(soon)}
       nowLocal={asLocal(local)}

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState } from "react";
 import { Checkbox, Field, FormMessage, Input, Select, Textarea } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -43,7 +42,7 @@ export function ProfileForm({ initial, categories }: ProfileProps) {
         <Field label="Business name" htmlFor="name" error={errors.name}>
           <Input id="name" name="name" required maxLength={60} defaultValue={value("name")} />
         </Field>
-        <Field label="Category" htmlFor="category" error={errors.category} hint="Decides where you show up in the Loop app.">
+        <Field label="Category" htmlFor="category" error={errors.category}>
           <Select id="category" name="category" defaultValue={value("category")}>
             {categories.map((category) => (
               <option key={category.value} value={category.value}>
@@ -56,7 +55,6 @@ export function ProfileForm({ initial, categories }: ProfileProps) {
           label="Tagline"
           htmlFor="tagline"
           error={errors.tagline}
-          hint="One line under your name in the app."
           className="sm:col-span-2"
         >
           <Input id="tagline" name="tagline" maxLength={80} defaultValue={value("tagline")} />
@@ -87,7 +85,6 @@ export function ProfileForm({ initial, categories }: ProfileProps) {
               label="Latitude"
               htmlFor="latitude"
               error={errors.latitude}
-              hint="Used for the map pin and distance in the app."
             >
               <Input id="latitude" name="latitude" inputMode="decimal" placeholder="49.2676" defaultValue={value("latitude")} />
             </Field>
@@ -95,7 +92,7 @@ export function ProfileForm({ initial, categories }: ProfileProps) {
               label="Longitude"
               htmlFor="longitude"
               error={errors.longitude}
-              hint="In Google Maps, right-click your door and copy the two numbers."
+              hint="Copy from Google Maps."
             >
               <Input id="longitude" name="longitude" inputMode="decimal" placeholder="-123.2529" defaultValue={value("longitude")} />
             </Field>
@@ -105,10 +102,7 @@ export function ProfileForm({ initial, categories }: ProfileProps) {
 
       <fieldset>
         <legend className="text-sm font-semibold text-ink">Opening hours</legend>
-        <p className="mt-0.5 mb-3 text-[13px] text-muted">
-          Shown in the app and on the back of the card. For a late night, set a closing time after midnight (for
-          example 18:00 to 02:00).
-        </p>
+        <p className="mt-0.5 mb-3 text-[13px] text-muted">Late night? Close after midnight, e.g. 18:00–02:00.</p>
         {errors.hours ? (
           <p role="alert" className="mb-2 text-[13px] text-bad">
             {errors.hours}
@@ -150,7 +144,7 @@ export function ProfileForm({ initial, categories }: ProfileProps) {
         label="Average order value"
         htmlFor="avgOrderValue"
         error={errors.avgOrderValue}
-        hint="Used to estimate revenue when staff don't enter an amount. A typical single order, in dollars."
+        hint="A typical order, in dollars."
         className="max-w-xs"
       >
         <Input id="avgOrderValue" name="avgOrderValue" inputMode="decimal" required defaultValue={value("avgOrderValue")} />
@@ -185,7 +179,7 @@ export function GuardrailsForm({ settings, platformMax }: GuardrailsProps) {
         label="Promotions per customer, per week"
         htmlFor="marketingCapPerWeek"
         error={errors.marketingCapPerWeek}
-        hint={`Stamp and reward updates don't count. Loop never allows more than ${platformMax}, because every unwanted message risks a deleted card.`}
+        hint={`0 to ${platformMax}.`}
         className="max-w-md"
       >
         <Select
@@ -225,10 +219,6 @@ export function GuardrailsForm({ settings, platformMax }: GuardrailsProps) {
             ))}
           </Select>
         </Field>
-        <p className="col-span-2 -mt-2 text-[13px] text-muted">
-          Messages that come due overnight wait and go out when quiet hours end. A stamp confirmation still arrives
-          right away, because the customer just tapped.
-        </p>
       </fieldset>
 
       <div className="grid max-w-2xl gap-4 sm:grid-cols-3">
@@ -236,16 +226,7 @@ export function GuardrailsForm({ settings, platformMax }: GuardrailsProps) {
           label="Holdout group (%)"
           htmlFor="holdoutPercent"
           error={errors.holdoutPercent}
-          hint={
-            <>
-              Default for new promotions: the share of the audience that gets nothing, so you can see what the message
-              really changed. Existing promotions keep their own; change one on its page in{" "}
-              <Link href="/dashboard/promotions" className="text-ink underline underline-offset-2 hover:text-ink-2">
-                Promotions
-              </Link>
-              .
-            </>
-          }
+          hint="Default for new promotions."
         >
           <Input
             id="holdoutPercent"
@@ -258,7 +239,7 @@ export function GuardrailsForm({ settings, platformMax }: GuardrailsProps) {
           label="Conversion window (days)"
           htmlFor="conversionWindowDays"
           error={errors.conversionWindowDays}
-          hint="Default for new promotions: a visit this soon after a message counts toward that promotion. Existing promotions keep the window they started with."
+          hint="Default for new promotions."
         >
           <Input
             id="conversionWindowDays"
@@ -271,7 +252,7 @@ export function GuardrailsForm({ settings, platformMax }: GuardrailsProps) {
           label="Auto-pause at removals (%)"
           htmlFor="removalPausePercent"
           error={errors.removalPausePercent}
-          hint="A promotion pauses itself if this share of recipients delete their card within 48 hours."
+          hint="Removals within 48 hours."
         >
           <Input
             id="removalPausePercent"
@@ -287,7 +268,6 @@ export function GuardrailsForm({ settings, platformMax }: GuardrailsProps) {
         name="showPoweredBy"
         defaultChecked={echoed ? "showPoweredBy" in echoed : settings.showPoweredBy}
         label={'Show "Powered by Loop" on the back of the card'}
-        description="A small line next to the link to the Loop app."
       />
 
       <div>

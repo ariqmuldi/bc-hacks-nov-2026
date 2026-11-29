@@ -15,7 +15,6 @@ import { findTemplate } from "@/lib/domain/campaign-templates";
 import { OFFER_KIND_LABELS } from "@/lib/domain/defaults";
 import { SEGMENT_LABELS } from "@/lib/domain/lifecycle";
 import { rewardInSentence, toFriendlyTags } from "@/lib/domain/message-text";
-import { CONFIDENCE_HELP } from "@/lib/domain/stats";
 import { formatMoney, formatNumber, formatPercent } from "@/lib/format";
 import { campaignStats } from "@/lib/services/analytics";
 import type { CampaignStats } from "@/lib/services/analytics";
@@ -38,9 +37,9 @@ export default function CampaignPage(props: PageProps<"/dashboard/promotions/[id
 }
 
 const NOTICES: Record<string, string> = {
-  sent: "Broadcast sent. Messages that fall in quiet hours wait until they end; results fill in as people visit.",
-  scheduled: "Broadcast scheduled. You can still change it or cancel it below.",
-  draft: "Saved as a draft. Nothing is sent until you press Send now.",
+  sent: "Sent.",
+  scheduled: "Scheduled.",
+  draft: "Saved as a draft.",
 };
 
 async function CampaignDetail({ params, searchParams }: Pick<PageProps<"/dashboard/promotions/[id]">, "params" | "searchParams">) {
@@ -80,7 +79,7 @@ async function CampaignDetail({ params, searchParams }: Pick<PageProps<"/dashboa
             </div>
             <p className="mt-2 max-w-2xl text-sm text-muted">
               {automation
-                ? `${triggerLabel(campaign)}. ${template?.description ?? campaign.description}`
+                ? triggerLabel(campaign)
                 : `To ${SEGMENT_LABELS[campaign.audience.segment].toLowerCase()}${
                     campaign.sentAt ? `, sent ${formatDateTime(campaign.sentAt, tz)}` : ""
                   }.`}
@@ -119,7 +118,7 @@ async function CampaignDetail({ params, searchParams }: Pick<PageProps<"/dashboa
       {campaign.pausedReason ? (
         <p role="alert" className="flex items-start gap-2 rounded-xl border border-bad/25 bg-bad-soft px-4 py-3 text-sm text-bad">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          {campaign.pausedReason} Review the wording and the offer, then switch it back on.
+          {campaign.pausedReason}
         </p>
       ) : null}
 
@@ -130,18 +129,14 @@ async function CampaignDetail({ params, searchParams }: Pick<PageProps<"/dashboa
         </p>
       ) : null}
 
-      <Results entry={entry} marketing={marketing} avgOrderValueCents={business.avgOrderValueCents} timeZone={tz} />
+      <Results entry={entry} marketing={marketing} timeZone={tz} />
 
       {campaign.variants.length > 1 ? <VariantTest entry={entry} /> : null}
 
       <Card>
         <CardHeader
           title={editable ? "Message and settings" : "Message"}
-          description={
-            editable
-              ? "Changes apply to messages sent from now on. Every save is recorded in the audit log."
-              : "This broadcast already went out, so it can't be changed."
-          }
+          description={editable ? undefined : "Already sent, can't be changed."}
         />
         <CardBody>
           {editable ? (
@@ -180,11 +175,11 @@ async function CampaignDetail({ params, searchParams }: Pick<PageProps<"/dashboa
               ))}
               {campaign.offerTemplate ? (
                 <p className="text-[13px] text-muted">
-                  Offer attached: {campaign.offerTemplate.title} ({OFFER_KIND_LABELS[campaign.offerTemplate.kind]}), valid{" "}
-                  {campaign.offerTemplate.validDays} days. Holdout: {campaign.holdoutPercent}%.
+                  Perk: {campaign.offerTemplate.title} ({OFFER_KIND_LABELS[campaign.offerTemplate.kind]}) · Holdout{" "}
+                  {campaign.holdoutPercent}%
                 </p>
               ) : (
-                <p className="text-[13px] text-muted">No offer attached. Holdout: {campaign.holdoutPercent}%.</p>
+                <p className="text-[13px] text-muted">Holdout {campaign.holdoutPercent}%</p>
               )}
             </div>
           )}
@@ -199,12 +194,10 @@ async function CampaignDetail({ params, searchParams }: Pick<PageProps<"/dashboa
 function Results({
   entry,
   marketing,
-  avgOrderValueCents,
   timeZone,
 }: {
   entry: CampaignStats;
   marketing: boolean;
-  avgOrderValueCents: number;
   timeZone: string;
 }) {
   const { campaign, lift } = entry;
@@ -217,8 +210,8 @@ function Results({
           <p className="text-[13px] text-muted">
             {campaign.kind === "automation"
               ? campaign.status === "active"
-                ? "Nothing has triggered this automation yet. Results appear after the first message."
-                : "This automation is off. Switch it on to start sending."
+                ? "Nothing sent yet."
+                : "Switched off."
               : "Not sent yet."}
           </p>
         </CardBody>
@@ -228,11 +221,11 @@ function Results({
   if (!marketing) {
     return (
       <Card>
-        <CardHeader title="Results" description="Card updates answer something the customer just did, so there is no holdout group to compare with." />
+        <CardHeader title="Results" />
         <CardBody>
           <dl className="flex flex-wrap gap-x-10 gap-y-3">
             <Fact label="Sent" value={formatNumber(entry.sent)} />
-            {entry.queued > 0 ? <Fact label="Waiting for quiet hours to end" value={formatNumber(entry.queued)} /> : null}
+            {entry.queued > 0 ? <Fact label="Waiting" value={formatNumber(entry.queued)} /> : null}
             {entry.lastSentAt ? <Fact label="Last sent" value={formatDateTime(entry.lastSentAt, timeZone)} /> : null}
           </dl>
         </CardBody>
@@ -243,10 +236,7 @@ function Results({
   const net = entry.incrementalRevenueCents === null ? null : entry.incrementalRevenueCents - entry.offerCostCents;
   return (
     <Card>
-      <CardHeader
-        title="Results"
-        description={`Share of people who visited within ${campaign.conversionWindowDays} days. The holdout group got nothing, so the gap between the bars is what the message added.`}
-      />
+      <CardHeader title="Results" description={`Came back within ${campaign.conversionWindowDays} days`} />
       <CardBody className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-4">
           <BarList
@@ -256,7 +246,7 @@ function Results({
                 label: "Got the message",
                 value: lift.treatedRate,
                 display: entry.sent > 0 ? formatPercent(lift.treatedRate, 0) : "–",
-                note: `${formatNumber(entry.converted)} of ${formatNumber(entry.sent)} came back`,
+                note: `${formatNumber(entry.converted)} of ${formatNumber(entry.sent)}`,
                 color: "series-1",
               },
               {
@@ -265,10 +255,10 @@ function Results({
                 display: lift.holdoutRate === null ? "–" : formatPercent(lift.holdoutRate, 0),
                 note:
                   lift.holdoutRate !== null
-                    ? `${formatNumber(entry.holdoutConverted)} of ${formatNumber(entry.holdout)} came back anyway`
+                    ? `${formatNumber(entry.holdoutConverted)} of ${formatNumber(entry.holdout)}`
                     : campaign.holdoutPercent > 0
-                      ? "Nobody has landed in the holdout group yet, so there is nothing to compare with."
-                      : "No holdout group, so the lift can't be measured. Set a holdout % below to start measuring.",
+                      ? "No one held out yet"
+                      : "No holdout group",
                 color: "muted",
               },
             ]}
@@ -280,7 +270,6 @@ function Results({
                 lift from this message
                 <ConfidenceBadge confidence={lift.confidence} />
               </p>
-              <p className="mt-1 text-[13px] text-muted">{CONFIDENCE_HELP[lift.confidence]}</p>
             </div>
           ) : null}
         </div>
@@ -289,38 +278,34 @@ function Results({
           <Fact
             label="Extra visits"
             value={lift.incrementalVisits === null ? "–" : formatSigned(lift.incrementalVisits)}
-            note="Visits that would not have happened without the message"
           />
           <Fact
             label="Extra revenue"
             value={entry.incrementalRevenueCents === null ? "–" : formatMoney(entry.incrementalRevenueCents)}
-            note={`Extra visits × what a visit is worth (about ${formatMoney(avgOrderValueCents, { alwaysCents: true })})`}
           />
           <Fact
             label="Offer cost"
             value={formatMoney(entry.offerCostCents)}
-            note={campaign.offerTemplate ? `${formatNumber(entry.offersRedeemed)} offers used, estimated from your reward cost` : "No offer attached"}
+            note={campaign.offerTemplate ? `${formatNumber(entry.offersRedeemed)} used` : undefined}
           />
           <Fact
             label="Net return"
             value={net === null ? "–" : formatMoney(net)}
-            note="Extra revenue minus offer cost"
           />
           <Fact
             label="Revenue from recipients"
             value={formatMoney(entry.campaignRevenueCents)}
-            note="All visits by recipients in the window, including ones that would have happened anyway"
           />
           <Fact
             label="Cards removed"
             value={formatNumber(entry.removals)}
-            note="Within 48 hours of the message. A promotion pauses itself if this gets high."
+            note="Within 48 hours"
           />
           {entry.queued > 0 ? (
-            <Fact label="Waiting" value={formatNumber(entry.queued)} note="Held until quiet hours end" />
+            <Fact label="Waiting" value={formatNumber(entry.queued)} note="Until quiet hours end" />
           ) : null}
           {entry.skipped > 0 ? (
-            <Fact label="Skipped" value={formatNumber(entry.skipped)} note="Opted out, at their weekly limit, or over budget" />
+            <Fact label="Skipped" value={formatNumber(entry.skipped)} />
           ) : null}
         </dl>
       </CardBody>
@@ -340,10 +325,7 @@ function VariantTest({ entry }: { entry: CampaignStats }) {
   const alreadyPromoted = campaign.variants.filter((variant) => variant.weight > 0).length <= 1;
   return (
     <Card>
-      <CardHeader
-        title="Wording test"
-        description="Each customer always gets the same version, so the two groups can be compared fairly."
-      />
+      <CardHeader title="Wording test" />
       <CardBody className="flex flex-col gap-4">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[620px] text-left text-sm">
@@ -405,7 +387,6 @@ function VariantTest({ entry }: { entry: CampaignStats }) {
                 Version {leading.id.toUpperCase()} is ahead
                 <ConfidenceBadge confidence={winner.confidence} />
               </p>
-              <p className="mt-0.5 text-[13px] text-muted">{CONFIDENCE_HELP[winner.confidence]}</p>
             </div>
             {alreadyPromoted ? (
               <p className="text-[13px] text-muted">Everyone now gets one version.</p>
@@ -420,7 +401,7 @@ function VariantTest({ entry }: { entry: CampaignStats }) {
             )}
           </div>
         ) : (
-          <p className="text-[13px] text-muted">Not enough sends yet to compare the versions.</p>
+          <p className="text-[13px] text-muted">Not enough sends yet.</p>
         )}
       </CardBody>
     </Card>
@@ -437,7 +418,7 @@ const LOG_STATUS: Record<CampaignMessageRow["status"], { label: string; tone: Ba
 function MessageLog({ rows, now, timeZone, showVersion }: { rows: CampaignMessageRow[]; now: Date; timeZone: string; showVersion: boolean }) {
   return (
     <Card>
-      <CardHeader title="Recent messages" description="The latest 40, including people who were held out or skipped and why" />
+      <CardHeader title="Recent messages" description="Latest 40" />
       {rows.length === 0 ? (
         <CardBody>
           <p className="text-[13px] text-muted">No messages yet.</p>
