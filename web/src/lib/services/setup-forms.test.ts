@@ -253,6 +253,15 @@ describe("program form", () => {
     expect(parseProgramForm({ ...base, stampsRequired: "ten" }).ok).toBe(false);
   });
 
+  it("allows a daily cap of up to 1,000 stamps", () => {
+    expect(parseProgramForm({ ...base, dailyMaxStamps: "1000" })).toMatchObject({ ok: true, data: { dailyMaxStamps: 1000 } });
+    expect(parseProgramForm({ ...base, dailyMaxStamps: "1001" })).toMatchObject({
+      ok: false,
+      fields: { dailyMaxStamps: expect.any(String) },
+    });
+    expect(parseProgramForm({ ...base, dailyMaxStamps: "0" }).ok).toBe(false);
+  });
+
   it("checks the friend-invite bonuses", () => {
     const parsed = parseProgramForm(base);
     expect(parsed).toMatchObject({
