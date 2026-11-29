@@ -385,7 +385,15 @@ time; `null` opens/closes means closed that day.
   "activeOffer": null,
   "walletPassAvailable": false,
   "webCardUrl": "http://localhost:3000/c/act_…",
-  "nearbyPromotions": [NearbyPromotion]
+  "nearbyPromotions": [NearbyPromotion],
+  "referral": {
+    "url": "http://localhost:3000/r/K7QX2MPA",
+    "friendStamps": 1,
+    "friendStartStamps": 2,
+    "referrerStamps": 1,
+    "friendsJoined": 3,
+    "friendsRewarded": 2
+  }
 }
 ```
 
@@ -397,6 +405,8 @@ time; `null` opens/closes means closed that day.
 - `business.membership` inside a card is always filled in.
 - `nearbyPromotions` lists the promotions this card should watch for. It is empty when the
   card has opted out of promotions, is blocked, or isn't in a promotion's audience.
+- `referral` is this card's invite link (see [Referrals](#referrals)). It is `null` when the
+  business has referrals turned off, or the card was removed or is blocked.
 
 ### `NearbyPromotion`
 
@@ -430,7 +440,10 @@ time; `null` opens/closes means closed that day.
 }
 ```
 
-`type`: `"join" | "stamp" | "reward_earned" | "redeem" | "adjust" | "offer" | "other"`. `detail` may be `null`.
+`type`: `"join" | "stamp" | "reward_earned" | "redeem" | "adjust" | "offer" | "referral" | "other"`. `detail` may be `null`.
+
+`referral` is a bonus from inviting a friend: on the friend's card when they joined through an
+invite, and on the inviter's card when that friend made their first visit.
 
 ### `Message`
 
@@ -497,6 +510,31 @@ time; `null` opens/closes means closed that day.
 - `retryAfterSeconds` is `null` except for `cooldown`.
 - Clients must treat an outcome they don't know as `invalid`.
 
+### Referrals
+
+Every card can invite friends to the same business. Share `Card.referral.url`; it opens the
+business's web join page, so the friend needs no app.
+
+| Field | Meaning |
+|---|---|
+| `url` | The invite link to share (`{APP_URL}/r/{code}`). |
+| `friendStamps` | Extra stamps the friend gets on top of the welcome stamp. |
+| `friendStartStamps` | Stamps the friend's new card starts with (welcome + bonus). |
+| `referrerStamps` | Stamps the caller gets once that friend makes a first in-person visit. |
+| `friendsJoined` | Friends who got a card through this link. |
+| `friendsRewarded` | Friends whose first visit has paid the caller so far. |
+
+Rules the server enforces:
+
+- Only a friend who is new to the business counts. Someone who has (or had) a card there, or the
+  inviter themselves, joins normally with no bonus for either side.
+- The inviter is paid at the friend's first in-person visit (a tap at the counter or a staff-mode
+  stamp), not at sign-up. Joining by tapping at the counter is itself that visit.
+- A card is paid for at most 5 friends in any 30 days. Friends beyond that still get their bonus.
+- A friend has 60 days to make that first visit.
+- The bonus amounts are fixed when the friend joins; the business changing them later doesn't
+  change a promise already made.
+
 ## Push notifications
 
 When the server has an APNs key (see `web/README.md`) and the device registered a `pushToken`,
@@ -522,6 +560,7 @@ These are not part of the app's JSON API but belong to the same contract:
 |---|---|
 | `{APP_URL}/t/{tapKey}` | A tap link. Open it in the browser, or hand it to `POST /taps`. The app accepts `loop://tap?url=<encoded tap link>`. |
 | `{APP_URL}/j/{slug}` | A business's public join page (the share link). |
+| `{APP_URL}/r/{code}` | A member's invite link (`Card.referral.url`). Redirects to the join page with the invite applied. |
 | `{APP_URL}/c/{token}` | The web version of one card (`Card.webCardUrl`). |
 | `{APP_URL}/api/public/businesses/{id}/logo.png` | The business logo (`Brand.logoUrl` points here when a logo was uploaded). |
 | `{APP_URL}/.well-known/apple-app-site-association` | Universal-link file for `/t/*`, served when `APPLE_TEAM_ID` is set. |
