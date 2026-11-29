@@ -360,6 +360,7 @@ describe("invite wording", () => {
     expect(inviteShareText("Noodle Theory", 0)).toBe("Join me at Noodle Theory on Loop.");
     expect(inviteProgressLine(0, 0)).toBeNull();
     expect(inviteProgressLine(1, 0)).toBe("1 friend joined");
-    expect(inviteProgressLine(3, 2)).toBe("3 friends joined · 2 visited");
+    expect(inviteProgressLine(3, 1)).toBe("3 friends joined · 1 bonus earned");
+    expect(inviteProgressLine(3, 2)).toBe("3 friends joined · 2 bonuses earned");
   });
 });

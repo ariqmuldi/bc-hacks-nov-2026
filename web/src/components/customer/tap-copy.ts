@@ -78,11 +78,15 @@ export function inviteOfferLine(friendStamps: number, referrerStamps: number): s
   return `You get ${stampCount(referrerStamps)} when they first visit.`;
 }
 
-/** "2 friends joined · 1 visited", or null before anyone used the link. */
+/**
+ * "2 friends joined · 1 bonus earned", or null before anyone used the link. Counts
+ * payouts, not visits: a friend past the monthly cap can visit without paying out.
+ */
 export function inviteProgressLine(friendsJoined: number, friendsRewarded: number): string | null {
   if (friendsJoined <= 0) return null;
   const joined = `${friendsJoined} friend${friendsJoined === 1 ? "" : "s"} joined`;
-  return friendsRewarded > 0 ? `${joined} · ${friendsRewarded} visited` : joined;
+  if (friendsRewarded <= 0) return joined;
+  return `${joined} · ${friendsRewarded} ${friendsRewarded === 1 ? "bonus" : "bonuses"} earned`;
 }
 
 /** Index of the newest stamp on the card, or null when the card just reset. */
