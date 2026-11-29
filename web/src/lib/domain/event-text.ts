@@ -15,7 +15,8 @@ export type EventKind =
   | "card_removed"
   | "card_restored"
   | "opt_out"
-  | "opt_in";
+  | "opt_in"
+  | "referral_bonus";
 
 export type EventTone = "good" | "brand" | "info" | "warn" | "bad" | "neutral";
 
@@ -85,6 +86,12 @@ export function describeEvent(event: Input): EventText {
       return { title: "Turned off promotions", detail: null, tone: "neutral" };
     case "opt_in":
       return { title: "Turned promotions back on", detail: null, tone: "neutral" };
+    case "referral_bonus":
+      return {
+        title: `+${stamps(event.stampsDelta)}, friend bonus`,
+        detail: event.meta?.referralRole === "referrer" ? "A friend they invited visited" : "Joined through a friend's invite",
+        tone: "brand",
+      };
   }
 }
 
@@ -111,5 +118,6 @@ export const EVENT_FILTERS: Array<{ key: string; label: string; types: EventKind
   { key: "rewards", label: "Rewards", types: ["reward_earned", "redeem", "reward_granted", "reward_voided"] },
   { key: "manual", label: "Manual changes", types: ["adjust", "reward_granted", "reward_voided"] },
   { key: "offers", label: "Offers", types: ["offer_applied"] },
+  { key: "referrals", label: "Referrals", types: ["referral_bonus"] },
   { key: "removals", label: "Removals", types: ["card_removed", "card_restored", "opt_out", "opt_in"] },
 ];

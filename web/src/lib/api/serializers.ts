@@ -275,6 +275,13 @@ export function serializeActivity(event: LoyaltyEvent): ApiActivityItem {
       return { ...base, type: "other", title: "Offers turned off", detail: null };
     case "opt_in":
       return { ...base, type: "other", title: "Offers turned on", detail: null };
+    case "referral_bonus":
+      return {
+        ...base,
+        type: "referral",
+        title: `+${stampWord(event.stampsDelta)}, friend bonus`,
+        detail: event.meta?.referralRole === "referrer" ? "A friend you invited visited" : "You joined through a friend's invite",
+      };
   }
 }
 

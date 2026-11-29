@@ -106,7 +106,15 @@ export type ApiNearbyPromotion = {
   activeHours: { weekdays: number[]; startHour: number; endHour: number; timeZone: string } | null;
 };
 
-export type ApiActivityType = "join" | "stamp" | "reward_earned" | "redeem" | "adjust" | "offer" | "other";
+export type ApiActivityType =
+  | "join"
+  | "stamp"
+  | "reward_earned"
+  | "redeem"
+  | "adjust"
+  | "offer"
+  | "referral"
+  | "other";
 
 export type ApiActivityItem = {
   id: string;

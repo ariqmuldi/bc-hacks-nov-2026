@@ -66,6 +66,7 @@ const EXPORT_EVENT_LABELS: Record<EventType, string> = {
   card_restored: "Card added back",
   opt_out: "Promotions turned off",
   opt_in: "Promotions turned on",
+  referral_bonus: "Referral bonus",
 };
 
 export const EXPORT_COLUMNS = [
