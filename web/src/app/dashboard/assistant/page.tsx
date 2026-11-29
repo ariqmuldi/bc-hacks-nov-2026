@@ -50,10 +50,7 @@ async function Assistant() {
       </Card>
 
       <Card>
-        <CardHeader
-          title="Write a message"
-          description="Tell the assistant what you're after and get three options that fit on a lock screen."
-        />
+        <CardHeader title="Write a message" />
         <CardBody>
           <Copywriter
             goals={COPY_GOALS.map((key) => ({
@@ -63,15 +60,9 @@ async function Assistant() {
             }))}
           />
         </CardBody>
-        <p className="flex items-start gap-2 border-t border-line px-5 py-3 text-[13px] text-muted">
-          <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          <span>
-            The assistant never sends on its own, and drafts you send get the same weekly limit, quiet hours and
-            opt-out checks.
-            {aiOn
-              ? " Customer names and contact details never go to the AI."
-              : " Drafts come from Loop's proven templates."}
-          </span>
+        <p className="flex items-center gap-2 border-t border-line px-5 py-3 text-[13px] text-muted">
+          <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
+          Nothing sends until you review it.
         </p>
       </Card>
     </>

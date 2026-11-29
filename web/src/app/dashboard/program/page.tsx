@@ -22,14 +22,10 @@ async function ProgramRules() {
     <>
       <PageHeader
         title="Program"
-        description="The rules of your stamp card. Time-limited perks like double stamps are set up in Promotions."
       />
 
       <Card>
-        <CardHeader
-          title="Stamp card rules"
-          description="Changing a rule never erases anyone's stamps. You'll see who is affected before you save."
-        />
+        <CardHeader title="Stamp card rules" />
         <CardBody>
           <ProgramForm
             initial={{

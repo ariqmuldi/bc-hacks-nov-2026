@@ -168,7 +168,7 @@ export function DesignEditor({ initial, businessName, stampsRequired, rewardTitl
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <div className="flex flex-col gap-4">
         <Card>
-          <CardHeader title="Logo and colors" description="Upload your logo and we'll suggest colors from it." />
+          <CardHeader title="Logo and colors" />
           <CardBody className="flex flex-col gap-5">
             <div className="flex flex-wrap items-end gap-3">
               <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-line-strong px-4 py-3 text-sm text-ink-2 hover:bg-sunken">
@@ -322,7 +322,7 @@ export function DesignEditor({ initial, businessName, stampsRequired, rewardTitl
             <p className="text-[13px] text-muted">{publishReachText(reach)}</p>
           </div>
         ) : (
-          <p className="text-[13px] text-muted">Only an owner can publish a new card design. Changes here are a preview.</p>
+          <p className="text-[13px] text-muted">Only an owner can publish.</p>
         )}
         {state ? <FormMessage tone={state.ok ? "success" : "error"}>{state.message}</FormMessage> : null}
       </div>
@@ -379,9 +379,7 @@ export function DesignEditor({ initial, businessName, stampsRequired, rewardTitl
           <PhoneFrame className="max-w-[240px]">
             <LockScreenPreview title={businessName} body={previewMessage} />
           </PhoneFrame>
-          <figcaption className="text-center text-[13px] text-muted">
-            What customers see on their lock screen after a stamp
-          </figcaption>
+          <figcaption className="text-center text-[13px] text-muted">Lock screen after a stamp</figcaption>
         </figure>
       </div>
     </div>

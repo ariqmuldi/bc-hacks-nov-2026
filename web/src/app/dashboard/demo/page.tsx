@@ -16,10 +16,7 @@ export const metadata: Metadata = { title: "Try it as a customer" };
 export default function DemoPage() {
   return (
     <>
-      <PageHeader
-        title="Try it as a customer"
-        description="Walk through joining, stamping and redeeming without leaving your desk. Handy for training staff and for showing people how it works."
-      />
+      <PageHeader title="Try it as a customer" />
       <Suspense fallback={<PageSkeleton />}>
         <Demo />
       </Suspense>
@@ -49,10 +46,7 @@ async function Demo() {
       </Card>
 
       <Card>
-        <CardHeader
-          title="On a real phone"
-          description="Scan to join the way a customer would from your counter poster."
-        />
+        <CardHeader title="On a real phone" description="Scan to join." />
         <CardBody className="flex flex-wrap items-start gap-6">
           <div className="w-36 shrink-0 overflow-hidden rounded-xl border border-line p-2">
             <QrCode value={joinUrl} label={`Join ${business.name}`} />
@@ -61,8 +55,7 @@ async function Demo() {
             <p className="font-mono text-[13px] break-all text-ink-2">{joinUrl}</p>
             {isLocal ? (
               <p className="rounded-xl border border-warn/25 bg-warn-soft px-3 py-2 text-[13px] text-warn">
-                This link points at localhost, which a phone can&apos;t reach. Open the dashboard through your
-                computer&apos;s network address or a tunnel, or set APP_URL, and this code will update.
+                A phone can&apos;t reach localhost. Set APP_URL or use a tunnel.
               </p>
             ) : null}
             <div className="flex flex-wrap gap-2">

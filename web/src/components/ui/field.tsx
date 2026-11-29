@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
@@ -14,11 +15,23 @@ export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
   return <textarea className={cn(CONTROL, "min-h-24 py-2.5 leading-relaxed", className)} {...props} />;
 }
 
-export function Select({ className, children, ...props }: ComponentProps<"select">) {
+/** Our own chevron instead of the browser's, which Safari draws flush against the right edge. */
+export function Select({
+  className,
+  wrapperClassName,
+  children,
+  ...props
+}: ComponentProps<"select"> & { /** Sizes the box around the select, e.g. a fixed width in a row. */ wrapperClassName?: string }) {
   return (
-    <select className={cn(CONTROL, "h-10 pr-8", className)} {...props}>
-      {children}
-    </select>
+    <span className={cn("relative block w-full", wrapperClassName)}>
+      <select className={cn(CONTROL, "h-10 cursor-pointer appearance-none pr-9", className)} {...props}>
+        {children}
+      </select>
+      <ChevronDown
+        className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted"
+        aria-hidden="true"
+      />
+    </span>
   );
 }
 

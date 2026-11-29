@@ -73,13 +73,13 @@ function messageStatus(message: Message, now: Date, timeZone: string): { label: 
       return {
         label: "Held out on purpose",
         tone: "info",
-        note: "Not sent. This customer was in the group that gets nothing, so the campaign's effect can be measured.",
+        note: "Held out to measure results.",
       };
     case "queued":
       return {
         label: "Waiting",
         tone: "warn",
-        note: message.scheduledFor ? `Goes out ${formatDateTime(message.scheduledFor, timeZone)}, after quiet hours.` : null,
+        note: message.scheduledFor ? `Goes out ${formatDateTime(message.scheduledFor, timeZone)}` : null,
       };
     case "skipped":
       return { label: "Not sent", tone: "neutral", note: `${skipReasonLabel(message.skipReason)}.` };
@@ -137,11 +137,7 @@ async function Profile({ params }: Pick<PageProps<"/dashboard/customers/[id]">, 
           <div className="flex flex-wrap items-center gap-2">
             <AdjustStampsDialog cardId={card.id} stamps={card.stamps} required={program.stampsRequired} />
             <GrantRewardDialog cardId={card.id} rewardTitle={program.rewardTitle} />
-            <MessageDialog
-              cardId={card.id}
-              capPerWeek={business.settings.marketingCapPerWeek}
-              disabled={summary.removed}
-            />
+            <MessageDialog cardId={card.id} disabled={summary.removed} />
             <MoreMenu label="More actions">
               <BlockDialog cardId={card.id} blocked={summary.blocked} />
             </MoreMenu>
@@ -151,7 +147,7 @@ async function Profile({ params }: Pick<PageProps<"/dashboard/customers/[id]">, 
 
       {summary.blocked ? (
         <p role="status" className="rounded-xl border border-bad/25 bg-bad-soft px-4 py-3 text-sm text-bad">
-          This card is blocked. Taps and staff scans are refused and it gets no messages until you unblock it.
+          This card is blocked.
         </p>
       ) : null}
 
@@ -174,25 +170,21 @@ async function Profile({ params }: Pick<PageProps<"/dashboard/customers/[id]">, 
             <CardHeader title="About" />
             <CardBody>
               <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
-                <Fact label="Visits" value={formatNumber(card.visitCount)} note={`${summary.visits30d} in the last 30 days`} />
-                <Fact
-                  label="Spend (est.)"
-                  value={formatMoney(summary.spendCents)}
-                  note="Recorded amounts, else your average order"
-                />
+                <Fact label="Visits" value={formatNumber(card.visitCount)} note={`${summary.visits30d} in 30 days`} />
+                <Fact label="Spend (est.)" value={formatMoney(summary.spendCents)} />
                 <Fact
                   label="Usual gap"
                   value={summary.avgGapDays === null ? "–" : `${formatGap(summary.avgGapDays)}`}
                   note={
                     summary.avgGapDays === null
-                      ? "Needs two visits"
-                      : `At risk after ${Math.round(atRiskAfterDays(summary.avgGapDays))} days away`
+                      ? undefined
+                      : `At risk after ${Math.round(atRiskAfterDays(summary.avgGapDays))} days`
                   }
                 />
                 <Fact
                   label="Last visit"
                   value={card.lastVisitAt ? formatRelative(card.lastVisitAt, now) : "Not yet"}
-                  note={card.lastVisitAt ? formatDateTime(card.lastVisitAt, tz) : "Joined without visiting"}
+                  note={card.lastVisitAt ? formatDateTime(card.lastVisitAt, tz) : undefined}
                 />
                 <Fact
                   label="Member since"
@@ -243,7 +235,7 @@ async function Profile({ params }: Pick<PageProps<"/dashboard/customers/[id]">, 
           </Card>
 
           <Card>
-            <CardHeader title="Notes and tags" description="Private to your team" />
+            <CardHeader title="Notes and tags" />
             <CardBody>
               <NotesForm cardId={card.id} notes={card.notes ?? ""} tags={card.tags} />
             </CardBody>
@@ -304,7 +296,7 @@ async function Profile({ params }: Pick<PageProps<"/dashboard/customers/[id]">, 
           </Card>
 
           <Card>
-            <CardHeader title="History" description="Every stamp, reward and change on this card, newest first" />
+            <CardHeader title="History" />
             <CardBody>
               <ol className="flex flex-col">
                 {profile.events.map((event, index) => {
@@ -339,7 +331,6 @@ async function Profile({ params }: Pick<PageProps<"/dashboard/customers/[id]">, 
           <Card>
             <CardHeader
               title="Messages"
-              description="What this customer was sent, and what was held back and why"
             />
             <CardBody>
               {profile.messages.length === 0 ? (

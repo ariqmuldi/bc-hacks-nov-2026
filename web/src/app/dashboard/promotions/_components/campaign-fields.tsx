@@ -38,8 +38,8 @@ function Counter({ length }: { length: number }) {
   const tooLong = length > MESSAGE_MAX_LENGTH;
   return (
     <span className={tooLong ? "text-warn" : undefined}>
-      About {length}/{MESSAGE_MAX_LENGTH} characters on the lock screen.
-      {tooLong ? " It will be cut off there, so put the important part first." : ""}
+      {length}/{MESSAGE_MAX_LENGTH}
+      {tooLong ? " · may be cut off" : ""}
     </span>
   );
 }
@@ -150,7 +150,7 @@ export function MessageFields({ businessName, vars, defaults, showShare, errors,
             setPreviewing(event.target.checked ? "b" : "a");
           }}
           label="Test a second wording"
-          description="Each customer always gets the same version. Results show which one brings more people back."
+          description="See which wording works better."
         />
 
         {testing ? (
@@ -171,7 +171,7 @@ export function MessageFields({ businessName, vars, defaults, showShare, errors,
                 label="Share of people who get version B"
                 htmlFor="shareB"
                 error={errors?.shareB}
-                hint="Percent, 0 to 100. Use 50 for an even test, 100 once B has won."
+                hint="50 is an even split."
                 className="max-w-xs"
               >
                 <Input id="shareB" name="shareB" type="number" min={0} max={100} defaultValue={defaults.shareB} />
@@ -207,18 +207,18 @@ export function MessageFields({ businessName, vars, defaults, showShare, errors,
             ))}
           </div>
         ) : null}
-        <p className="text-center text-xs text-muted">Preview with a sample customer. Wallet shows your business name as the title.</p>
+        <p className="text-center text-xs text-muted">Sample customer</p>
       </div>
     </div>
   );
 }
 
 const OFFER_HELP: Record<OfferKind, string> = {
-  double_stamps: "Their next visit earns twice the stamps. Applied automatically at the tap.",
-  bonus_stamps: "Extra stamps on their next visit. Applied automatically at the tap.",
-  free_item: "Shown to staff at the next tap, who hand over the item.",
-  percent_off: "Shown to staff at the next tap, who apply the discount.",
-  bogo: "Shown to staff at the next tap, who hand over the second item.",
+  double_stamps: "Applied automatically at the tap.",
+  bonus_stamps: "Applied automatically at the tap.",
+  free_item: "Staff hand it over.",
+  percent_off: "Staff take it off at the till.",
+  bogo: "Staff hand over the second item.",
 };
 
 type OfferFieldsProps = { defaults: OfferTemplate | null; errors: FieldErrors };
@@ -237,7 +237,7 @@ export function OfferFields({ defaults, errors }: OfferFieldsProps) {
         checked={enabled}
         onChange={(event) => setEnabled(event.target.checked)}
         label="Attach an offer"
-        description="Each recipient gets it on their card. It's used once, at their next tap."
+        description="Used once, at their next tap."
       />
       {enabled ? (
         <div className="grid gap-4 rounded-xl border border-line p-4 sm:grid-cols-2">
@@ -287,7 +287,7 @@ export function OfferFields({ defaults, errors }: OfferFieldsProps) {
           <Field
             label="Valid for (days)"
             htmlFor="offerValidDays"
-            hint="0 means it ends at the end of the same day."
+            hint="0 = same day only"
             error={errors?.["offer.validDays"]}
           >
             <Input id="offerValidDays" name="offerValidDays" type="number" min={0} max={90} defaultValue={defaults?.validDays ?? 7} />

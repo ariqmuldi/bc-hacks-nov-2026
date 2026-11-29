@@ -64,7 +64,7 @@ async function Home({ searchParams }: Pick<PageProps<"/dashboard">, "searchParam
   const firstName = user.name.split(" ")[0];
   const estimatedShort =
     stats.estimatedShare >= 0.999
-      ? "Estimated from your average order"
+      ? "Estimated"
       : stats.estimatedShare > 0
         ? `${formatPercent(stats.estimatedShare, 0)} estimated`
         : "Entered at the counter";
@@ -73,7 +73,6 @@ async function Home({ searchParams }: Pick<PageProps<"/dashboard">, "searchParam
     <>
       <PageHeader
         title={`Hi ${firstName}`}
-        description="How your loyalty program is doing. Every chart has a table view with the exact numbers."
         actions={
           <LinkTabs
             label="Time range"
@@ -86,15 +85,10 @@ async function Home({ searchParams }: Pick<PageProps<"/dashboard">, "searchParam
       {business.status !== "live" ? (
         <Card className="border-brand/30 bg-brand-soft">
           <CardBody className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-start gap-3">
-              <Rocket className="mt-0.5 size-5 text-brand-ink" aria-hidden="true" />
-              <div>
-                <p className="text-sm font-semibold text-ink">You&apos;re almost ready to go live</p>
-                <p className="text-[13px] text-ink-2">
-                  Finish the setup steps and customers can start joining with a tap today.
-                </p>
-              </div>
-            </div>
+            <p className="flex items-center gap-3 text-sm font-semibold text-ink">
+              <Rocket className="size-5 text-brand-ink" aria-hidden="true" />
+              You&apos;re almost ready to go live
+            </p>
             <LinkButton href="/onboarding" variant="brand">
               Finish setup
               <ArrowRight aria-hidden="true" />
@@ -104,7 +98,6 @@ async function Home({ searchParams }: Pick<PageProps<"/dashboard">, "searchParam
       ) : null}
 
       <section aria-labelledby="key-numbers" className="flex flex-col gap-2">
-        {/* One caption names the range, so the tiles don't each repeat it. */}
         <p id="key-numbers" className="text-[13px] text-muted">
           Key numbers · {rangeLabel}
         </p>
@@ -115,8 +108,8 @@ async function Home({ searchParams }: Pick<PageProps<"/dashboard">, "searchParam
             value={formatMoneyCompact(roi.incrementalRevenueCents)}
             hint={
               roi.messagesSent === 0
-                ? "No promotions have sent yet."
-                : `Extra sales from your ${formatNumber(roi.messagesSent)} messages${range === "today" || range === "7d" ? ", last 30 days" : ""}.`
+                ? "No promotions sent yet"
+                : `From ${formatNumber(roi.messagesSent)} messages${range === "today" || range === "7d" ? " · last 30 days" : ""}`
             }
           />
           <StatTile
@@ -150,7 +143,7 @@ async function Home({ searchParams }: Pick<PageProps<"/dashboard">, "searchParam
             value={formatNumber(stats.rewardsRedeemed)}
             delta={relativeChange(stats.rewardsRedeemed, before.rewardsRedeemed)}
             deltaLabel={comparison}
-            hint={`Cost you about ${formatMoney(stats.rewardCostCents)}`}
+            hint={`Cost about ${formatMoney(stats.rewardCostCents)}`}
           />
         </div>
       </section>
@@ -167,7 +160,7 @@ async function Home({ searchParams }: Pick<PageProps<"/dashboard">, "searchParam
         <CardBody className="flex flex-col gap-3">
           {suggestions.length === 0 ? (
             <p className="py-6 text-center text-[13px] text-muted">
-              Nothing needs your attention right now. Your automations are covering the basics.
+              Nothing to do right now.
             </p>
           ) : (
             suggestions.map((item) => (
@@ -181,7 +174,6 @@ async function Home({ searchParams }: Pick<PageProps<"/dashboard">, "searchParam
                 </span>
                 <div className="min-w-0 flex-1 basis-56">
                   <p className="text-sm font-medium text-ink">{item.title}</p>
-                  <p className="mt-0.5 text-[13px] text-muted">{item.body}</p>
                   {item.impact ? (
                     <Badge tone="good" className="mt-2">
                       {item.impact}
@@ -221,7 +213,6 @@ async function Home({ searchParams }: Pick<PageProps<"/dashboard">, "searchParam
         <Card className="flex flex-col xl:h-0 xl:min-h-full">
           <CardHeader
             title="Live activity"
-            description="Taps, joins and redemptions as they happen"
             action={
               <Link href="/dashboard/activity" className="text-[13px] font-medium text-ink-2 hover:underline">
                 See all

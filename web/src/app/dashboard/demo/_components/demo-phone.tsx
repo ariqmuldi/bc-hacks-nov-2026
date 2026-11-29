@@ -62,28 +62,11 @@ export function DemoPhone() {
           </Button>
         </div>
         {error ? <FormMessage tone="error">{error}</FormMessage> : null}
-        <ol className="flex flex-col gap-3 text-sm text-ink-2">
-          <li>
-            <span className="font-medium text-ink">1. Tap the phone.</span> The first tap shows the join screen. Join,
-            and the card appears with its welcome stamp.
-          </li>
-          <li>
-            <span className="font-medium text-ink">2. Tap again.</span> A second tap right away is refused: that&apos;s
-            the cooldown that stops double stamping. Lower it under Program to keep going.
-          </li>
-          <li>
-            <span className="font-medium text-ink">3. Watch the dashboard.</span> Each tap shows up in Live activity on
-            the home page within seconds.
-          </li>
-          <li>
-            <span className="font-medium text-ink">4. Fill the card.</span> Add stamps by hand from the customer&apos;s
-            profile to reach a reward, then tap to see the redemption screen staff look at.
-          </li>
+        <ol className="flex flex-col gap-1.5 text-sm text-ink-2">
+          <li>1. Tap the phone to join.</li>
+          <li>2. Tap again: the cooldown refuses it.</li>
+          <li>3. See it in Live activity on Home.</li>
         </ol>
-        <p className="text-[13px] text-muted">
-          Each tap uses a real one-time code, the same kind the counter display shows as a QR. This browser plays the
-          customer&apos;s phone, so you become a real member of your own program.
-        </p>
       </div>
 
       <PhoneFrame>
@@ -98,7 +81,7 @@ export function DemoPhone() {
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
             <Nfc className="size-8 text-faint" aria-hidden="true" />
-            <p className="text-sm text-muted">This is your customer&apos;s phone. Press &ldquo;Tap the phone&rdquo; to begin.</p>
+            <p className="text-sm text-muted">Press &ldquo;Tap the phone&rdquo; to begin.</p>
           </div>
         )}
       </PhoneFrame>

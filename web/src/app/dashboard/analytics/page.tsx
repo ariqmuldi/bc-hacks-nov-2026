@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import type { ReactNode } from "react";
 import { BarList } from "@/components/charts/bar-list";
 import { ChartFrame } from "@/components/charts/chart-frame";
-import { Badge, Card, CardBody, CardHeader, EmptyState, PageHeader, PageSkeleton } from "@/components/ui/card";
+import { Badge, Card, EmptyState, PageHeader, PageSkeleton } from "@/components/ui/card";
 import { StatTile } from "@/components/ui/stat-tile";
 import { LinkTabs } from "@/components/ui/tabs";
 import { requireBusiness } from "@/lib/auth/dal";
@@ -71,7 +71,6 @@ async function PromotionAnalytics({ searchParams }: Pick<PageProps<"/dashboard/a
     <>
       <PageHeader
         title="Promotion analytics"
-        description="How each promotion did: who came back, compared with a holdout group that got nothing."
         actions={
           <LinkTabs
             label="Time range"
@@ -83,29 +82,25 @@ async function PromotionAnalytics({ searchParams }: Pick<PageProps<"/dashboard/a
 
       <section aria-labelledby="promo-numbers" className="flex flex-col gap-2">
         <p id="promo-numbers" className="text-[13px] text-muted">
-          All promotions · messages sent {PERIOD_LABELS[period].toLowerCase()}
+          All promotions · {PERIOD_LABELS[period].toLowerCase()}
         </p>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatTile
             emphasis
             label="Extra revenue"
             value={formatMoneyCompact(Math.max(0, extra))}
-            hint={measured.length === 0 ? "Nothing measured yet." : `Beyond what the holdout groups predict, across ${measured.length} promotions.`}
+            hint={measured.length === 0 ? "Nothing measured yet" : `${measured.length} promotions measured`}
           />
-          <StatTile label="Messages sent" value={formatNumber(sent)} hint={`${formatNumber(heldOut)} more held out to measure`} />
+          <StatTile label="Messages sent" value={formatNumber(sent)} hint={`${formatNumber(heldOut)} held out`} />
           <StatTile
             label="Came back"
             value={sent > 0 ? formatPercent(converted / sent, 0) : "–"}
-            hint={
-              heldOut > 0
-                ? `vs ${formatPercent(heldOutConverted / heldOut, 0)} of the holdout groups, within ${conversionWindow} days`
-                : `Within ${conversionWindow} days of the message`
-            }
+            hint={heldOut > 0 ? `Holdout: ${formatPercent(heldOutConverted / heldOut, 0)}` : undefined}
           />
           <StatTile
             label="Offer cost"
             value={formatMoneyCompact(offerCost)}
-            hint={extra > 0 ? `Net return ${formatMoney(extra - offerCost)}` : "Estimated from your reward cost"}
+            hint={extra > 0 ? `Net return ${formatMoney(extra - offerCost)}` : undefined}
           />
         </div>
       </section>
@@ -113,7 +108,6 @@ async function PromotionAnalytics({ searchParams }: Pick<PageProps<"/dashboard/a
       {measured.length > 0 ? (
         <ChartFrame
           title="Extra revenue by promotion"
-          subtitle="Only promotions with a holdout group can be measured. Below zero means the holdout group did better."
           table={{
             columns: ["Promotion", "Extra revenue"],
             rows: measured.map((entry) => [entry.campaign.name, formatMoney(entry.incrementalRevenueCents ?? 0)]),
@@ -131,17 +125,13 @@ async function PromotionAnalytics({ searchParams }: Pick<PageProps<"/dashboard/a
       ) : null}
 
       <section aria-labelledby="each-promotion" className="flex flex-col gap-3">
-        <div>
-          <h2 id="each-promotion" className="text-lg font-semibold text-ink">
-            Each promotion
-          </h2>
-          <p className="text-[13px] text-muted">Best first. Open one to change its wording, offer or holdout.</p>
-        </div>
+        <h2 id="each-promotion" className="text-lg font-semibold text-ink">
+          Each promotion
+        </h2>
         <Card>
           {promotions.length === 0 ? (
             <EmptyState
-              title="No promotion has sent a message in this period"
-              description="Switch one on or add your own in Promotions. Results appear as customers come back."
+              title="No promotions sent in this period"
               action={
                 <Link href="/dashboard/promotions" className="text-sm font-medium text-ink-2 underline underline-offset-2">
                   Go to Promotions
@@ -164,10 +154,7 @@ async function PromotionAnalytics({ searchParams }: Pick<PageProps<"/dashboard/a
             <h2 id="perks" className="text-lg font-semibold text-ink">
               Perks for everyone
             </h2>
-            <p className="text-[13px] text-muted">
-              Every member gets these, so there&apos;s no holdout group and no lift to measure. Uses show how popular each
-              one was.
-            </p>
+            <p className="text-[13px] text-muted">No holdout, so uses only.</p>
           </div>
           <Card>
             <ul className="divide-y divide-line">
@@ -179,35 +166,21 @@ async function PromotionAnalytics({ searchParams }: Pick<PageProps<"/dashboard/a
         </section>
       ) : null}
 
-      <Card>
-        <CardHeader title="How we measure promotions" />
-        <CardBody>
+      <details className="rounded-2xl border border-line bg-surface shadow-card">
+        <summary className="cursor-pointer px-5 py-4 text-[15px] font-semibold text-ink">How we measure promotions</summary>
+        <div className="border-t border-line px-5 py-4">
           <dl className="grid gap-x-8 gap-y-3 text-[13px] md:grid-cols-2">
-            <Definition term="Came back">
-              The share of people who got the message and visited within {conversionWindow} days of it.
-            </Definition>
-            <Definition term="Holdout group">
-              A random share of the people who would have got it, who get nothing instead. How often they come back anyway
-              is the baseline.
-            </Definition>
-            <Definition term="Lift">
-              Came back minus the holdout group&apos;s rate, in percentage points. +10 pts means 10 more visits for every 100
-              messages.
-            </Definition>
-            <Definition term="Confidence">
-              How sure we are the lift isn&apos;t luck. Small groups give an early signal; it firms up as more people get
-              the message.
-            </Definition>
+            <Definition term="Came back">Visited within {conversionWindow} days of the message.</Definition>
+            <Definition term="Holdout group">A random share who get nothing, as the baseline.</Definition>
+            <Definition term="Lift">Came back minus the holdout&apos;s rate, in percentage points.</Definition>
+            <Definition term="Confidence">How sure we are the lift isn&apos;t luck.</Definition>
             <Definition term="Extra revenue">
-              Lift × messages sent × what a returning visit is worth (the amount entered at the till, or your average
-              order of {formatMoney(business.avgOrderValueCents, { alwaysCents: true })}).
+              Lift × messages sent × {formatMoney(business.avgOrderValueCents, { alwaysCents: true })} or the till amount.
             </Definition>
-            <Definition term="Offer cost">
-              Offers used × an estimate from the reward cost you set in Program. Net return is extra revenue minus this.
-            </Definition>
+            <Definition term="Offer cost">Offers used × your cost per reward, estimated.</Definition>
           </dl>
-        </CardBody>
-      </Card>
+        </div>
+      </details>
     </>
   );
 }
@@ -248,7 +221,7 @@ function PromotionResult({ entry, timeZone }: { entry: CampaignStats; timeZone: 
       </div>
 
       <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 xl:grid-cols-6">
-        <Metric label="Sent" value={formatNumber(entry.sent)} note={entry.queued > 0 ? `${formatNumber(entry.queued)} waiting for quiet hours` : undefined} />
+        <Metric label="Sent" value={formatNumber(entry.sent)} note={entry.queued > 0 ? `${formatNumber(entry.queued)} queued` : undefined} />
         <Metric
           label="Came back"
           value={entry.sent > 0 ? formatPercent(lift.treatedRate, 0) : "–"}
@@ -267,19 +240,18 @@ function PromotionResult({ entry, timeZone }: { entry: CampaignStats; timeZone: 
         <Metric
           label="Extra revenue"
           value={entry.incrementalRevenueCents === null ? "–" : formatMoney(entry.incrementalRevenueCents)}
-          note={entry.incrementalRevenueCents === null ? "Can't measure without a holdout" : undefined}
         />
         <Metric
           label="Offers used"
           value={campaign.offerTemplate ? formatNumber(entry.offersRedeemed) : "–"}
-          note={entry.offerCostCents > 0 ? `Cost about ${formatMoney(entry.offerCostCents)}` : undefined}
+          note={entry.offerCostCents > 0 ? `Cost ${formatMoney(entry.offerCostCents)}` : undefined}
         />
       </dl>
 
       {entry.variants.length > 1 ? (
         <div className="rounded-xl bg-canvas px-4 py-3 text-[13px]">
           <p className="font-medium text-ink">
-            {winner ? `Version ${winner.id.toUpperCase()} is ahead` : "Wording test: no clear winner yet"}
+            {winner ? `Version ${winner.id.toUpperCase()} is ahead` : "No clear winner yet"}
           </p>
           <ul className="mt-1 flex flex-col gap-1 text-ink-2">
             {entry.variants.map((variant) => (
@@ -287,7 +259,7 @@ function PromotionResult({ entry, timeZone }: { entry: CampaignStats; timeZone: 
                 <span className="font-medium">{variant.id.toUpperCase()}</span>
                 <span className="min-w-0 flex-1 truncate">“{toFriendlyTags(variant.body)}”</span>
                 <span className="tabular-nums text-muted">
-                  {formatPercent(variant.rate, 0)} came back, of {formatNumber(variant.sent)}
+                  {formatPercent(variant.rate, 0)} of {formatNumber(variant.sent)}
                 </span>
               </li>
             ))}
@@ -297,8 +269,7 @@ function PromotionResult({ entry, timeZone }: { entry: CampaignStats; timeZone: 
 
       {entry.removals > 0 ? (
         <p className="text-[13px] text-bad">
-          {formatNumber(entry.removals)} {entry.removals === 1 ? "person" : "people"} removed their card within 48 hours of
-          this message.
+          {formatNumber(entry.removals)} removed their card after it.
         </p>
       ) : null}
     </li>

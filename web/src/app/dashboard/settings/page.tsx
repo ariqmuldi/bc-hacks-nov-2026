@@ -51,7 +51,7 @@ async function Settings({ searchParams }: Pick<PageProps<"/dashboard/settings">,
 
   return (
     <>
-      <PageHeader title="Settings" description={`How ${business.name} appears to customers, and the limits Loop keeps for you.`} />
+      <PageHeader title="Settings" />
       <LinkTabs
         label="Settings sections"
         active={tab}
@@ -69,10 +69,7 @@ async function Settings({ searchParams }: Pick<PageProps<"/dashboard/settings">,
 function ProfileTab({ business }: { business: Business }) {
   return (
     <Card>
-      <CardHeader
-        title="Business profile"
-        description="Feeds your listing in the Loop app and the back of every card. Saving updates existing cards quietly."
-      />
+      <CardHeader title="Business profile" />
       <CardBody>
         <ProfileForm
           categories={CATEGORIES.map((value) => ({ value, label: CATEGORY_INFO[value].label }))}
@@ -99,10 +96,7 @@ function ProfileTab({ business }: { business: Business }) {
 function MessagingTab({ business }: { business: Business }) {
   return (
     <Card>
-      <CardHeader
-        title="Messaging limits"
-        description="The weekly limit, quiet hours and auto-pause apply to every automation and broadcast right away, including ones the assistant suggests. Holdout and conversion window are defaults for new ones."
-      />
+      <CardHeader title="Messaging limits" />
       <CardBody>
         <GuardrailsForm settings={business.settings} platformMax={PLATFORM_MAX_MARKETING_PER_WEEK} />
       </CardBody>
@@ -117,33 +111,33 @@ async function StatusTab({ business, role }: { business: Business; role: Role })
       label: "Join link",
       href: `/j/${business.slug}`,
       url: `${baseUrl}/j/${business.slug}`,
-      help: "Customers who scan the counter poster land here to add your card.",
+      help: "Where customers add your card.",
     },
     {
       label: "Counter poster",
       href: `/poster/${business.slug}`,
       url: `${baseUrl}/poster/${business.slug}`,
-      help: "A printable page with the join QR code.",
+      help: "Printable join QR code.",
     },
     {
       label: "Staff mode",
       href: `/staff/${business.slug}`,
       url: `${baseUrl}/staff/${business.slug}`,
-      help: "For the counter phone or tablet. Staff sign in with their PIN.",
+      help: "For the counter device.",
     },
   ];
   const state = {
     draft: {
       badge: <Badge tone="warn">Not live yet</Badge>,
-      text: "Customers can't join or collect stamps until you go live. Your team can still test taps and staff mode. Check your card design and program rules first.",
+      text: "Customers can't join until you go live.",
     },
     live: {
       badge: <Badge tone="good">Live</Badge>,
-      text: "Customers can join and collect stamps. Automations you've switched on are sending.",
+      text: "Customers can join and collect stamps.",
     },
     paused: {
       badge: <Badge tone="neutral">Paused</Badge>,
-      text: "Customers can't join or collect stamps, automations stop sending, and you're hidden from the Loop app. Rewards already earned can still be redeemed in staff mode. Cards stay in customers' wallets and nothing is lost.",
+      text: "Customers can't join or collect stamps. Earned rewards still work.",
     },
   }[business.status];
 
@@ -175,14 +169,14 @@ async function StatusTab({ business, role }: { business: Business; role: Role })
               <CircleDashed className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             )}
             {business.verifiedAt
-              ? "Verified by Loop. Your business is listed in the Loop app while the program is live."
-              : "Waiting for Loop to verify your business. You can issue cards now; the listing in the Loop app appears once you're verified."}
+              ? "Verified. Listed in the Loop app."
+              : "Waiting for verification before you're listed in the Loop app."}
           </p>
         </CardBody>
       </Card>
 
       <Card>
-        <CardHeader title="Your links" description="Share these or open them on the counter device." />
+        <CardHeader title="Your links" />
         <ul className="mt-3 divide-y divide-line border-t border-line">
           {links.map((link) => (
             <li key={link.label} className="flex flex-wrap items-center gap-3 px-5 py-3">
@@ -225,8 +219,8 @@ function IntegrationsTab({ business }: { business: Business }) {
       badge: appUrl ? "Set" : "Not set",
       status: appUrl ?? "Using the address of each request",
       meaning: appUrl
-        ? "Links in cards, QR codes and posters use this address."
-        : "Links use whatever address each request came in on. That works on this computer, but a card link made at localhost can't open on a customer's phone. Set APP_URL to your public https address before handing out cards.",
+        ? "Used in card links and QR codes."
+        : "Set this before handing out cards.",
     },
     {
       name: "Database",
@@ -235,8 +229,8 @@ function IntegrationsTab({ business }: { business: Business }) {
       status: mode === "postgres" ? "PostgreSQL (DATABASE_URL)" : "Built-in database on this machine",
       meaning:
         mode === "postgres"
-          ? "Data lives in your PostgreSQL database."
-          : "Data is stored in the app's .data folder on this machine. Fine for trying things out and for a demo from one laptop. Set DATABASE_URL to a PostgreSQL database before hosting it.",
+          ? "Data lives in PostgreSQL."
+          : "Fine for demos. Set DATABASE_URL to host it.",
     },
     {
       name: "Apple Wallet",
@@ -244,8 +238,8 @@ function IntegrationsTab({ business }: { business: Business }) {
       badge: apple ? "Connected" : "Not connected",
       status: apple ? "Signing certificate loaded" : "No signing certificate",
       meaning: apple
-        ? "Customers on iPhone can add a signed pass. Changes are pushed to their phone, and message changes show on the lock screen."
-        : "Customers on iPhone get the web card and the card in the Loop app instead of a Wallet pass, so no lock-screen messages reach Apple Wallet. Add the Apple Wallet settings listed in web/.env.example to turn passes on.",
+        ? "iPhone customers get a Wallet pass."
+        : "iPhone customers get the web card instead.",
     },
     {
       name: "Google Wallet",
@@ -253,8 +247,8 @@ function IntegrationsTab({ business }: { business: Business }) {
       badge: google ? "Connected" : "Not connected",
       status: google ? "Issuer account loaded" : "No issuer account",
       meaning: google
-        ? "Customers on Android can save the card to Google Wallet, and updates are sent to it."
-        : "Customers on Android get the web card instead. Add the Google Wallet settings listed in web/.env.example to turn it on.",
+        ? "Android customers get a Wallet card."
+        : "Android customers get the web card instead.",
     },
     {
       name: "Loop app notifications",
@@ -262,8 +256,8 @@ function IntegrationsTab({ business }: { business: Business }) {
       badge: push ? "Connected" : "Not connected",
       status: push ? "Push key loaded" : "No push key",
       meaning: push
-        ? "Messages are also pushed to customers who use the Loop iPhone app."
-        : "The Loop app still shows messages when it's open, by checking for new ones. Add the app push settings listed in web/.env.example to reach closed apps.",
+        ? "Messages reach the Loop app when closed."
+        : "The app only gets messages while open.",
     },
     {
       name: "AI assistant",
@@ -271,17 +265,14 @@ function IntegrationsTab({ business }: { business: Business }) {
       badge: ai ? "Connected" : "Not connected",
       status: ai ? "Anthropic credentials loaded" : "No ANTHROPIC_API_KEY or ANTHROPIC_AUTH_TOKEN",
       meaning: ai
-        ? "The assistant can write message wording and summaries with AI."
-        : "Suggestions on the Home and Assistant pages come from built-in rules based on your numbers. Add ANTHROPIC_API_KEY (or ANTHROPIC_AUTH_TOKEN) for AI-written wording.",
+        ? "The assistant writes with AI."
+        : "The assistant uses built-in templates.",
     },
   ];
 
   return (
     <Card>
-      <CardHeader
-        title="What's connected on this server"
-        description="Set by whoever runs the server, in its environment settings. Nothing here can be changed from the dashboard."
-      />
+      <CardHeader title="What's connected" description="Set in the server's environment." />
       <ul className="mt-3 divide-y divide-line border-t border-line">
         {items.map((item) => (
           <li key={item.name} className="flex flex-wrap items-start gap-3 px-5 py-4">
@@ -299,7 +290,7 @@ function IntegrationsTab({ business }: { business: Business }) {
       {business.isDemo ? (
         <CardBody className="border-t border-line">
           <p className="text-[13px] text-muted">
-            This business is demo data: its customers and history are simulated, so no real phones receive anything.
+            Demo data: customers are simulated.
           </p>
         </CardBody>
       ) : null}
