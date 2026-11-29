@@ -21,6 +21,13 @@
   --color-line: #e7e5df;
   --color-line-strong: #d6d3cb;
 
+  /* Landing page: Apple's own neutrals, on Apple's system font where there is one. */
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", var(--font-geist-sans), system-ui, sans-serif;
+  --color-mist: #f5f5f7;
+  --color-graphite: #1d1d1f;
+  --color-slate: #86868b;
+  --color-slate-2: #6e6e73;
+
   --color-brand: #ff5a30;
   --color-brand-strong: #e04318;
   --color-brand-soft: #fff0ea;

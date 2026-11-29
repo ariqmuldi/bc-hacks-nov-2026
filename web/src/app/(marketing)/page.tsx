@@ -1,270 +1,290 @@
-import {
-  ArrowRight,
-  BellRing,
-  ChartColumn,
-  FlaskConical,
-  Nfc,
-  Palette,
-  ScanLine,
-  ShieldCheck,
-  Smartphone,
-  Sparkles,
-  Store,
-  WalletCards,
-} from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { demoLogin } from "@/app/(auth)/actions";
-import { Logo } from "@/components/logo";
-import { LockScreenPreview, PhoneFrame } from "@/components/phone";
-import { LinkButton } from "@/components/ui/button";
+import { LogoMark } from "@/components/logo";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { WalletCard } from "@/components/wallet-card";
-import type { CardDesign } from "@/lib/db/json-types";
+import { cn } from "@/lib/cn";
+import { DashboardShowcase } from "./_components/dashboard-showcase";
+import { IPhone } from "./_components/devices";
 
-const cafe: CardDesign = {
-  backgroundColor: "#1F3A2E",
-  foregroundColor: "#FFFFFF",
-  labelColor: "#B9D1C4",
-  accentColor: "#E8B04A",
-  stampIcon: "cup",
-  logoText: "LC",
-  logoDataUrl: null,
-  heroDataUrl: null,
-  programName: "Coffee card",
-  rewardLine: "Buy 9, get your 10th coffee free",
-};
+// The landing page. Every screen on it is the real product: the iOS app and the dashboard
+// are captures, and the Wallet pass and lock screen are drawn at device size from the
+// pass's own fields, colours and stamp strip (src/lib/wallet).
 
-const tea: CardDesign = {
-  ...cafe,
-  backgroundColor: "#3B2A63",
-  labelColor: "#CBBEEA",
-  accentColor: "#FFB3D1",
-  logoText: "TT",
-  programName: "Tea card",
-  rewardLine: "Buy 7, your 8th tea is on us",
-};
+const STEPS = [
+  { title: "Tap to join", body: "Their card lands in Apple Wallet or Google Wallet. No app, no sign-up." },
+  { title: "Stamp every visit", body: "One tap at the counter. They watch the card fill up." },
+  { title: "Bring them back", body: "Automatic nudges reach their lock screen when they drift away." },
+];
+
+const QUESTIONS = [
+  {
+    q: "Do my customers need an app?",
+    a: "No. The card goes straight into Apple Wallet or Google Wallet with one tap. The Loop app is optional.",
+  },
+  {
+    q: "How do customers collect stamps?",
+    a: "Staff tap your tap key to their phone, or they scan the code on your counter.",
+  },
+  {
+    q: "Will they feel spammed?",
+    a: "No. At most two promotions a week, never during quiet hours, and anyone can turn offers off.",
+  },
+  {
+    q: "How do I know it's working?",
+    a: "Every promotion keeps a small holdout group that gets nothing, so the revenue you see is revenue you wouldn't have had.",
+  },
+  {
+    q: "Can people cheat the stamps?",
+    a: "Tap codes work once, cooldowns and daily limits stop repeats, and every manual change is logged.",
+  },
+];
+
+const PHOTO_CREDITS = [
+  { what: "Lock screen: Vancouver at Sunset", who: "Peter Graham", licence: "CC BY 2.0", href: "https://commons.wikimedia.org/wiki/File:Vancouver_at_Sunset.jpg" },
+  { what: "Bubble tea", who: "Missvain (Sarah Stierch)", licence: "CC BY 4.0", href: "https://commons.wikimedia.org/wiki/File:Thai_Iced_Bubble_Tea_-_Sonoma_Pho_-_Stierch_-_2019.jpg" },
+  { what: "Tsukemen", who: "City Foodsters", licence: "CC BY 2.0", href: "https://commons.wikimedia.org/wiki/File:Tsukemen_at_a_Tokyo_restaurant.jpg" },
+  { what: "Latte art", who: "Kim Sanso", licence: "CC0", href: "https://commons.wikimedia.org/wiki/File:Latte_art_4.jpg" },
+  { what: "Croissants", who: "Willis Lam", licence: "CC BY-SA 2.0", href: "https://commons.wikimedia.org/wiki/File:Arsicault_Bakery_croissants_(24690473276).jpg" },
+  { what: "Gelato", who: "rawpixel", licence: "CC0", href: "https://commons.wikimedia.org/wiki/File:Gelato_ice_cream.jpg" },
+  { what: "Bookshop", who: "Nick-D", licence: "CC BY-SA 4.0", href: "https://commons.wikimedia.org/wiki/File:Interior_of_Cantys_Bookshop_July_2022.jpg" },
+  { what: "Dumplings", who: "Syced", licence: "CC0", href: "https://commons.wikimedia.org/wiki/File:Dumplings_at_Chinese_restaurant_in_Tokyo_Midtown_2.jpg" },
+  { what: "Pizza slices", who: "Rhododendrites", licence: "CC BY-SA 4.0", href: "https://commons.wikimedia.org/wiki/File:Paulie_Gee%27s_Slice_Shop_(35386).jpg" },
+  { what: "Tacos", who: "Evgeny Krivosheev", licence: "Public domain", href: "https://commons.wikimedia.org/wiki/File:Tacos_on_a_plate.jpg" },
+  { what: "Sushi", who: "Joli Rumi", licence: "CC BY-SA 4.0", href: "https://commons.wikimedia.org/wiki/File:Sushi_platter,_Nikko,_Japan.jpg" },
+];
 
 export default function LandingPage() {
   return (
-    <div className="flex flex-1 flex-col">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
-        <Logo />
-        <nav aria-label="Main" className="flex items-center gap-1 sm:gap-2">
-          <Link href="#how" className="hidden rounded-lg px-3 py-2 text-sm text-ink-2 hover:bg-sunken sm:block">
-            How it works
-          </Link>
-          <Link href="/app" className="hidden rounded-lg px-3 py-2 text-sm text-ink-2 hover:bg-sunken sm:block">
-            Get the app
-          </Link>
-          <Link href="/login" className="rounded-lg px-3 py-2 text-sm text-ink-2 hover:bg-sunken">
-            Sign in
-          </Link>
-          <LinkButton href="/signup" size="sm">
-            Start free
-          </LinkButton>
-        </nav>
-      </header>
-
+    <div className="flex flex-1 flex-col bg-mist font-display text-graphite">
+      <Header />
       <main className="flex-1">
-        <section className="mx-auto grid w-full max-w-6xl items-center gap-12 px-5 pt-8 pb-16 sm:px-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:pt-16 lg:pb-24">
-          <div>
-            <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-[13px] text-ink-2">
-              <WalletCards className="size-4 text-brand" aria-hidden="true" />
-              Works with Apple Wallet and Google Wallet
-            </p>
-            <h1 className="text-4xl leading-[1.08] font-semibold tracking-tight text-ink sm:text-5xl lg:text-6xl">
-              The stamp card your customers can&apos;t lose.
-            </h1>
-            <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-2">
-              One tap at the counter puts your loyalty card in their phone&apos;s wallet. No app, no sign-up. Then
-              reach them on their lock screen when it counts, and see the revenue it brings back.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <LinkButton href="/signup" size="lg" variant="brand">
-                Create your card
-                <ArrowRight aria-hidden="true" />
-              </LinkButton>
-              <form action={demoLogin}>
-                <SubmitButton size="lg" variant="secondary" pendingLabel="Opening the demo…">
-                  Explore the demo café
-                </SubmitButton>
-              </form>
-            </div>
-            <p className="mt-4 text-[13px] text-muted">Live in about 15 minutes. Free for customers, always.</p>
-          </div>
-
-          <div className="relative mx-auto w-full max-w-md">
-            <div className="absolute -top-6 -left-2 w-[62%] -rotate-6 opacity-95 sm:-left-8">
-              <WalletCard
-                design={tea}
-                businessName="Tidewater Tea Bar"
-                stamps={3}
-                stampsRequired={8}
-                rewardTitle="Free bubble tea"
-              />
-            </div>
-            <div className="relative ml-auto w-[78%] rotate-3">
-              <WalletCard
-                design={cafe}
-                businessName="The Library Café"
-                stamps={9}
-                stampsRequired={10}
-                rewardTitle="Free coffee"
-                message="9/10. Just 1 more for your free coffee."
-              />
-            </div>
-            <div className="relative -mt-10 mr-auto w-[86%] animate-rise rounded-2xl border border-line bg-surface p-3 shadow-pop">
-              <div className="flex items-center gap-2">
-                <span className="flex size-6 items-center justify-center rounded-md bg-ink text-white">
-                  <WalletCards className="size-3.5" aria-hidden="true" />
-                </span>
-                <p className="flex-1 text-[13px] font-semibold">The Library Café</p>
-                <p className="text-xs text-muted">now</p>
-              </div>
-              <p className="mt-1 text-sm text-ink-2">We miss you! Double stamps on your next visit this week.</p>
-            </div>
-          </div>
+        <Hero />
+        <Steps />
+        <section id="dashboard" className="scroll-mt-14 px-5 pt-24 sm:px-8 sm:pt-32">
+          <Title title="Marketing that runs itself." muted="And shows what it earned." />
+          <DashboardShowcase />
         </section>
-
-        <section id="how" className="border-y border-line bg-surface">
-          <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8">
-            <h2 className="max-w-2xl text-3xl font-semibold tracking-tight">A loop that keeps bringing people back</h2>
-            <ol className="mt-10 grid gap-6 md:grid-cols-3">
-              <Step
-                number="1"
-                icon={<Nfc aria-hidden="true" />}
-                title="Tap to join"
-                body="Staff tap your tap key to the customer's phone, or the customer scans the code on the counter. The card lands in their wallet with the first stamp already on it."
-              />
-              <Step
-                number="2"
-                icon={<BellRing aria-hidden="true" />}
-                title="Reach the lock screen"
-                body="Win-back, one-more-for-free and reward-ready messages go out on their own, inside weekly limits and quiet hours, so nobody feels spammed."
-              />
-              <Step
-                number="3"
-                icon={<Smartphone aria-hidden="true" />}
-                title="Grow through the app"
-                body="Every card points to the Loop app, where customers find other local programs nearby. More cards means more reach for every business on the network."
-              />
-            </ol>
-          </div>
-        </section>
-
-        <section className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8">
-          <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_320px]">
-            <div>
-              <h2 className="max-w-xl text-3xl font-semibold tracking-tight">Everything a paper card can&apos;t do</h2>
-              <ul className="mt-8 grid gap-x-8 gap-y-7 sm:grid-cols-2">
-                <Feature
-                  icon={<ChartColumn aria-hidden="true" />}
-                  title="Know your regulars"
-                  body="See who's new, who's a regular, who's at risk and what each visit is worth."
-                />
-                <Feature
-                  icon={<FlaskConical aria-hidden="true" />}
-                  title="Honest ROI"
-                  body="Every campaign keeps a holdout group, so the revenue we show is revenue you wouldn't have had."
-                />
-                <Feature
-                  icon={<Palette aria-hidden="true" />}
-                  title="Your card, your colors"
-                  body="Design the card from your logo and preview it in Apple Wallet and Google Wallet before it ships."
-                />
-                <Feature
-                  icon={<ScanLine aria-hidden="true" />}
-                  title="One motion at the counter"
-                  body="A tap for the customer. Staff mode handles group orders, redemptions and a quick undo."
-                />
-                <Feature
-                  icon={<ShieldCheck aria-hidden="true" />}
-                  title="Harder to fake than a stamp"
-                  body="One-time tap codes, cooldowns, daily limits and a log of every manual change."
-                />
-                <Feature
-                  icon={<Sparkles aria-hidden="true" />}
-                  title="An assistant that does the marketing"
-                  body="Plain-language insights and ready-to-send campaigns, always inside your limits."
-                />
-              </ul>
-            </div>
-            <PhoneFrame>
-              <LockScreenPreview title="The Library Café" body="Your free coffee is ready. Grab it anytime." />
-            </PhoneFrame>
-          </div>
-        </section>
-
-        <section className="bg-ink">
-          <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-6 px-5 py-14 sm:px-8">
-            <div>
-              <h2 className="text-3xl font-semibold tracking-tight text-white">Run a café, bakery or barbershop?</h2>
-              <p className="mt-2 max-w-xl text-white/70">
-                Pick a template, upload your logo and print the counter poster. You can be issuing cards today.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <LinkButton href="/signup" size="lg" variant="brand">
-                Start free
-              </LinkButton>
-              <LinkButton
-                href="/app"
-                size="lg"
-                className="border border-white/25 bg-transparent text-white hover:bg-white/10"
-                variant="ghost"
-              >
-                <Store aria-hidden="true" />
-                Find rewards near you
-              </LinkButton>
-            </div>
-          </div>
-        </section>
+        <AppSection />
+        <Questions />
+        <Close />
       </main>
-
-      <footer className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-8 text-[13px] text-muted sm:px-8">
-        <p>Loop is a working name. Built for BC Hacks, November 2026.</p>
-        <nav aria-label="Footer" className="flex gap-4">
-          <Link href="/privacy" className="hover:text-ink">
-            Privacy
-          </Link>
-          <Link href="/wallet" className="hover:text-ink">
-            My cards
-          </Link>
-          <Link href="/login" className="hover:text-ink">
-            Business sign-in
-          </Link>
-        </nav>
-      </footer>
+      <Footer />
     </div>
   );
 }
 
-function Step({ number, icon, title, body }: { number: string; icon: ReactNode; title: string; body: string }) {
+function Header() {
   return (
-    <li className="rounded-2xl border border-line bg-canvas p-6">
-      <div className="flex items-center gap-3">
-        <span className="flex size-10 items-center justify-center rounded-xl bg-ink text-white [&_svg]:size-5">
-          {icon}
-        </span>
-        <span className="text-sm font-semibold text-faint">Step {number}</span>
+    <header className="sticky top-0 z-40 border-b border-black/[0.06] bg-mist/80 backdrop-blur-xl backdrop-saturate-150">
+      <div className="mx-auto grid h-14 max-w-[1120px] grid-cols-[1fr_auto] items-center px-5 sm:px-8 md:grid-cols-[1fr_auto_1fr]">
+        <Link href="/" aria-label="Loop home" className="flex items-center gap-2 justify-self-start text-[17px] font-semibold tracking-tight">
+          <LogoMark className="size-6" />
+          Loop
+        </Link>
+        <nav aria-label="Main" className="hidden items-center gap-8 text-[13px] text-graphite/80 md:flex">
+          <Link href="#how" className="hover:text-graphite">How it works</Link>
+          <Link href="#dashboard" className="hover:text-graphite">Dashboard</Link>
+          <Link href="#app" className="hover:text-graphite">For customers</Link>
+          <Link href="#questions" className="hover:text-graphite">Questions</Link>
+        </nav>
+        <div className="flex items-center gap-5 justify-self-end">
+          <Link href="/login" className="text-[13px] text-graphite/80 hover:text-graphite">
+            Sign in
+          </Link>
+          <Link href="/signup" className="rounded-full bg-graphite px-4 py-1.5 text-[13px] font-medium text-white hover:bg-black">
+            Start free
+          </Link>
+        </div>
       </div>
-      <h3 className="mt-4 text-lg font-semibold">{title}</h3>
-      <p className="mt-1.5 text-[15px] leading-relaxed text-ink-2">{body}</p>
-    </li>
+    </header>
   );
 }
 
-function Feature({ icon, title, body }: { icon: ReactNode; title: string; body: string }) {
+function Hero() {
   return (
-    <li className="flex gap-3">
-      <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-ink [&_svg]:size-[18px]">
-        {icon}
-      </span>
-      <div>
-        <h3 className="text-[15px] font-semibold">{title}</h3>
-        <p className="mt-0.5 text-sm leading-relaxed text-muted">{body}</p>
+    <section className="overflow-x-clip px-5 pt-16 sm:px-8 sm:pt-24">
+      <div className="mx-auto max-w-[1120px] text-center">
+        <h1 className="text-[34px] leading-[1.08] font-medium tracking-[-0.025em] text-balance sm:text-[52px] lg:text-[60px]">
+          Your stamp card, in their Wallet.
+          <span className="block text-balance text-slate">Your message, on their lock screen.</span>
+        </h1>
+        <Actions className="mt-9" />
       </div>
-    </li>
+      <div className="mx-auto mt-16 flex max-w-[680px] items-start justify-center gap-[6%]">
+        <IPhone
+          src="/landing/wallet.webp"
+          alt="The Library Café's stamp card open in Apple Wallet: 9 of 10 stamps, a free coffee as the reward, and a code to scan"
+          sizes="(min-width: 768px) 290px, 44vw"
+          className="w-[44%] max-w-[290px]"
+          preload
+        />
+        <IPhone
+          src="/landing/lock.webp"
+          alt="An iPhone lock screen with a message from The Library Café: We miss you! Double stamps on your next visit this week."
+          sizes="(min-width: 768px) 290px, 44vw"
+          className="mt-[8%] w-[44%] max-w-[290px]"
+          preload
+        />
+      </div>
+    </section>
+  );
+}
+
+function Steps() {
+  return (
+    <section id="how" className="scroll-mt-14 px-5 pt-24 sm:px-8 sm:pt-32">
+      <div className="mx-auto max-w-[1120px]">
+        <Title title="From first visit" muted="to regular." />
+        <ol className="mt-12 grid gap-10 sm:mt-14 sm:grid-cols-3 sm:gap-10">
+          {STEPS.map((step, index) => (
+            <li key={step.title} className="border-t border-black/10 pt-6">
+              <p className="text-[15px] text-slate tabular-nums">0{index + 1}</p>
+              <h3 className="mt-3 text-[24px] font-medium tracking-[-0.015em]">{step.title}</h3>
+              <p className="mt-2 max-w-[30ch] text-[17px] leading-[1.5] text-slate-2">{step.body}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+function AppSection() {
+  return (
+    <section id="app" className="scroll-mt-14 overflow-x-clip px-5 pt-24 sm:px-8 sm:pt-32">
+      <Title title="Found by people nearby." muted="In the free Loop app." />
+      <p className="mt-6 text-center">
+        <TextLink href="/app">Get the app</TextLink>
+      </p>
+      <div className="mx-auto mt-14 flex max-w-[900px] items-center justify-center gap-[3%] sm:mt-16">
+        <IPhone
+          src="/landing/app-near-you.webp"
+          alt="Loop's list of places nearby, each with a photo and its reward, filtered by coffee, bubble tea and more"
+          sizes="(min-width: 768px) 250px, 30vw"
+          className="w-[30%] max-w-[250px]"
+        />
+        <IPhone
+          src="/landing/app-discover.webp"
+          alt="Loop's Discover screen: $32.50 saved, today's deals as photo cards, and a free coffee ready to use"
+          sizes="(min-width: 768px) 290px, 34vw"
+          className="w-[34%] max-w-[290px]"
+        />
+        <IPhone
+          src="/landing/app-map.webp"
+          alt="Loop's map, with a photo pin for every place nearby"
+          sizes="(min-width: 768px) 250px, 30vw"
+          className="w-[30%] max-w-[250px]"
+        />
+      </div>
+    </section>
+  );
+}
+
+function Questions() {
+  return (
+    <section id="questions" className="scroll-mt-14 px-5 pt-24 sm:px-8 sm:pt-32">
+      <div className="mx-auto grid max-w-[1120px] gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:gap-16">
+        <h2 className="text-[32px] leading-[1.1] font-medium tracking-[-0.022em] sm:text-[44px]">Questions</h2>
+        <div className="border-t border-black/10">
+          {QUESTIONS.map((item) => (
+            <details key={item.q} className="group border-b border-black/10">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-[17px] font-medium [&::-webkit-details-marker]:hidden">
+                {item.q}
+                <Plus aria-hidden="true" className="size-4 shrink-0 text-slate transition-transform duration-200 group-open:rotate-45" />
+              </summary>
+              <p className="-mt-1 max-w-[56ch] pb-5 text-[16px] leading-[1.55] text-slate-2">{item.a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Close() {
+  return (
+    <section className="px-5 pt-28 pb-24 text-center sm:px-8 sm:pt-36 sm:pb-32">
+      <h2 className="text-[32px] leading-[1.1] font-medium tracking-[-0.022em] text-balance sm:text-[48px]">
+        Your regulars are waiting.
+        <span className="block text-slate">Live in about 15 minutes.</span>
+      </h2>
+      <Actions className="mt-9" />
+    </section>
+  );
+}
+
+function Footer() {
+  return (
+    <footer className="border-t border-black/[0.08] px-5 py-8 text-[12px] text-slate-2 sm:px-8">
+      <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <p className="flex items-center gap-2">
+          <LogoMark className="size-4" />
+          Loop is a working name. Built for BC Hacks, November 2026.
+        </p>
+        <nav aria-label="Footer" className="flex gap-5">
+          <Link href="/privacy" className="hover:text-graphite">Privacy</Link>
+          <Link href="/wallet" className="hover:text-graphite">My cards</Link>
+          <Link href="/login" className="hover:text-graphite">Business sign-in</Link>
+        </nav>
+      </div>
+      <details className="mx-auto mt-4 max-w-[1120px]">
+        <summary className="cursor-pointer list-none text-slate hover:text-graphite [&::-webkit-details-marker]:hidden">
+          Photo credits
+        </summary>
+        <ul className="mt-2 grid gap-1 text-slate sm:grid-cols-2">
+          {PHOTO_CREDITS.map((credit) => (
+            <li key={credit.href}>
+              <a href={credit.href} className="underline-offset-2 hover:underline">
+                {credit.what}
+              </a>
+              , {credit.who}, {credit.licence}
+            </li>
+          ))}
+        </ul>
+      </details>
+    </footer>
+  );
+}
+
+function Title({ title, muted }: { title: string; muted: string }) {
+  return (
+    <h2 className="text-center text-[32px] leading-[1.1] font-medium tracking-[-0.022em] text-balance sm:text-[48px]">
+      {title}
+      <span className="block text-balance text-slate">{muted}</span>
+    </h2>
+  );
+}
+
+function Actions({ className }: { className?: string }) {
+  return (
+    <div className={cn("flex flex-wrap items-center justify-center gap-x-7 gap-y-3", className)}>
+      <Link
+        href="/signup"
+        className="inline-flex h-11 items-center rounded-full bg-graphite px-6 text-[15px] font-medium text-white shadow-[0_10px_24px_-10px_rgb(0_0_0/0.45)] transition-colors hover:bg-black"
+      >
+        Start free
+      </Link>
+      <form action={demoLogin}>
+        <SubmitButton
+          variant="ghost"
+          pendingLabel="Opening the demo…"
+          className="h-11 gap-0.5 rounded-full px-0 text-[15px] font-medium text-graphite hover:bg-transparent hover:underline"
+        >
+          Explore the demo café
+          <ChevronRight aria-hidden="true" className="mt-px" />
+        </SubmitButton>
+      </form>
+    </div>
+  );
+}
+
+function TextLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="inline-flex items-center gap-0.5 text-[17px] font-medium hover:underline">
+      {children}
+      <ChevronRight aria-hidden="true" className="mt-px size-4" />
+    </Link>
   );
 }
