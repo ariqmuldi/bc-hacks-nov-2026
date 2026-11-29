@@ -40,6 +40,7 @@ struct InboxView: View {
                 }
             }
             .listStyle(.plain)
+            .tabBarClearance()
             .overlay {
                 if !app.store.hasLoaded {
                     ProgressView()

@@ -30,6 +30,7 @@ struct SavingsView: View {
                 }
                 .padding(16)
             }
+            .tabBarClearance()
             .background(Color(.systemGroupedBackground))
             .refreshable {
                 await app.refresh()

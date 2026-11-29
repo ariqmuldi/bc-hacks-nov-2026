@@ -41,6 +41,7 @@ struct CardsView: View {
                     }
                 }
             }
+            .tabBarClearance()
             .navigationTitle("Cards")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {

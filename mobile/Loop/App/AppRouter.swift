@@ -5,9 +5,24 @@ import Observation
 enum AppTab: String, Hashable, Sendable {
     case discover
     case map
+    case friends
     case cards
     case savings
     case inbox
+
+    /// The tabs on the tab bar. The others open from Discover's header.
+    static let barTabs: [AppTab] = [.discover, .map, .friends]
+
+    var title: String {
+        switch self {
+        case .discover: "Discover"
+        case .map: "Map"
+        case .friends: "Friends"
+        case .cards: "Cards"
+        case .savings: "Savings"
+        case .inbox: "Inbox"
+        }
+    }
 }
 
 /// A screen that can be pushed onto any tab's navigation stack.
@@ -29,6 +44,7 @@ final class AppRouter {
     var selectedTab: AppTab = .discover
     var discoverPath: [Route] = []
     var mapPath: [Route] = []
+    var friendsPath: [Route] = []
     var cardsPath: [Route] = []
     var savingsPath: [Route] = []
     var inboxPath: [Route] = []
@@ -67,6 +83,7 @@ final class AppRouter {
         selectedTab = .discover
         discoverPath = []
         mapPath = []
+        friendsPath = []
         cardsPath = []
         savingsPath = []
         inboxPath = []
