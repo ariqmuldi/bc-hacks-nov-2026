@@ -1,4 +1,4 @@
-import { CircleCheck, CircleDashed, ExternalLink, Pause, Play, Rocket } from "lucide-react";
+import { CircleCheck, CircleDashed, ExternalLink, Play, Rocket } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -14,10 +14,12 @@ import type { Business } from "@/lib/db/schema";
 import { CATEGORY_INFO, DEFAULT_HOURS, PLATFORM_MAX_MARKETING_PER_WEEK } from "@/lib/domain/defaults";
 import { appPushConfig } from "@/lib/push/apns";
 import { getBaseUrl } from "@/lib/request";
+import { aiConfigured } from "@/lib/services/assistant";
 import { centsToDollarsInput } from "@/lib/services/staff-utils";
 import { isAppleWalletConfigured } from "@/lib/wallet/apple-config";
 import { isGoogleWalletConfigured } from "@/lib/wallet/google";
 import { setStatusAction } from "./actions";
+import { PauseProgramButton } from "./_components/pause-program-button";
 import { GuardrailsForm, ProfileForm } from "./_components/settings-forms";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -97,7 +99,7 @@ function MessagingTab({ business }: { business: Business }) {
     <Card>
       <CardHeader
         title="Messaging limits"
-        description="These guardrails apply to every automation and broadcast, including ones the assistant suggests."
+        description="The weekly limit, quiet hours and auto-pause apply to every automation and broadcast right away, including ones the assistant suggests. Holdout and conversion window are defaults for new ones."
       />
       <CardBody>
         <GuardrailsForm settings={business.settings} platformMax={PLATFORM_MAX_MARKETING_PER_WEEK} />
@@ -149,20 +151,17 @@ async function StatusTab({ business }: { business: Business }) {
         <CardHeader title="Program status" action={state.badge} />
         <CardBody className="flex flex-wrap items-center justify-between gap-4">
           <p className="max-w-xl text-sm text-ink-2">{state.text}</p>
-          <form action={setStatusAction}>
-            <input type="hidden" name="status" value={business.status === "live" ? "paused" : "live"} />
-            {business.status === "live" ? (
-              <SubmitButton variant="secondary" pendingLabel="Pausing…">
-                <Pause aria-hidden="true" />
-                Pause the program
-              </SubmitButton>
-            ) : (
+          {business.status === "live" ? (
+            <PauseProgramButton />
+          ) : (
+            <form action={setStatusAction}>
+              <input type="hidden" name="status" value="live" />
               <SubmitButton variant="brand" pendingLabel="Going live…">
                 {business.status === "draft" ? <Rocket aria-hidden="true" /> : <Play aria-hidden="true" />}
                 {business.status === "draft" ? "Go live" : "Resume the program"}
               </SubmitButton>
-            )}
-          </form>
+            </form>
+          )}
         </CardBody>
         <CardBody className="border-t border-line">
           <p className="flex items-start gap-2 text-[13px] text-muted">
@@ -213,7 +212,7 @@ function IntegrationsTab({ business }: { business: Business }) {
   const apple = isAppleWalletConfigured();
   const google = isGoogleWalletConfigured();
   const push = appPushConfig() !== null;
-  const ai = Boolean(process.env.ANTHROPIC_API_KEY);
+  const ai = aiConfigured();
 
   const items: Integration[] = [
     {
@@ -266,10 +265,10 @@ function IntegrationsTab({ business }: { business: Business }) {
       name: "AI assistant",
       ready: ai,
       badge: ai ? "Connected" : "Not connected",
-      status: ai ? "API key loaded" : "No API key",
+      status: ai ? "Anthropic credentials loaded" : "No ANTHROPIC_API_KEY or ANTHROPIC_AUTH_TOKEN",
       meaning: ai
         ? "The assistant can write message wording and summaries with AI."
-        : "Suggestions on the Home and Assistant pages come from built-in rules based on your numbers. Add ANTHROPIC_API_KEY for AI-written wording.",
+        : "Suggestions on the Home and Assistant pages come from built-in rules based on your numbers. Add ANTHROPIC_API_KEY (or ANTHROPIC_AUTH_TOKEN) for AI-written wording.",
     },
   ];
 
