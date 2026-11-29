@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// A business's page: who they are, their loyalty program, offers, hours and how to get there.
+/// A business's page: its photo fading into its own colours, then glass cards for the program,
+/// offers, friends who've been, and the practical details.
 struct BusinessDetailView: View {
     @Environment(AppModel.self) private var app
     @State private var model: BusinessDetailViewModel
@@ -34,13 +35,6 @@ struct BusinessDetailView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            if let business {
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    BusinessToolbarActions(business: business)
-                }
-            }
-        }
         .task {
             await model.load()
         }
@@ -64,40 +58,6 @@ struct BusinessDetailView: View {
     }
 }
 
-/// Favorite and share buttons for the navigation bar.
-private struct BusinessToolbarActions: View {
-    @Environment(AppModel.self) private var app
-    let business: BusinessSummary
-
-    var body: some View {
-        let isFavorite = app.isFavorite(business.id)
-
-        Button(
-            isFavorite ? "Remove from favorites" : "Add to favorites",
-            systemImage: isFavorite ? "heart.fill" : "heart"
-        ) {
-            app.toggleFavorite(business.id)
-        }
-        .sensoryFeedback(.selection, trigger: isFavorite)
-
-        // A link only helps other people when it points at a server they can reach.
-        if app.store.source == .live, let url = joinURL {
-            ShareLink(
-                item: url,
-                subject: Text(business.name),
-                message: Text("Collect stamps at \(business.name) with Loop.")
-            ) {
-                Label("Share", systemImage: "square.and.arrow.up")
-            }
-        }
-    }
-
-    /// The web page where anyone can join this business's program.
-    private var joinURL: URL? {
-        app.server.baseURL.appending(path: "j").appending(path: business.slug)
-    }
-}
-
 /// The scrolling body of the page.
 private struct BusinessDetailContent: View {
     @Environment(AppModel.self) private var app
@@ -105,71 +65,238 @@ private struct BusinessDetailContent: View {
     let model: BusinessDetailViewModel
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                BusinessHeader(business: business)
-                BusinessStatusRow(business: business)
-                BusinessProgramSection(
-                    business: business, card: app.store.card(forBusinessID: business.id), model: model)
+        let friends = app.friends(visiting: business)
 
-                if let detail = model.detail {
-                    BusinessDetailSections(business: business, detail: detail)
-                } else if let offer = business.activeOffer {
-                    SectionCard(title: "Offer") {
-                        OfferRow(offer: offer)
+        ScrollView {
+            VStack(spacing: 0) {
+                BusinessHero(business: business, friends: friends)
+
+                VStack(spacing: 12) {
+                    // Inline rather than pinned, so it doesn't cut across the photo.
+                    DataSourceBanner(isInline: true)
+                    BusinessActions(business: business)
+                    BusinessProgramCard(
+                        business: business, card: app.store.card(forBusinessID: business.id), model: model)
+
+                    if let detail = model.detail {
+                        ForEach(detail.offers) { offer in
+                            OfferCard(offer: offer)
+                        }
+                    } else if let offer = business.activeOffer {
+                        OfferCard(offer: offer)
+                    }
+
+                    if !friends.isEmpty {
+                        FriendsCard(friends: friends)
+                    }
+
+                    if let detail = model.detail {
+                        GlassCard(title: "About") {
+                            Text(detail.description)
+                                .font(.subheadline)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        if detail.hours.contains(where: { $0.opens != nil }) {
+                            BusinessHoursSection(hours: detail.hours)
+                        }
+                    }
+
+                    switch model.phase {
+                    case .loading where model.detail == nil:
+                        ProgressView("Loading details")
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 8)
+                    case .failed(let message):
+                        Label(message, systemImage: "exclamationmark.triangle")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    default:
+                        EmptyView()
+                    }
+
+                    BusinessLocationSection(business: business)
+
+                    if let detail = model.detail {
+                        BusinessContactCard(detail: detail)
+                        Text(detail.terms)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 6)
+                            .padding(.top, 4)
                     }
                 }
-
-                switch model.phase {
-                case .loading where model.detail == nil:
-                    ProgressView("Loading details")
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
-                case .failed(let message):
-                    Label(message, systemImage: "exclamationmark.triangle")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                default:
-                    EmptyView()
-                }
-
-                BusinessLocationSection(business: business)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 28)
             }
-            .padding(16)
         }
-        .background(Color(.systemGroupedBackground))
-        .navigationTitle(business.name)
-        .dataSourceBanner()
+        .scrollIndicators(.hidden)
+        .ignoresSafeArea(edges: .top)
+        .tabBarClearance()
+        .background {
+            AmbientBackground(business: business)
+        }
     }
 }
 
-/// The parts of the page that need the full detail response.
-private struct BusinessDetailSections: View {
+/// The photo across the top, fading into the page, with the name and essentials centred under it.
+private struct BusinessHero: View {
     let business: BusinessSummary
+    let friends: [Friend]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            PlacePhoto(business: business)
+                .frame(height: 360)
+                .mask {
+                    LinearGradient(
+                        stops: [
+                            .init(color: .black, location: 0),
+                            .init(color: .black, location: 0.6),
+                            .init(color: .clear, location: 1),
+                        ],
+                        startPoint: .top, endPoint: .bottom)
+                }
+
+            VStack(spacing: 6) {
+                if !friends.isEmpty {
+                    FriendCluster(friends: friends)
+                        .padding(.bottom, 2)
+                }
+                Text(business.name)
+                    .font(.largeTitle.weight(.medium))
+                    .multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader)
+                Text(business.tagline)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                HStack(spacing: 6) {
+                    Text(business.category.displayName)
+                    if let distance = business.distanceMeters {
+                        Text("·").accessibilityHidden(true)
+                        Text(DistanceFormatting.walkingText(forMeters: distance))
+                    }
+                    if business.isOpenNow != nil {
+                        Text("·").accessibilityHidden(true)
+                        OpenStatusLabel(
+                            isOpenNow: business.isOpenNow, todayHours: business.todayHours, showsHours: false)
+                    }
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .accessibilityElement(children: .combine)
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, -44)
+            .padding(.bottom, 20)
+        }
+    }
+}
+
+/// Directions, Share and Save, side by side on one piece of glass.
+private struct BusinessActions: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.openURL) private var openURL
+    let business: BusinessSummary
+
+    var body: some View {
+        let isFavorite = app.isFavorite(business.id)
+        HStack(spacing: 0) {
+            actionButton("Directions", systemImage: "arrow.triangle.turn.up.right.diamond.fill") {
+                if let url = BusinessLocationSection.directionsURL(for: business) {
+                    openURL(url)
+                }
+            }
+            Divider().frame(height: 30)
+            ShareLink(
+                item: "\(business.name) on Loop: \(business.program.summary).",
+                subject: Text(business.name)
+            ) {
+                actionLabel("Share", systemImage: "square.and.arrow.up")
+            }
+            .buttonStyle(.plain)
+            Divider().frame(height: 30)
+            actionButton(isFavorite ? "Saved" : "Save", systemImage: isFavorite ? "heart.fill" : "heart") {
+                app.toggleFavorite(business.id)
+            }
+            .sensoryFeedback(.selection, trigger: isFavorite)
+        }
+        .padding(.vertical, 4)
+        .glassSurface(in: .rect(cornerRadius: 26, style: .continuous))
+    }
+
+    private func actionButton(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            actionLabel(title, systemImage: systemImage)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func actionLabel(_ title: String, systemImage: String) -> some View {
+        VStack(spacing: 4) {
+            Image(systemName: systemImage)
+                .font(.body.weight(.medium))
+            Text(title)
+                .font(.caption.weight(.medium))
+        }
+        .frame(maxWidth: .infinity, minHeight: 54)
+        .contentShape(.rect)
+    }
+}
+
+/// An offer the business is running.
+private struct OfferCard: View {
+    let offer: Offer
+
+    var body: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Offer")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.orange)
+                Text(offer.title)
+                    .font(.title3.weight(.semibold))
+                Text(offer.description)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                OfferEndText(endsAt: offer.endsAt)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 2)
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+/// Which friends have been, like a guest list.
+private struct FriendsCard: View {
+    let friends: [Friend]
+
+    var body: some View {
+        GlassCard {
+            VStack(spacing: 8) {
+                FriendCluster(friends: friends)
+                if let summary = FriendsSummary.text(for: friends) {
+                    Text(summary)
+                        .font(.subheadline.weight(.medium))
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+/// Phone and website, when the business has shared them.
+private struct BusinessContactCard: View {
     let detail: BusinessDetail
 
     var body: some View {
-        if !detail.offers.isEmpty {
-            SectionCard(title: detail.offers.count == 1 ? "Offer" : "Offers") {
-                ForEach(detail.offers) { offer in
-                    OfferRow(offer: offer)
-                }
-            }
-        }
-
-        SectionCard(title: "About") {
-            Text(detail.description)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-
-        if detail.hours.contains(where: { $0.opens != nil }) {
-            BusinessHoursSection(hours: detail.hours)
-        }
-
         if detail.phone != nil || detail.website != nil {
-            SectionCard(title: "Contact") {
+            GlassCard(title: "Contact") {
                 if let phone = detail.phone, let url = phoneURL(for: phone) {
                     Link(destination: url) {
                         Label(phone, systemImage: "phone.fill")
@@ -183,13 +310,6 @@ private struct BusinessDetailSections: View {
             }
             .font(.subheadline)
         }
-
-        SectionCard(title: "Program terms") {
-            Text(detail.terms)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
     }
 
     private func phoneURL(for phone: String) -> URL? {
@@ -199,18 +319,18 @@ private struct BusinessDetailSections: View {
 }
 
 #Preview("Business page") {
-    let app = AppModel.preview()
+    let app = AppModel.preview(source: .sample)
     return NavigationStack {
-        BusinessDetailView(businessID: "biz_rise_crumb", store: app.store)
+        BusinessDetailView(businessID: "biz_tidewater_tea", store: app.store)
             .loopRouteDestinations()
     }
     .environment(app)
 }
 
-#Preview("Business page, member") {
-    let app = AppModel.preview()
+#Preview("Business page, not joined") {
+    let app = AppModel.preview(source: .sample)
     return NavigationStack {
-        BusinessDetailView(businessID: "biz_library_cafe", store: app.store)
+        BusinessDetailView(businessID: "biz_rise_crumb", store: app.store)
             .loopRouteDestinations()
     }
     .environment(app)
