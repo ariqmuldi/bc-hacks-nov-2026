@@ -3,7 +3,7 @@ import { and, desc, eq, gte, lt } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { competitorPosts, competitors, creators, type Competitor, type CompetitorPost } from "@/lib/db/schema";
 import { newId } from "@/lib/ids";
-import { instagramFor } from "@/lib/instagram";
+import { instagramFor, type InstagramClient } from "@/lib/instagram";
 import { median } from "@/lib/utils";
 
 const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
@@ -48,47 +48,63 @@ export async function refreshCompetitors(creatorId: string): Promise<void> {
   const client = instagramFor(creator);
   const cutoff = new Date(Date.now() - THIRTY_DAYS);
 
-  for (const competitor of await listCompetitors(creatorId)) {
-    const found = await client.discover(competitor.igUsername);
-    if (!found.ok) {
-      await db
-        .update(competitors)
-        .set({ status: "unavailable", statusDetail: found.reason, lastFetchedAt: new Date() })
-        .where(eq(competitors.id, competitor.id));
-      continue;
+  const seen = new Set<string>();
+  // An account added while this is running is picked up before it finishes.
+  for (let pass = 0; pass < 3; pass += 1) {
+    const batch = (await listCompetitors(creatorId)).filter((competitor) => !seen.has(competitor.id));
+    if (batch.length === 0) break;
+    for (const competitor of batch) {
+      seen.add(competitor.id);
+      await refreshCompetitor(creatorId, client, competitor, cutoff);
     }
-    const accountMedian = Math.max(1, Math.round(median(found.posts.map((post) => post.views))));
-    const recent = found.posts.filter((post) => post.postedAt >= cutoff);
-    for (const post of recent) {
-      const values = {
-        caption: post.caption,
-        permalink: post.permalink,
-        views: post.views,
-        likes: post.likes,
-        comments: post.comments,
-        postedAt: post.postedAt,
-        outlierScore: Number((post.views / accountMedian).toFixed(2)),
-      };
-      await db
-        .insert(competitorPosts)
-        .values({ id: newId("cp"), competitorId: competitor.id, creatorId, igMediaId: post.igMediaId, ...values })
-        .onConflictDoUpdate({ target: [competitorPosts.competitorId, competitorPosts.igMediaId], set: values });
-    }
-    // The feed is a rolling 30 days.
-    await db
-      .delete(competitorPosts)
-      .where(and(eq(competitorPosts.competitorId, competitor.id), lt(competitorPosts.postedAt, cutoff)));
+  }
+}
+
+async function refreshCompetitor(
+  creatorId: string,
+  client: InstagramClient,
+  competitor: Competitor,
+  cutoff: Date,
+): Promise<void> {
+  const found = await client.discover(competitor.igUsername);
+  if (!found.ok) {
     await db
       .update(competitors)
-      .set({
-        status: "ok",
-        statusDetail: found.posts.length === 0 ? "No recent video posts with public view counts." : null,
-        followers: found.followers,
-        medianViews: accountMedian,
-        lastFetchedAt: new Date(),
-      })
+      .set({ status: "unavailable", statusDetail: found.reason, lastFetchedAt: new Date() })
       .where(eq(competitors.id, competitor.id));
+    return;
   }
+  const accountMedian = Math.max(1, Math.round(median(found.posts.map((post) => post.views))));
+  const recent = found.posts.filter((post) => post.postedAt >= cutoff);
+  for (const post of recent) {
+    const values = {
+      caption: post.caption,
+      permalink: post.permalink,
+      views: post.views,
+      likes: post.likes,
+      comments: post.comments,
+      postedAt: post.postedAt,
+      outlierScore: Number((post.views / accountMedian).toFixed(2)),
+    };
+    await db
+      .insert(competitorPosts)
+      .values({ id: newId("cp"), competitorId: competitor.id, creatorId, igMediaId: post.igMediaId, ...values })
+      .onConflictDoUpdate({ target: [competitorPosts.competitorId, competitorPosts.igMediaId], set: values });
+  }
+  // The feed is a rolling 30 days.
+  await db
+    .delete(competitorPosts)
+    .where(and(eq(competitorPosts.competitorId, competitor.id), lt(competitorPosts.postedAt, cutoff)));
+  await db
+    .update(competitors)
+    .set({
+      status: "ok",
+      statusDetail: found.posts.length === 0 ? "No recent video posts with public view counts." : null,
+      followers: found.followers,
+      medianViews: accountMedian,
+      lastFetchedAt: new Date(),
+    })
+    .where(eq(competitors.id, competitor.id));
 }
 
 export type OutlierPost = CompetitorPost & { username: string; accountMedian: number };

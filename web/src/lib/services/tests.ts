@@ -181,13 +181,19 @@ export async function postTest(testId: string): Promise<void> {
   const after = await db.select().from(trialPosts).where(eq(trialPosts.testId, testId));
   const published = after.filter((post) => post.status === "published");
   if (published.length === 0) {
+    // Nothing went out, so undo the approval. The batch can be approved again once the cause is fixed.
     const reason = after.find((post) => post.error)?.error ?? "None of the variants could be posted.";
-    await db.update(tests).set({ status: "failed", error: reason }).where(eq(tests.id, testId));
+    await db.delete(tests).where(eq(tests.id, testId));
+    await db
+      .update(variants)
+      .set({ status: "ready" })
+      .where(and(eq(variants.projectId, project.id), eq(variants.status, "approved")));
+    await db.update(projects).set({ status: "review", updatedAt: new Date() }).where(eq(projects.id, project.id));
     await notify(creator.id, {
       kind: "problem",
       title: `Couldn't post "${project.title}" for testing`,
       body: reason,
-      href: `/projects/${project.id}/test`,
+      href: `/projects/${project.id}/variants`,
     });
     throw new FatalJobError(reason);
   }
@@ -330,6 +336,8 @@ export type TestView = {
   hours: number | null;
   checkpoints: Array<{ hours: number; done: boolean; dueAt: Date | null }>;
   failedPosts: TrialPost[];
+  /** When this view was read, for showing how long until the next check-in. */
+  asOf: Date;
 };
 
 /** Everything the test screen shows: variants ranked on the chosen metric, with their history. */
@@ -392,6 +400,7 @@ export async function testView(project: Project): Promise<TestView | null> {
       dueAt: test.postedAt ? new Date(test.postedAt.getTime() + mark * test.hourMs) : null,
     })),
     failedPosts: posts.filter((post) => post.status === "failed"),
+    asOf: new Date(),
   };
 }
 

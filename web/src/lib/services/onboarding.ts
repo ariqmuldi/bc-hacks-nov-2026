@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { labelReels } from "@/lib/ai/writing";
 import { encryptJson } from "@/lib/crypto";
 import { db } from "@/lib/db";
@@ -15,9 +15,27 @@ import type { ProfileAnswers } from "@/types/domain";
 import { addCompetitors } from "./competitors";
 import { recomputeMedian, saveAnswers } from "./profile";
 
+/**
+ * Prepares for a (re)connection. Reels imported from one account don't belong
+ * in another account's library or median, so a change of account clears them.
+ * Returns the step to continue from: someone who already finished onboarding
+ * stays finished and just gets their reels re-imported.
+ */
+async function prepareConnection(creatorId: string, nextIgUserId: string): Promise<"import" | "done"> {
+  const [creator] = await db
+    .select({ igUserId: creators.igUserId, step: creators.onboardingStep })
+    .from(creators)
+    .where(eq(creators.id, creatorId));
+  if (creator?.igUserId && creator.igUserId !== nextIgUserId) {
+    await db.delete(reels).where(and(eq(reels.creatorId, creatorId), isNull(reels.variantId)));
+  }
+  return creator?.step === "done" ? "done" : "import";
+}
+
 /** Connects a made-up account so the product can be used without a Meta app. */
 export async function connectSimulated(creatorId: string, personaKey: string): Promise<void> {
   const persona = personaByKey(personaKey);
+  const onboardingStep = await prepareConnection(creatorId, simulatedUserId(persona.key));
   await db
     .update(creators)
     .set({
@@ -27,13 +45,14 @@ export async function connectSimulated(creatorId: string, personaKey: string): P
       igFollowers: persona.followers,
       fbPageId: null,
       tokensEnc: null,
-      onboardingStep: "import",
+      onboardingStep,
     })
     .where(eq(creators.id, creatorId));
   await enqueue("onboarding.import", { creatorId }, { creatorId, dedupeKey: `import:${creatorId}` });
 }
 
 export async function connectLive(creatorId: string, account: IgAccount, tokens: StoredTokens): Promise<void> {
+  const onboardingStep = await prepareConnection(creatorId, account.igUserId);
   await db
     .update(creators)
     .set({
@@ -43,7 +62,7 @@ export async function connectLive(creatorId: string, account: IgAccount, tokens:
       igFollowers: account.followers,
       fbPageId: account.fbPageId,
       tokensEnc: encryptJson(tokens),
-      onboardingStep: "import",
+      onboardingStep,
     })
     .where(eq(creators.id, creatorId));
   await enqueue("onboarding.import", { creatorId }, { creatorId, dedupeKey: `import:${creatorId}` });

@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { assets, ideas, projects, reels, shots, type Project, type Shot } from "@/lib/db/schema";
 import { newId } from "@/lib/ids";
 import { enqueue } from "@/lib/jobs/queue";
+import { removePrefix } from "@/lib/storage";
 import { clamp } from "@/lib/utils";
 import type { ReelFormat, Script, VariantAxes } from "@/types/domain";
 import { profileContext } from "./profile";
@@ -230,6 +231,16 @@ export async function setShotDone(creatorId: string, shotId: string, done: boole
     .innerJoin(projects, eq(projects.id, shots.projectId))
     .where(and(eq(shots.id, shotId), eq(projects.creatorId, creatorId)));
   if (row) await db.update(shots).set({ done }).where(eq(shots.id, shotId));
+}
+
+/** Deletes a project that has not been posted, with its variants and renders. Uploaded clips stay in the library. */
+export async function deleteProject(creatorId: string, projectId: string): Promise<boolean> {
+  const project = await getProject(creatorId, projectId);
+  if (!project || ["testing", "decided", "pushed"].includes(project.status)) return false;
+  await db.update(assets).set({ projectId: null, shotId: null }).where(eq(assets.projectId, projectId));
+  await db.delete(projects).where(eq(projects.id, projectId));
+  await removePrefix(`${creatorId}/variants/${projectId}`);
+  return true;
 }
 
 export async function updateTestSetup(

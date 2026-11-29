@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { and, eq, gt } from "drizzle-orm";
 import { randomToken, sha256 } from "@/lib/crypto";
 import { db, ensureDatabase } from "@/lib/db";
@@ -39,6 +40,9 @@ export async function destroySession(): Promise<void> {
 export const getCurrentCreator = cache(async (): Promise<Creator | null> => {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
+  // The lookup depends on the clock and the database, so it must wait for a
+  // real request. Without this, Next's prefetch render would run it early.
+  await connection();
   await ensureDatabase();
   const rows = await db
     .select({ creator: creators })

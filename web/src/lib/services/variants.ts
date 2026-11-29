@@ -82,6 +82,8 @@ export async function trendingTracks(creatorId: string) {
 
 function plannerClips(clips: Asset[], shotBeat: Map<string, string>): PlannerClip[] {
   return clips
+    // Only clips placed on a shot are used. Anything in the unmatched tray stays out of the cut.
+    .filter((asset) => asset.shotId && shotBeat.has(asset.shotId))
     .filter((asset) => asset.status === "ready" && asset.duration && (asset.kind === "a_roll" || asset.kind === "b_roll"))
     .map((asset, index) => ({
       assetId: asset.id,

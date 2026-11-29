@@ -57,7 +57,7 @@ export function DemoLoop() {
   const maxViews = TILES[WINNER].views;
 
   return (
-    <figure className="w-full">
+    <figure className="w-full max-w-3xl">
       <div className="relative overflow-hidden rounded-[2rem] bg-night p-4 shadow-lift sm:p-6">
         <div
           className={cn(

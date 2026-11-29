@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { creators, variants, type Job } from "@/lib/db/schema";
 import { ingestProject } from "@/lib/services/assets";
 import { refreshCompetitors } from "@/lib/services/competitors";
+import { prepareDemoProject } from "@/lib/services/demo";
 import { generateFaceless, runAutopilot } from "@/lib/services/faceless";
 import { generateIdeas } from "@/lib/services/ideas";
 import { notify } from "@/lib/services/notifications";
@@ -48,6 +49,7 @@ export const handlers: Record<JobType, JobHandler> = {
   "variant.render": (job) => renderVariant(text(job, "variantId")),
   "test.post": (job) => postTest(text(job, "testId")),
   "test.checkpoint": (job) => runCheckpoint(text(job, "testId"), Number(job.payload.hours)),
+  "demo.prepare": (job) => prepareDemoProject(text(job, "creatorId"), text(job, "projectId")),
   "faceless.generate": async (job) => {
     const creatorId = text(job, "creatorId");
     const format = typeof job.payload.format === "string" ? (job.payload.format as FacelessFormat) : undefined;

@@ -85,7 +85,7 @@ export function variantQuality(
     const value = axes[axis as keyof VariantAxes];
     quality += (effects[value] ?? 0) + lean(creatorId, `${axis}:${value}`, 0.04);
   }
-  quality += gaussian(rng(`${seed}:noise`)) * 0.12;
+  quality += gaussian(rng(`${seed}:noise`)) * 0.09;
   return { quality, hook };
 }
 
@@ -119,10 +119,10 @@ export function simulateMetrics(input: {
     0.2,
     0.95,
   );
-  const likeRate = clamp(0.045 + quality * 0.05 + gaussian(random) * 0.006, 0.01, 0.2);
-  const shareRate = clamp(0.009 + quality * 0.02 + gaussian(random) * 0.002, 0.001, 0.08);
-  const saveRate = clamp(0.012 + quality * 0.02 + gaussian(random) * 0.003, 0.002, 0.1);
-  const commentRate = clamp(0.004 + quality * 0.004 + gaussian(random) * 0.001, 0.0005, 0.03);
+  const likeRate = clamp(0.045 + quality * 0.02 + gaussian(random) * 0.004, 0.01, 0.2);
+  const shareRate = clamp(0.009 + quality * 0.006 + gaussian(random) * 0.0008, 0.001, 0.08);
+  const saveRate = clamp(0.012 + quality * 0.008 + gaussian(random) * 0.0012, 0.002, 0.1);
+  const commentRate = clamp(0.004 + quality * 0.002 + gaussian(random) * 0.0005, 0.0005, 0.03);
 
   return {
     views,

@@ -67,7 +67,7 @@ export class SimulatedInstagramClient implements InstagramClient {
       const quality =
         (topicLean.get(post.topic) ?? 0) +
         hookEffect(this.creatorId, `script:${post.hookType}`, post.hookType) * 1.6 +
-        gaussian(random) * 0.42;
+        gaussian(random) * 0.5;
       const views = Math.max(300, Math.round(this.persona.medianViews * Math.exp(quality)));
       const durationSec = Math.round(18 + random() * 26);
       reels.push({
@@ -108,7 +108,7 @@ export class SimulatedInstagramClient implements InstagramClient {
     const outliers = new Set([Math.floor(random() * count), Math.floor(random() * count), Math.floor(random() * count)]);
     for (let index = 0; index < count; index += 1) {
       const post = pick(random, this.persona.competitorPosts);
-      const boost = outliers.has(index) ? 1.4 + random() * 1.3 : 0;
+      const boost = outliers.has(index) ? 1.1 + random() * 1.0 : 0;
       const views = Math.max(200, Math.round(medianViews * Math.exp(gaussian(random) * 0.45 + boost)));
       posts.push({
         igMediaId: `sim_${handle}_${index}`,

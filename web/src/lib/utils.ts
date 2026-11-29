@@ -1,7 +1,27 @@
+import { extendTailwindMerge } from "tailwind-merge";
+
 // Small helpers that are safe on both the server and the client.
 
+// Teaches the class merger about the theme tokens in globals.css, so that a
+// class passed to a component replaces the component's own (for example
+// `bg-lime` over a card's `bg-surface`).
+const merge = extendTailwindMerge({
+  extend: {
+    theme: {
+      color: [
+        "paper", "surface", "wash", "ink", "ink-soft", "muted", "line", "line-strong", "lime",
+        "lime-wash", "lime-deep", "coral", "coral-wash", "coral-deep", "sky", "sky-wash", "night",
+      ],
+      shadow: ["card", "lift"],
+      font: ["display"],
+      animate: ["rise", "pulse-dot", "shimmer"],
+    },
+  },
+});
+
+/** Joins class names, dropping falsy ones. Later classes win over earlier ones that set the same thing. */
 export function cn(...parts: Array<string | false | null | undefined>): string {
-  return parts.filter(Boolean).join(" ");
+  return merge(parts.filter(Boolean).join(" "));
 }
 
 /** 1234 -> "1.2K", 1250000 -> "1.3M". */

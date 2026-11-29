@@ -17,7 +17,8 @@ export type JobType =
   | "variant.render"
   | "test.post"
   | "test.checkpoint"
-  | "faceless.generate";
+  | "faceless.generate"
+  | "demo.prepare";
 
 export type EnqueueOptions = {
   runAt?: Date;

@@ -16,12 +16,12 @@ export default function LandingPage() {
         </Link>
       </header>
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center gap-12 px-5 pt-8 pb-16 sm:px-8 sm:pt-14">
-        <section className="flex max-w-3xl flex-col items-center gap-6 text-center">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center gap-10 px-5 pt-6 pb-16 sm:px-8 sm:pt-8">
+        <section className="flex max-w-3xl flex-col items-center gap-5 text-center">
           <p className="rounded-full border border-line-strong px-3 py-1 font-mono text-[11px] tracking-[0.14em] text-muted uppercase">
             A/B testing for short-form video
           </p>
-          <h1 className="font-display text-[3.25rem] leading-[0.95] tracking-tight text-ink sm:text-8xl">
+          <h1 className="font-display text-[3.25rem] leading-[0.95] tracking-tight text-ink sm:text-7xl lg:text-[5.25rem]">
             Film it once.
             <br />
             <span className="italic">Test it twelve ways.</span>

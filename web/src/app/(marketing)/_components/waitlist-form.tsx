@@ -35,9 +35,9 @@ export function WaitlistForm() {
           required
           autoComplete="email"
           placeholder="you@example.com"
-          className="h-11 min-w-0 flex-1 rounded-full bg-transparent px-4 text-[15px] text-ink placeholder:text-muted focus:outline-none"
+          className="h-12 min-w-0 flex-1 rounded-full bg-transparent px-4 text-[15px] text-ink placeholder:text-muted focus:outline-none"
         />
-        <SubmitButton size="lg" className="h-11" pendingLabel="Joining…">
+        <SubmitButton size="lg" pendingLabel="Joining…">
           Join the waitlist
         </SubmitButton>
       </div>
