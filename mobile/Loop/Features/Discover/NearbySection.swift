@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// Every place nearby, nearest first, as a grid of photos.
+/// Every place nearby, nearest first, as a grid of photos that can be narrowed to one category.
 struct NearbySection: View {
     @Environment(AppModel.self) private var app
     let businesses: [BusinessSummary]
+    @State private var category: BusinessCategory?
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
@@ -22,15 +23,26 @@ struct NearbySection: View {
             }
             .padding(.horizontal, 2)
 
+            CategoryChips(categories: FeedComposer.categories(in: businesses), selection: $category)
+                .padding(.bottom, 2)
+
             LazyVGrid(columns: columns, alignment: .leading, spacing: 18) {
-                ForEach(businesses) { business in
+                ForEach(shown) { business in
                     NavigationLink(value: Route.business(id: business.id)) {
                         NearbyTile(business: business, friends: app.friends(visiting: business))
                     }
                     .buttonStyle(.plain)
                 }
             }
+            .animation(.snappy(duration: 0.3), value: category)
         }
+    }
+}
+
+extension NearbySection {
+    /// The places in the chosen category, nearest first.
+    fileprivate var shown: [BusinessSummary] {
+        FeedComposer.results(businesses: businesses, filter: DiscoverFilter(category: category), favoriteIDs: [])
     }
 }
 
