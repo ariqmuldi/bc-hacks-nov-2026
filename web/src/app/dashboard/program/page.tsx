@@ -1,7 +1,6 @@
 import { Plus, Tag } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { LinkButton } from "@/components/ui/button";
 import { Badge, Card, CardBody, CardHeader, EmptyState, PageHeader, PageSkeleton } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -48,11 +47,6 @@ async function ProgramAndOffers() {
       <PageHeader
         title="Program & offers"
         description="The rules of your stamp card, and time-limited offers that apply automatically at the tap."
-        actions={
-          <LinkButton href="/dashboard/card" variant="secondary">
-            Edit card design
-          </LinkButton>
-        }
       />
 
       <Card>

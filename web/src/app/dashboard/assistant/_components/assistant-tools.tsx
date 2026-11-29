@@ -23,9 +23,7 @@ export function DigestCard({ initial, aiOn }: { initial: Digest; aiOn: boolean }
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xl font-semibold tracking-tight text-ink">{digest.headline}</p>
-          <p className="mt-0.5 text-[13px] text-muted">
-            {digest.source === "ai" ? "Written by AI from your numbers below." : "Built from your numbers by fixed rules."}
-          </p>
+          {digest.source === "ai" ? <p className="mt-0.5 text-[13px] text-muted">Written by AI from your numbers.</p> : null}
         </div>
         {aiOn ? (
           <Button

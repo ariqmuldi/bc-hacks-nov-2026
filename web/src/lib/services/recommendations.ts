@@ -132,7 +132,7 @@ export async function recommendations(
   }
 
   for (const entry of stats) {
-    if (entry.winner && entry.winner.confidence !== "none" && entry.campaign.status === "active") {
+    if (entry.winner && (entry.winner.confidence === "medium" || entry.winner.confidence === "high") && entry.campaign.status === "active") {
       const winner = entry.variants.find((variant) => variant.id === entry.winner?.winnerId);
       const other = entry.variants.find((variant) => variant.id !== entry.winner?.winnerId);
       if (winner && other && winner.rate > other.rate) {

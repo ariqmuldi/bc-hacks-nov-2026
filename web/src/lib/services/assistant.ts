@@ -99,7 +99,7 @@ export function ruleDigest(business: Business, program: Program, facts: DigestFa
   const reward = rewardInSentence(program.rewardTitle);
   const points: string[] = [
     `${facts.visits.toLocaleString("en-CA")} member visits in the last 7 days, ${changePhrase(facts.visitsChange)}, worth about ${formatMoney(facts.revenueCents)}.`,
-    `${facts.newMembers} new ${facts.newMembers === 1 ? "member" : "members"} joined. You now have ${facts.activeMembers.toLocaleString("en-CA")} active cards.`,
+    `${facts.newMembers} new ${facts.newMembers === 1 ? "member" : "members"} joined.`,
   ];
   if (facts.busiest && facts.slowest) {
     points.push(`${facts.busiest} is your busiest hour. ${facts.slowest} is your quietest.`);

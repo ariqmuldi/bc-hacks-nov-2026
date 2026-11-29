@@ -92,9 +92,9 @@ export function ProgramForm({ initial }: { initial: ProgramFormValues }) {
     <div className="flex flex-col gap-6">
       <fieldset className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <legend className="mb-3 text-sm font-semibold text-ink">The card</legend>
-        {input("name", "Card name", { hint: "Shown as the card's title, like \"Coffee card\".", maxLength: 40 })}
-        {input("stampsRequired", "Stamps for a reward", { inputMode: "numeric", hint: "A full card earns the reward." })}
-        {input("stampsPerVisit", "Stamps per visit", { inputMode: "numeric", hint: "Usually 1." })}
+        {input("name", "Card name", { maxLength: 40 })}
+        {input("stampsRequired", "Stamps for a reward", { inputMode: "numeric" })}
+        {input("stampsPerVisit", "Stamps per visit", { inputMode: "numeric" })}
         {input("welcomeStamps", "Welcome stamps", {
           inputMode: "numeric",
           hint: "Already on the card when someone joins. 1 gets people started.",
@@ -103,7 +103,7 @@ export function ProgramForm({ initial }: { initial: ProgramFormValues }) {
 
       <fieldset className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <legend className="mb-3 text-sm font-semibold text-ink">The reward</legend>
-        {input("rewardTitle", "Reward", { hint: "What a full card earns, like \"Free coffee\".", maxLength: 40 })}
+        {input("rewardTitle", "Reward", { maxLength: 40 })}
         {input("rewardValue", "Worth to the customer", {
           inputMode: "decimal",
           prefix: "$",

@@ -1,12 +1,10 @@
-import { Lightbulb, Megaphone, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { LinkButton } from "@/components/ui/button";
 import { Badge, Card, CardBody, CardHeader, PageHeader, PageSkeleton } from "@/components/ui/card";
 import { requireBusiness } from "@/lib/auth/dal";
 import { getDb } from "@/lib/db/client";
 import { AI_MODEL, COPY_GOALS, COPY_GOAL_INFO, aiConfigured, digestFacts, ruleDigest } from "@/lib/services/assistant";
-import { recommendations } from "@/lib/services/recommendations";
 import { Copywriter, DigestCard } from "./_components/assistant-tools";
 
 export const metadata: Metadata = { title: "Assistant" };
@@ -14,10 +12,7 @@ export const metadata: Metadata = { title: "Assistant" };
 export default function AssistantPage() {
   return (
     <>
-      <PageHeader
-        title="Assistant"
-        description="A marketing helper for owners who don't have time to be marketers. It reads your numbers, suggests what to send, and drafts the words. You always approve before anything goes out."
-      />
+      <PageHeader title="Assistant" />
       <Suspense fallback={<PageSkeleton />}>
         <Assistant />
       </Suspense>
@@ -31,7 +26,6 @@ async function Assistant() {
   const now = new Date();
   const facts = await digestFacts(db, business, program, now);
   const digest = ruleDigest(business, program, facts);
-  const suggestions = await recommendations(db, business, program, now);
   const aiOn = aiConfigured();
 
   return (
@@ -42,45 +36,8 @@ async function Assistant() {
           action={aiOn ? <Badge tone="info">AI writing on · {AI_MODEL}</Badge> : <Badge>Built-in rules</Badge>}
         />
         <CardBody>
-          <DigestCard initial={digest} aiOn={aiOn} />
-        </CardBody>
-      </Card>
-
-      <Card>
-        <CardHeader
-          title="What to do next"
-          description="Each suggestion comes from your customers' behavior, with the number that triggered it."
-        />
-        <CardBody className="flex flex-col gap-3">
-          {suggestions.length === 0 ? (
-            <p className="py-6 text-center text-[13px] text-muted">
-              Nothing needs attention. Your automations are covering the customers who need a nudge.
-            </p>
-          ) : (
-            suggestions.map((item) => (
-              <div key={item.id} className="flex flex-wrap items-start gap-3 rounded-xl border border-line p-4">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sunken text-ink-2">
-                  {item.kind === "campaign" ? (
-                    <Megaphone className="size-4" aria-hidden="true" />
-                  ) : (
-                    <Lightbulb className="size-4" aria-hidden="true" />
-                  )}
-                </span>
-                <div className="min-w-0 flex-1 basis-64">
-                  <p className="text-sm font-medium text-ink">{item.title}</p>
-                  <p className="mt-0.5 text-[13px] text-muted">{item.body}</p>
-                  {item.impact ? (
-                    <Badge tone="good" className="mt-2">
-                      {item.impact}
-                    </Badge>
-                  ) : null}
-                </div>
-                <LinkButton href={item.action.href} variant="secondary" size="sm">
-                  {item.action.label}
-                </LinkButton>
-              </div>
-            ))
-          )}
+          {/* Only the week-over-week lines; the rest is on Home, Customers and Analytics. */}
+          <DigestCard initial={{ ...digest, points: digest.points.slice(0, 2) }} aiOn={aiOn} />
         </CardBody>
       </Card>
 

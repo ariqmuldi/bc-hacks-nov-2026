@@ -1,3 +1,4 @@
+import { describeLogEvent } from "./event-text";
 import { describe, expect, it } from "vitest";
 import { contrastRatio, designWarnings, defaultDesign } from "./defaults";
 import { bucketOf, decideSend, isHoldout, pickVariant } from "./guardrails";
@@ -256,5 +257,16 @@ describe("NTAG 424 secure tags", () => {
       ok: false,
       reason: "malformed",
     });
+  });
+});
+
+describe("activity log text", () => {
+  const stamp = { type: "stamp" as const, stampsDelta: 1, amountCents: 700, source: "staff", reason: null, meta: null, tapKeyId: null };
+
+  it("leaves out what the other columns show", () => {
+    expect(describeLogEvent(stamp)).toMatchObject({ title: "Stamp", detail: null });
+    expect(describeLogEvent({ ...stamp, meta: { offerTitle: "Double day", bonusStamps: 1 } }).detail).toBe("Double day");
+    expect(describeLogEvent({ ...stamp, type: "adjust", reason: "Forgot" }).detail).toBe("Forgot");
+    expect(describeLogEvent({ ...stamp, type: "join", source: "qr", tapKeyId: "tk_1" }).detail).toBe("QR poster");
   });
 });

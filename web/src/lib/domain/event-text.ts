@@ -88,6 +88,22 @@ export function describeEvent(event: Input): EventText {
   }
 }
 
+/** The activity table has its own Stamps, Order and Who columns, so don't repeat them. */
+export function describeLogEvent(event: Input & { tapKeyId: string | null }): EventText {
+  const text = describeEvent(event);
+  if (event.type === "stamp") {
+    const offer = (event.meta?.bonusStamps ?? 0) > 0 ? (event.meta?.offerTitle ?? null) : null;
+    return { ...text, title: "Stamp", detail: offer };
+  }
+  if (event.type === "adjust") return { ...text, title: "Changed by hand" };
+  if (event.type === "join") {
+    // Without a tap key, "Who" already shows how they joined.
+    const detail = event.tapKeyId && event.source !== "tap" ? sourceLabel(event.source) : null;
+    return { ...text, detail };
+  }
+  return text;
+}
+
 export const EVENT_FILTERS: Array<{ key: string; label: string; types: EventKind[] }> = [
   { key: "all", label: "Everything", types: [] },
   { key: "visits", label: "Stamps", types: ["stamp"] },

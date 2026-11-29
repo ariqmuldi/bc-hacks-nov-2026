@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import type { ReactNode } from "react";
 import { Badge, Card, CardBody, CardHeader, PageSkeleton } from "@/components/ui/card";
 import type { BadgeTone } from "@/components/ui/card";
+import { MoreMenu } from "@/components/ui/more-menu";
 import { WalletCard } from "@/components/wallet-card";
 import { requireBusiness } from "@/lib/auth/dal";
 import { cn } from "@/lib/cn";
@@ -97,6 +98,9 @@ async function Profile({ params }: Pick<PageProps<"/dashboard/customers/[id]">, 
   const name = customerName(card.displayName, card.scanCode);
   const tz = business.timezone;
   const readyRewards = profile.rewards.filter((reward) => rewardStatus(reward, now, tz).ready);
+  const segments = summary.segments.filter((segment) => segment !== summary.lifecycle && segment !== "removed");
+  const mainSegment = (["reward_waiting", "close_to_reward"] as const).find((segment) => segments.includes(segment));
+  const otherSegments = segments.filter((segment) => segment !== mainSegment);
 
   return (
     <>
@@ -109,12 +113,13 @@ async function Profile({ params }: Pick<PageProps<"/dashboard/customers/[id]">, 
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold tracking-tight text-ink">{name}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              {summary.removed ? <Badge>Card removed</Badge> : <LifecycleBadge lifecycle={summary.lifecycle} />}
-              {summary.segments
-                .filter((segment) => segment !== summary.lifecycle && segment !== "removed")
-                .map((segment) => (
-                  <SegmentBadge key={segment} segment={segment} />
-                ))}
+              {summary.removed ? (
+                <Badge>Card removed</Badge>
+              ) : mainSegment ? (
+                <SegmentBadge segment={mainSegment} />
+              ) : (
+                <LifecycleBadge lifecycle={summary.lifecycle} />
+              )}
               {summary.blocked ? <Badge tone="bad">Blocked</Badge> : null}
               {!card.marketingOptIn ? (
                 <Badge>
@@ -137,7 +142,9 @@ async function Profile({ params }: Pick<PageProps<"/dashboard/customers/[id]">, 
               capPerWeek={business.settings.marketingCapPerWeek}
               disabled={summary.removed}
             />
-            <BlockDialog cardId={card.id} blocked={summary.blocked} />
+            <MoreMenu label="More actions">
+              <BlockDialog cardId={card.id} blocked={summary.blocked} />
+            </MoreMenu>
           </div>
         </header>
       </div>
@@ -150,7 +157,7 @@ async function Profile({ params }: Pick<PageProps<"/dashboard/customers/[id]">, 
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
         <div className="flex flex-col gap-4">
-          <div>
+          <div className="mx-auto w-full max-w-[340px] [zoom:0.65]">
             <WalletCard
               design={business.design}
               businessName={business.name}
@@ -192,11 +199,17 @@ async function Profile({ params }: Pick<PageProps<"/dashboard/customers/[id]">, 
                   value={formatShortDate(card.joinedAt, tz)}
                   note={SOURCE_NAMES[card.source] ?? card.source}
                 />
-                <Fact
-                  label="Rewards"
-                  value={`${summary.rewardsAvailable} ready`}
-                  note={`${summary.rewardsRedeemed} redeemed · ${formatNumber(card.lifetimeStamps)} stamps ever`}
-                />
+                {mainSegment || otherSegments.length > 0 ? (
+                  <div className="col-span-2">
+                    <dt className="text-xs text-muted">Also in</dt>
+                    <dd className="mt-1 flex flex-wrap gap-1.5">
+                      {mainSegment && !summary.removed ? <LifecycleBadge lifecycle={summary.lifecycle} /> : null}
+                      {otherSegments.map((segment) => (
+                        <SegmentBadge key={segment} segment={segment} />
+                      ))}
+                    </dd>
+                  </div>
+                ) : null}
               </dl>
               {card.birthdayMonth || card.phone || card.email || card.removedAt ? (
                 <ul className="mt-4 flex flex-col gap-2 border-t border-line pt-4 text-[13px] text-ink-2">
@@ -225,11 +238,7 @@ async function Profile({ params }: Pick<PageProps<"/dashboard/customers/[id]">, 
                     </li>
                   ) : null}
                 </ul>
-              ) : (
-                <p className="mt-4 border-t border-line pt-4 text-[13px] text-muted">
-                  This customer joined without sharing a name, birthday or contact details. A card works without any of them.
-                </p>
-              )}
+              ) : null}
             </CardBody>
           </Card>
 
@@ -245,11 +254,7 @@ async function Profile({ params }: Pick<PageProps<"/dashboard/customers/[id]">, 
           <Card>
             <CardHeader
               title="Rewards"
-              description={
-                readyRewards.length > 0
-                  ? `${readyRewards.length} ready to use`
-                  : "Nothing waiting. A reward appears when they fill their card."
-              }
+              description={`${readyRewards.length > 0 ? `${readyRewards.length} ready to use` : "Nothing waiting"} · ${summary.rewardsRedeemed} redeemed · ${formatNumber(card.lifetimeStamps)} stamps ever`}
             />
             <CardBody className="flex flex-col gap-4">
               {profile.activeOffers.length > 0 ? (
