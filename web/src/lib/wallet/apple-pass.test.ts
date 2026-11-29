@@ -59,6 +59,9 @@ const program: Program = {
   dailyMaxStamps: 4,
   rewardExpiryDays: 90,
   terms: "One stamp per visit with any purchase.",
+  referralsEnabled: true,
+  referralFriendStamps: 1,
+  referralReferrerStamps: 1,
   createdAt: NOW,
   updatedAt: NOW,
 };
@@ -71,6 +74,7 @@ const card: Card = {
   serial: "5b1f0f0e-1111-4222-8333-444455556666",
   scanCode: "LP-7K2M-9QXD",
   accessToken: "access-token-for-web-card",
+  referralCode: "K7QX2MPA",
   walletAuthToken: "wallet-auth-token-0123456789",
   stamps: 7,
   lifetimeStamps: 17,

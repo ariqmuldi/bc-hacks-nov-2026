@@ -154,4 +154,7 @@ export type EventMeta = {
   rewardTitle?: string;
   valueCents?: number;
   note?: string;
+  /** On a referral_bonus event: whether this card was the invited friend or the inviter. */
+  referralRole?: "friend" | "referrer";
+  referralId?: string;
 };
