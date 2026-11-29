@@ -1,11 +1,14 @@
 "use server";
 
 import { and, asc, eq } from "drizzle-orm";
+import { refresh } from "next/cache";
 import { cookies } from "next/headers";
 import { requireBusiness } from "@/lib/auth/dal";
 import { DEVICE_COOKIE } from "@/lib/auth/cookies";
+import { readDeviceToken } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
 import { tapKeys } from "@/lib/db/schema";
+import { discardDemoCard } from "@/lib/services/demo-card";
 import { currentDisplayCode } from "@/lib/services/taps";
 
 export type DemoTap = { ok: true; path: string } | { ok: false; message: string };
@@ -25,8 +28,15 @@ export async function newDemoTap(): Promise<DemoTap> {
   return { ok: true, path: `/t/${tapKey.publicId}?k=${encodeURIComponent(code)}` };
 }
 
-/** Makes this browser a stranger again, so the join flow can be replayed. The card itself is kept. */
+/**
+ * Makes this browser a stranger again, so the join flow can be replayed. The test card it
+ * held at this business is deleted, so it doesn't stay behind as a fake member in
+ * Customers, Analytics and campaign audiences.
+ */
 export async function forgetThisBrowser(): Promise<void> {
-  await requireBusiness();
+  const { business } = await requireBusiness();
+  const db = await getDb();
+  await discardDemoCard(db, { businessId: business.id, deviceToken: await readDeviceToken() });
   (await cookies()).delete(DEVICE_COOKIE);
+  refresh();
 }
