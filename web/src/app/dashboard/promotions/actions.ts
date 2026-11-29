@@ -23,6 +23,7 @@ import {
 import { createOffer, deleteUnusedOffer, endOffer } from "@/lib/services/offers";
 import { parseOfferForm } from "@/lib/services/setup-forms";
 import { zonedTimeToUtc } from "@/lib/time";
+import { FRIENDLY_ERRORS } from "@/lib/form-errors";
 
 export type CampaignActionState = { ok: boolean; message: string; fields?: Record<string, string> } | null;
 
@@ -61,7 +62,7 @@ function parseOffer(formData: FormData): { offer: OfferTemplate | null; errors: 
     description: text(formData, "offerDescription"),
     value: text(formData, "offerValue") || "0",
     validDays: text(formData, "offerValidDays") || "7",
-  });
+  }, FRIENDLY_ERRORS);
   if (!parsed.success) {
     const errors: Record<string, string> = {};
     for (const issue of parsed.error.issues) errors[`offer.${String(issue.path[0])}`] ??= issue.message;
@@ -92,7 +93,7 @@ export async function toggleAutomationAction(formData: FormData): Promise<void> 
   const { business, user } = await requirePermission("campaigns");
   const parsed = z
     .object({ campaignId: id, active: z.enum(["true", "false"]) })
-    .safeParse({ campaignId: formData.get("campaignId"), active: formData.get("active") });
+    .safeParse({ campaignId: formData.get("campaignId"), active: formData.get("active") }, FRIENDLY_ERRORS);
   if (!parsed.success) return;
   await setAutomationActive(await getDb(), {
     businessId: business.id,
@@ -127,7 +128,7 @@ export async function saveCampaignAction(_previous: CampaignActionState, formDat
     priority: text(formData, "priority") || "50",
     cooldownDays: text(formData, "cooldownDays") || "0",
     weeklyBudget: text(formData, "weeklyBudget"),
-  });
+  }, FRIENDLY_ERRORS);
   const offer = parseOffer(formData);
   if (!parsed.success || Object.keys(offer.errors).length > 0) {
     return {
@@ -185,7 +186,7 @@ export async function promoteVariantAction(formData: FormData): Promise<void> {
   const { business, user } = await requirePermission("campaigns");
   const parsed = z
     .object({ campaignId: id, variantId: z.string().min(1).max(8) })
-    .safeParse({ campaignId: formData.get("campaignId"), variantId: formData.get("variantId") });
+    .safeParse({ campaignId: formData.get("campaignId"), variantId: formData.get("variantId") }, FRIENDLY_ERRORS);
   if (!parsed.success) return;
   await promoteVariant(await getDb(), {
     businessId: business.id,
@@ -220,7 +221,7 @@ export async function createBroadcastAction(_previous: CampaignActionState, form
     holdoutPercent: text(formData, "holdoutPercent") || "0",
     mode: text(formData, "mode"),
     scheduledFor: text(formData, "scheduledFor"),
-  });
+  }, FRIENDLY_ERRORS);
   const offer = parseOffer(formData);
   const fields = { ...(parsed.success ? {} : fieldErrors(parsed.error)), ...offer.errors };
   if (!parsed.success || Object.keys(fields).length > 0) {
@@ -285,7 +286,7 @@ export async function createBroadcastAction(_previous: CampaignActionState, form
 
 export async function sendBroadcastAction(formData: FormData): Promise<void> {
   const { business, user } = await requirePermission("campaigns");
-  const campaignId = id.safeParse(formData.get("campaignId"));
+  const campaignId = id.safeParse(formData.get("campaignId"), FRIENDLY_ERRORS);
   if (!campaignId.success) return;
   const result = await sendBroadcastNow(await getDb(), {
     businessId: business.id,
@@ -299,7 +300,7 @@ export async function sendBroadcastAction(formData: FormData): Promise<void> {
 
 export async function cancelBroadcastAction(formData: FormData): Promise<void> {
   const { business, user } = await requirePermission("campaigns");
-  const campaignId = id.safeParse(formData.get("campaignId"));
+  const campaignId = id.safeParse(formData.get("campaignId"), FRIENDLY_ERRORS);
   if (!campaignId.success) return;
   const cancelled = await cancelBroadcast(await getDb(), {
     businessId: business.id,
@@ -338,7 +339,7 @@ export async function createPromotionAction(previous: CampaignActionState, formD
     bodyA: text(formData, "bodyA"),
     bodyB: text(formData, "bodyB"),
     holdoutPercent: text(formData, "holdoutPercent") || "0",
-  });
+  }, FRIENDLY_ERRORS);
   const get = (name: string) => {
     const value = formData.get(name);
     return typeof value === "string" ? value : null;
@@ -411,7 +412,7 @@ async function createPerk(formData: FormData): Promise<CampaignActionState> {
 /** Ends a promotion the owner built. Starters are only switched off. */
 export async function endPromotionAction(formData: FormData): Promise<void> {
   const { business, user } = await requirePermission("campaigns");
-  const campaignId = id.safeParse(formData.get("campaignId"));
+  const campaignId = id.safeParse(formData.get("campaignId"), FRIENDLY_ERRORS);
   if (!campaignId.success) return;
   await endAutomation(await getDb(), { businessId: business.id, campaignId: campaignId.data, actor: userActor(user), now: new Date() });
   refresh();
@@ -420,7 +421,7 @@ export async function endPromotionAction(formData: FormData): Promise<void> {
 /** Ends a perk now. Customers who already used it keep what they got. */
 export async function endOfferAction(formData: FormData): Promise<void> {
   const { business, user } = await requirePermission("campaigns");
-  const offerId = id.safeParse(formData.get("offerId"));
+  const offerId = id.safeParse(formData.get("offerId"), FRIENDLY_ERRORS);
   if (!offerId.success) return;
   await endOffer(await getDb(), { businessId: business.id, offerId: offerId.data, actor: userActor(user), now: new Date() });
   refresh();
@@ -429,7 +430,7 @@ export async function endOfferAction(formData: FormData): Promise<void> {
 /** Deletes a perk nobody has used. Used perks stay as ended. */
 export async function deleteOfferAction(formData: FormData): Promise<void> {
   const { business, user } = await requirePermission("campaigns");
-  const offerId = id.safeParse(formData.get("offerId"));
+  const offerId = id.safeParse(formData.get("offerId"), FRIENDLY_ERRORS);
   if (!offerId.success) return;
   await deleteUnusedOffer(await getDb(), { businessId: business.id, offerId: offerId.data, actor: userActor(user), now: new Date() });
   refresh();

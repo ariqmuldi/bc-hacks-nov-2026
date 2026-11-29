@@ -8,6 +8,7 @@ import { createStaffMember } from "@/lib/services/businesses";
 import { formValues, zodFieldErrors } from "@/lib/services/form-result";
 import type { FormResult } from "@/lib/services/form-result";
 import { addManager, changeStaffPin, removeManager, removeUnusedStaff, setStaffActive } from "@/lib/services/staff";
+import { FRIENDLY_ERRORS } from "@/lib/form-errors";
 
 const pinSchema = z.string().regex(/^\d{4,6}$/, "Use 4 to 6 digits.");
 
@@ -18,7 +19,7 @@ export async function addStaffAction(_previous: FormResult, formData: FormData):
       name: z.string().trim().min(1, "Enter a name.").max(40, "Keep the name under 40 characters."),
       pin: pinSchema,
     })
-    .safeParse({ name: formData.get("name"), pin: formData.get("pin") });
+    .safeParse({ name: formData.get("name"), pin: formData.get("pin") }, FRIENDLY_ERRORS);
   if (!parsed.success) return { ok: false, fields: zodFieldErrors(parsed.error), values: formValues(formData) };
   const db = await getDb();
   const result = await createStaffMember(db, {
@@ -48,7 +49,7 @@ export async function changePinAction(_previous: FormResult, formData: FormData)
   const { business, user } = await requirePermission("staff");
   const parsed = z
     .object({ staffId: z.string().min(1).max(64), pin: pinSchema })
-    .safeParse({ staffId: formData.get("staffId"), pin: formData.get("pin") });
+    .safeParse({ staffId: formData.get("staffId"), pin: formData.get("pin") }, FRIENDLY_ERRORS);
   if (!parsed.success) return { ok: false, fields: zodFieldErrors(parsed.error) };
   const db = await getDb();
   const result = await changeStaffPin(db, {
@@ -97,7 +98,7 @@ export async function addManagerAction(_previous: FormResult, formData: FormData
   const { business, user } = await requirePermission("team");
   const parsed = z
     .object({ email: z.email("Enter a valid email address.") })
-    .safeParse({ email: formData.get("email") });
+    .safeParse({ email: formData.get("email") }, FRIENDLY_ERRORS);
   if (!parsed.success) return { ok: false, fields: zodFieldErrors(parsed.error), values: formValues(formData) };
   const db = await getDb();
   const result = await addManager(db, {

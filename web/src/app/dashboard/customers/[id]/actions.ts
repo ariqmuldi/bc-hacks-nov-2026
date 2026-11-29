@@ -9,6 +9,7 @@ import { skipReasonLabel } from "@/lib/services/campaigns";
 import { adjustStamps, grantReward, voidReward } from "@/lib/services/cards";
 import { normalizeTags, sendDirectMessage, setCardBlocked, updateCardNotes } from "@/lib/services/customer-actions";
 import { formatDateTime } from "@/lib/time";
+import { FRIENDLY_ERRORS } from "@/lib/form-errors";
 
 export type ProfileActionState = { ok: boolean; message: string } | null;
 
@@ -34,7 +35,7 @@ export async function adjustStampsAction(_previous: ProfileActionState, formData
     direction: formData.get("direction"),
     amount: formData.get("amount"),
     reason: formData.get("reason"),
-  });
+  }, FRIENDLY_ERRORS);
   if (!parsed.success) return firstIssue(parsed.error);
   const result = await adjustStamps(await getDb(), {
     businessId: business.id,
@@ -65,7 +66,7 @@ const grantSchema = z.object({ cardId: id, reason });
 
 export async function grantRewardAction(_previous: ProfileActionState, formData: FormData): Promise<ProfileActionState> {
   const { business, user } = await requirePermission("customers");
-  const parsed = grantSchema.safeParse({ cardId: formData.get("cardId"), reason: formData.get("reason") });
+  const parsed = grantSchema.safeParse({ cardId: formData.get("cardId"), reason: formData.get("reason") }, FRIENDLY_ERRORS);
   if (!parsed.success) return firstIssue(parsed.error);
   const result = await grantReward(await getDb(), {
     businessId: business.id,
@@ -84,7 +85,7 @@ const voidSchema = z.object({ rewardId: id, reason });
 
 export async function voidRewardAction(_previous: ProfileActionState, formData: FormData): Promise<ProfileActionState> {
   const { business, user } = await requirePermission("customers");
-  const parsed = voidSchema.safeParse({ rewardId: formData.get("rewardId"), reason: formData.get("reason") });
+  const parsed = voidSchema.safeParse({ rewardId: formData.get("rewardId"), reason: formData.get("reason") }, FRIENDLY_ERRORS);
   if (!parsed.success) return firstIssue(parsed.error);
   const result = await voidReward(await getDb(), {
     businessId: business.id,
@@ -106,7 +107,7 @@ export async function setBlockedAction(_previous: ProfileActionState, formData: 
     cardId: formData.get("cardId"),
     blocked: formData.get("blocked"),
     reason: formData.get("reason"),
-  });
+  }, FRIENDLY_ERRORS);
   if (!parsed.success) return firstIssue(parsed.error);
   const blocked = parsed.data.blocked === "true";
   const result = await setCardBlocked(await getDb(), {
@@ -134,7 +135,7 @@ const messageSchema = z.object({
 /** One message to one customer, through the same limits as any campaign. */
 export async function sendMessageAction(_previous: ProfileActionState, formData: FormData): Promise<ProfileActionState> {
   const { business, program, user } = await requirePermission("customers");
-  const parsed = messageSchema.safeParse({ cardId: formData.get("cardId"), body: formData.get("body") });
+  const parsed = messageSchema.safeParse({ cardId: formData.get("cardId"), body: formData.get("body") }, FRIENDLY_ERRORS);
   if (!parsed.success) return firstIssue(parsed.error);
   const result = await sendDirectMessage(await getDb(), {
     business,
@@ -166,7 +167,7 @@ export async function saveNotesAction(_previous: ProfileActionState, formData: F
     cardId: formData.get("cardId"),
     notes: formData.get("notes") ?? "",
     tags: formData.get("tags") ?? "",
-  });
+  }, FRIENDLY_ERRORS);
   if (!parsed.success) return firstIssue(parsed.error);
   const result = await updateCardNotes(await getDb(), {
     businessId: business.id,

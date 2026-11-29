@@ -7,6 +7,7 @@ import { getDb } from "@/lib/db/client";
 import { formValues, zodFieldErrors } from "@/lib/services/form-result";
 import type { FormResult } from "@/lib/services/form-result";
 import { addTapKey, deleteUnusedTapKey, setTapKeyActive, updateTapKey } from "@/lib/services/staff";
+import { FRIENDLY_ERRORS } from "@/lib/form-errors";
 
 const nameSchema = z.string().trim().min(2, "Give the key a name, like \"Front counter\".").max(40, "Keep the name under 40 characters.");
 
@@ -17,7 +18,7 @@ const createSchema = z.object({
 
 export async function createTapKeyAction(_previous: FormResult, formData: FormData): Promise<FormResult> {
   const { business, user } = await requirePermission("tapKeys");
-  const parsed = createSchema.safeParse({ name: formData.get("name"), mode: formData.get("mode") });
+  const parsed = createSchema.safeParse({ name: formData.get("name"), mode: formData.get("mode") }, FRIENDLY_ERRORS);
   if (!parsed.success) return { ok: false, fields: zodFieldErrors(parsed.error), values: formValues(formData) };
   const db = await getDb();
   await addTapKey(db, {
@@ -35,7 +36,7 @@ export async function renameTapKeyAction(_previous: FormResult, formData: FormDa
   const { business, user } = await requirePermission("tapKeys");
   const parsed = z
     .object({ tapKeyId: z.string().min(1).max(64), name: nameSchema })
-    .safeParse({ tapKeyId: formData.get("tapKeyId"), name: formData.get("name") });
+    .safeParse({ tapKeyId: formData.get("tapKeyId"), name: formData.get("name") }, FRIENDLY_ERRORS);
   if (!parsed.success) return { ok: false, fields: zodFieldErrors(parsed.error), values: formValues(formData) };
   const db = await getDb();
   const done = await updateTapKey(db, {
@@ -55,7 +56,7 @@ export async function assignTapKeyAction(tapKeyId: string, staffId: string | nul
   const { business, user } = await requirePermission("tapKeys");
   const parsed = z
     .object({ tapKeyId: z.string().min(1).max(64), staffId: z.string().min(1).max(64).nullable() })
-    .safeParse({ tapKeyId, staffId });
+    .safeParse({ tapKeyId, staffId }, FRIENDLY_ERRORS);
   if (!parsed.success) return;
   const db = await getDb();
   await updateTapKey(db, {
