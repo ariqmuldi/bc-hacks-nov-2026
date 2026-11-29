@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  UNASKED_JOIN,
   appTapLink,
   compareForWallet,
   customerHistoryText,
@@ -8,6 +9,7 @@ import {
   formatElapsed,
   isValidBirthday,
   joinRescue,
+  joinsWithoutAsking,
   newestStampIndex,
   passHandoffUrl,
   pickSecondaryPrompt,
@@ -203,6 +205,62 @@ describe("handing over the pass after the join form", () => {
 
   it("leaves the choice of wallet to people on a computer", () => {
     expect(passHandoffUrl({ status: "joined", card: view() }, "desktop", { apple: true, google: true })).toBeNull();
+  });
+});
+
+describe("joining straight from the scan", () => {
+  it("skips the join screen only on a phone that can be handed its pass", () => {
+    expect(joinsWithoutAsking("ios", { apple: true, google: false })).toBe(true);
+    expect(joinsWithoutAsking("android", { apple: false, google: true })).toBe(true);
+    // No pass to give: the join screen is where the customer gets their web card.
+    expect(joinsWithoutAsking("ios", { apple: false, google: true })).toBe(false);
+    expect(joinsWithoutAsking("android", { apple: true, google: false })).toBe(false);
+    // On a computer there is no wallet to open, so the screen explains the program first.
+    expect(joinsWithoutAsking("desktop", { apple: true, google: true })).toBe(false);
+  });
+
+  it("joins with nothing the customer didn't choose: no name, no birthday, no offers", () => {
+    expect(UNASKED_JOIN).toEqual({ firstName: "", birthdayMonth: null, birthdayDay: null, marketingOptIn: false });
+  });
+
+  it("opens the pass after a plain stamp too, so a member sees the new total in their wallet", () => {
+    const card = {
+      id: "crd_1",
+      accessToken: "tok",
+      scanCode: "LOOP-1",
+      stamps: 2,
+      stampsRequired: 10,
+      rewardTitle: "Free coffee",
+      rewards: [],
+      message: null,
+      offer: null,
+      marketingOptIn: false,
+      displayName: null,
+      hasBackup: false,
+      inAppleWallet: true,
+      inGoogleWallet: false,
+      removed: false,
+      version: 1,
+    };
+    const stamped: TapState = {
+      status: "stamped",
+      card,
+      earned: 1,
+      bonusStamps: 0,
+      rewardsEarned: 0,
+      offerTitle: null,
+      perk: null,
+      limitedByDailyMax: false,
+    };
+    expect(passHandoffUrl(stamped, "ios", { apple: true, google: false })).toBe("/api/passes/tok");
+    // Mid-decision and confirmation screens are for the counter, not for a wallet sheet.
+    expect(passHandoffUrl({ status: "choose", sessionId: "ts_1", card }, "ios", { apple: true, google: false })).toBeNull();
+    expect(
+      passHandoffUrl({ status: "redeemed", card, rewardTitle: "Free coffee", redeemedAgoMs: 0, code: "AB12" }, "ios", {
+        apple: true,
+        google: false,
+      }),
+    ).toBeNull();
   });
 });
 

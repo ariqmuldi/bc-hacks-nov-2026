@@ -3,7 +3,13 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { CustomerShell, Panel } from "@/components/customer/brand";
 import { JoinForm } from "@/components/customer/join-form";
-import { WALLET_LABELS, passHandoffUrl, walletChoices } from "@/components/customer/tap-copy";
+import {
+  UNASKED_JOIN,
+  WALLET_LABELS,
+  joinsWithoutAsking,
+  passHandoffUrl,
+  walletChoices,
+} from "@/components/customer/tap-copy";
 import {
   ChooseView,
   ClaimingView,
@@ -39,6 +45,12 @@ const UNAVAILABLE: TapState = { status: "error", reason: "unavailable", retryAft
  * The whole tap experience (TAP-02): claims the tap once when the screen opens, then
  * shows whatever this customer needs: join, choose, the stamp, the redemption, or
  * what went wrong.
+ *
+ * On a phone that can hold the pass, the wallet is the experience and this page is
+ * what sits behind it: a first scan joins without a form and opens the wallet's Add
+ * sheet, and a member's stamp opens their pass showing the new total. If the browser
+ * declines to open the wallet by itself, every one of those screens carries the same
+ * link as a button.
  */
 export function TapClient({ brand, tapKey, proof, platform, wallets, appLink }: Props) {
   const [state, setState] = useState<TapState | null>(null);
@@ -49,8 +61,21 @@ export function TapClient({ brand, tapKey, proof, platform, wallets, appLink }: 
     // Development double-runs effects; a tap must only ever be claimed once.
     if (claimed.current) return;
     claimed.current = true;
-    claimTapAction({ key: tapKey, ...proof }).then(setState, () => setState(UNAVAILABLE));
-  }, [tapKey, proof]);
+    const open = async () => {
+      let next = await claimTapAction({ key: tapKey, ...proof });
+      if (next.status === "join" && joinsWithoutAsking(platform, wallets)) {
+        try {
+          next = await joinFromTapAction({ sessionId: next.sessionId, ...UNASKED_JOIN });
+        } catch {
+          // The connection dropped: leave them on the join screen, whose button tries again.
+        }
+      }
+      setState(next);
+      const pass = passHandoffUrl(next, platform, wallets);
+      if (pass) window.location.assign(pass);
+    };
+    open().catch(() => setState(UNAVAILABLE));
+  }, [tapKey, proof, platform, wallets]);
 
   if (state === null) return <ClaimingView brand={brand} />;
 

@@ -302,6 +302,15 @@ export function JoinedView({
         </Panel>
       )}
       <AfterTap card={card} platform={platform} wallets={wallets} />
+      {/* Someone who joined straight from the scan never saw the join screen, so what it
+          told them is said here instead. */}
+      <p className="px-1 text-center text-[13px] leading-relaxed text-muted">
+        No app or account needed.{" "}
+        {card.marketingOptIn ? null : `Offers from ${brand.name} are off unless you turn them on from your card. `}
+        <Link href="/privacy" className="underline underline-offset-2">
+          How we handle your data
+        </Link>
+      </p>
     </CustomerShell>
   );
 }

@@ -1,7 +1,7 @@
 // Wording and small decisions for the customer screens. Pure functions, shared by the
 // server actions and the client components, and covered by tap-copy.test.ts.
 import { lowerFirst } from "@/lib/format";
-import type { CardView, DevicePlatform, TapErrorReason, TapState, WalletSupport } from "./types";
+import type { CardView, DevicePlatform, JoinDetails, TapErrorReason, TapState, WalletSupport } from "./types";
 
 export const MONTHS = [
   "January",
@@ -197,14 +197,29 @@ export function pickSecondaryPrompt(
 }
 
 /**
- * Where to send a phone for its pass once the join form has been answered, or null to
- * stay on the page. The form's button reads "Add to Apple Wallet", so the pass follows
- * whenever that press ends with the customer holding their card: a first join, or
- * someone who had left coming back (who gets a stamp rather than "joined"). It does
- * not depend on whether we think the pass is installed: that can be out of date, and
- * Wallet shows the pass it already has instead of adding a second one. Refusals (a
- * blocked card, an expired join screen) hand over nothing. On a computer the customer
- * picks a wallet themselves.
+ * Whether a first scan joins straight away, with no join screen: only on a phone we
+ * can hand its wallet pass to, where the wallet's own "Add" sheet is the customer's
+ * yes. Anywhere else the join screen stays, because it is how they get a web card.
+ */
+export function joinsWithoutAsking(platform: DevicePlatform, wallets: WalletSupport): boolean {
+  return platform !== "desktop" && walletChoices(platform, wallets).length > 0;
+}
+
+/**
+ * What we record for someone who joined without the join screen: nothing they didn't
+ * choose. Offers stay off (they never saw the question, SEC-08) until they turn them
+ * on from their card.
+ */
+export const UNASKED_JOIN: JoinDetails = { firstName: "", birthdayMonth: null, birthdayDay: null, marketingOptIn: false };
+
+/**
+ * Where to send a phone for its pass after a tap, or null to stay on the page. The
+ * wallet opens whenever the tap ends with the customer holding their card: a first
+ * join, someone who had left coming back, or a member's ordinary stamp (the sheet then
+ * shows their pass with the new total). It does not depend on whether we think the
+ * pass is installed: that can be out of date, and Wallet shows the pass it already
+ * has instead of adding a second one. Refusals, the reward question and the
+ * redemption screen open nothing. On a computer the customer picks a wallet themselves.
  */
 export function passHandoffUrl(state: TapState, platform: DevicePlatform, wallets: WalletSupport): string | null {
   if (platform === "desktop") return null;
