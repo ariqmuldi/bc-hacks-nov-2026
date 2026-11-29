@@ -293,6 +293,18 @@ export function mixColors(a: string, b: string, amount: number): string {
 
 export type DesignWarning = { field: string; message: string };
 
+export const COLOR_KEYS = ["backgroundColor", "foregroundColor", "labelColor", "accentColor"] as const;
+export const INVALID_COLOR_MESSAGE = "Enter a color like #1F3A2E";
+
+/** Why a design can't be published, or null when it can. */
+export function publishBlocker(design: CardDesign): string | null {
+  if (COLOR_KEYS.some((key) => !isHexColor(design[key]))) return "Fix the invalid color in Custom colors to publish.";
+  const unreadable = designWarnings(design).some(
+    (warning) => warning.field === "foregroundColor" || warning.field === "labelColor",
+  );
+  return unreadable ? "Fix the color contrast warnings to publish." : null;
+}
+
 /** Readability checks for the card designer (DES-06). */
 export function designWarnings(design: CardDesign): DesignWarning[] {
   const warnings: DesignWarning[] = [];

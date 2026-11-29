@@ -1,6 +1,7 @@
 import { describeLogEvent } from "./event-text";
 import { describe, expect, it } from "vitest";
-import { contrastRatio, designWarnings, defaultDesign } from "./defaults";
+import { CATEGORY_INFO, contrastRatio, designWarnings, defaultDesign, publishBlocker } from "./defaults";
+import type { CardDesign } from "@/lib/db/json-types";
 import { bucketOf, decideSend, isHoldout, pickVariant } from "./guardrails";
 import type { SendInput } from "./guardrails";
 import { classify } from "./lifecycle";
@@ -303,5 +304,19 @@ describe("publishReachText", () => {
       `Updates 3 cards in Apple Wallet quietly, with no notification. ${web}`,
     );
     expect(publishReachText({ appleWallet: 0, googleWallet: null })).toBe(`No cards are in a wallet yet. ${web}`);
+  });
+});
+
+describe("publishBlocker", () => {
+  const design = { ...CATEGORY_INFO.coffee.palette, programName: "Card", rewardLine: "Reward", logoText: "LC" } as CardDesign;
+
+  it("lets every starter palette publish", () => {
+    for (const info of Object.values(CATEGORY_INFO)) expect(publishBlocker({ ...design, ...info.palette })).toBeNull();
+  });
+
+  it("blocks an invalid color and unreadable text or labels", () => {
+    expect(publishBlocker({ ...design, accentColor: "ZZZ" })).toMatch(/invalid color/);
+    expect(publishBlocker({ ...design, foregroundColor: design.backgroundColor })).toMatch(/contrast/);
+    expect(publishBlocker({ ...design, labelColor: design.backgroundColor })).toMatch(/contrast/);
   });
 });
