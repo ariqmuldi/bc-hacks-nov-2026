@@ -118,6 +118,46 @@ struct ContractDecodingTests {
         #expect(reward.title == "Free coffee")
         #expect(reward.valueCents == 550)
         #expect(reward.expiresAt == LoopJSON.parseDate("2027-02-18T20:00:00.000Z"))
+        #expect(card.nearbyPromotions.isEmpty)
+    }
+
+    @Test func cardsCarryTheirNearbyPromotions() throws {
+        let response: APIResponse.Cards = try TestData.decodeFixture("cards")
+        let card = try #require(response.cards.first { $0.id == "crd_tidewater_tea" })
+        let promotion = try #require(card.nearbyPromotions.first)
+        #expect(card.nearbyPromotions.count == 1)
+        #expect(promotion.id == "cmp_tidewater_nearby")
+        #expect(promotion.activeHours == nil)
+        #expect(promotion.spots.map(\.id) == ["spot_koerner_library", "spot_bus_exchange"])
+        #expect(
+            promotion.spots.first
+                == NearbyPromotion.Spot(
+                    id: "spot_koerner_library", latitude: 49.2667, longitude: -123.2552, radiusMeters: 200))
+        #expect(response.cards.filter { $0.id != "crd_tidewater_tea" }.allSatisfy { $0.nearbyPromotions.isEmpty })
+    }
+
+    @Test func nearbyPromotionDecodesItsActiveHours() throws {
+        let promotion: NearbyPromotion = try TestData.decode(
+            """
+            {"id":"cmp_01","spots":[{"id":"s1","latitude":49.2667,"longitude":-123.255,"radiusMeters":200}],
+             "activeHours":{"weekdays":[1,2,3,4,5],"startHour":14,"endHour":18,"timeZone":"America/Vancouver"}}
+            """)
+        #expect(promotion.activeHours == TestData.activeHours())
+        #expect(promotion.spots == [TestData.spot()])
+    }
+
+    @Test func cardsFromAnOlderServerHaveNoNearbyPromotions() throws {
+        let response: APIResponse.Cards = try TestData.decodeFixture("cards")
+        let card = try #require(response.cards.first)
+        var json = try #require(
+            try JSONSerialization.jsonObject(with: LoopJSON.makeEncoder().encode(card)) as? [String: Any])
+        #expect(json["nearbyPromotions"] != nil)
+        json["nearbyPromotions"] = nil
+        let older = try LoopJSON.makeDecoder().decode(
+            LoyaltyCard.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(older.nearbyPromotions.isEmpty)
+        #expect(older.id == card.id)
+        #expect(older.latestMessage == card.latestMessage)
     }
 
     @Test func cardDetailDecodesActivityAndMessages() throws {
@@ -151,6 +191,68 @@ struct ContractDecodingTests {
         #expect(newest.kind == .marketing)
         #expect(newest.body == "We miss you! Double stamps through Friday.")
         #expect(newest.offer?.kind == .doubleStamps)
+        #expect(response.messages.allSatisfy { !$0.shownAsNearbyAlert })
+    }
+
+    @Test func messagesSayWhetherTheyWereShownAsANearbyAlert() throws {
+        let shown: LoopMessage = try TestData.decode(
+            """
+            {"id":"msg_1","cardId":"crd_1","businessId":"biz_1","businessName":"Test Café","kind":"marketing",
+             "body":"Free cookie with any drink.","sentAt":"2026-11-28T08:15:00.000Z","offer":null,
+             "shownAsNearbyAlert":true}
+            """)
+        #expect(shown.shownAsNearbyAlert)
+
+        // An older server, or a message saved by an older version of the app.
+        let older: LoopMessage = try TestData.decode(
+            """
+            {"id":"msg_1","cardId":"crd_1","businessId":"biz_1","businessName":"Test Café","kind":"marketing",
+             "body":"Free cookie with any drink.","sentAt":"2026-11-28T08:15:00.000Z","offer":null}
+            """)
+        #expect(!older.shownAsNearbyAlert)
+    }
+
+    @Test func aNearbyPromotionTriggerDecodesEitherAnswer() throws {
+        let shown: NearbyPromotionTrigger = try TestData.decode(
+            """
+            {"message":{"id":"msg_1","cardId":"crd_1","businessId":"biz_1","businessName":"Test Café",
+              "kind":"marketing","body":"Free cookie with any drink.","sentAt":"2026-11-28T08:15:00.000Z",
+              "offer":null,"shownAsNearbyAlert":true},"reason":null}
+            """)
+        #expect(shown.message?.id == "msg_1")
+        #expect(shown.message?.shownAsNearbyAlert == true)
+        #expect(shown.reason == nil)
+
+        let suppressed: NearbyPromotionTrigger = try TestData.decode(#"{"message":null,"reason":"frequency_cap"}"#)
+        #expect(suppressed.message == nil)
+        #expect(suppressed.reason == "frequency_cap")
+
+        // A reason the app has never heard of still means "show nothing".
+        let unknown: NearbyPromotionTrigger = try TestData.decode(#"{"message":null,"reason":"solar_eclipse"}"#)
+        #expect(unknown.message == nil)
+        #expect(unknown.reason == "solar_eclipse")
+    }
+
+    @Test func aSnapshotSavedByTheOlderAppStillLoads() throws {
+        let response: APIResponse.Cards = try TestData.decodeFixture("cards")
+        let messages: APIResponse.Messages = try TestData.decodeFixture("messages")
+        let snapshot = StoreSnapshot(
+            serverURL: "http://localhost:3000", savedAt: TestData.now, businesses: [], cards: response.cards,
+            messages: messages.messages, savings: nil)
+        let encoded = try LoopJSON.makeEncoder().encode(snapshot)
+        var json = try #require(try JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        // Strip the new keys, the way the previous version of the app saved them.
+        let cards = try #require(json["cards"] as? [[String: Any]])
+        json["cards"] = cards.map { card in card.filter { $0.key != "nearbyPromotions" } }
+        let saved = try #require(json["messages"] as? [[String: Any]])
+        json["messages"] = saved.map { message in message.filter { $0.key != "shownAsNearbyAlert" } }
+
+        let older = try LoopJSON.makeDecoder().decode(
+            StoreSnapshot.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(older.cards.map(\.id) == response.cards.map(\.id))
+        #expect(older.cards.allSatisfy { $0.nearbyPromotions.isEmpty })
+        #expect(older.messages.count == messages.messages.count)
+        #expect(older.messages.allSatisfy { !$0.shownAsNearbyAlert })
     }
 
     @Test func savingsDecode() throws {

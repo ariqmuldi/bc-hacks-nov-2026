@@ -24,6 +24,8 @@ struct LoopMessage: Codable, Sendable, Hashable, Identifiable {
     let sentAt: Date
     /// The offer the message carried, if any.
     let offer: Offer?
+    /// `true` when the app already showed this message itself as a nearby alert, so it mustn't notify again.
+    var shownAsNearbyAlert = false
 
     private enum CodingKeys: String, CodingKey {
         case id
@@ -34,5 +36,25 @@ struct LoopMessage: Codable, Sendable, Hashable, Identifiable {
         case body
         case sentAt
         case offer
+        case shownAsNearbyAlert
+    }
+}
+
+// MARK: - Decoding
+
+// In an extension so the memberwise initializer stays available.
+extension LoopMessage {
+    /// Data saved by an older version of the app has no `shownAsNearbyAlert`, so a missing key means `false`.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        cardID = try container.decode(String.self, forKey: .cardID)
+        businessID = try container.decode(String.self, forKey: .businessID)
+        businessName = try container.decode(String.self, forKey: .businessName)
+        kind = try container.decode(Kind.self, forKey: .kind)
+        body = try container.decode(String.self, forKey: .body)
+        sentAt = try container.decode(Date.self, forKey: .sentAt)
+        offer = try container.decodeIfPresent(Offer.self, forKey: .offer)
+        shownAsNearbyAlert = try container.decodeIfPresent(Bool.self, forKey: .shownAsNearbyAlert) ?? false
     }
 }

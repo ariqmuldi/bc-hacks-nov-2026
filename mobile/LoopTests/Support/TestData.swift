@@ -102,7 +102,8 @@ enum TestData {
         lifetimeVisits: Int = 5,
         joinedAt: Date = now.addingTimeInterval(-60 * day),
         marketingOptIn: Bool = true,
-        activeOffer: Offer? = nil
+        activeOffer: Offer? = nil,
+        nearbyPromotions: [NearbyPromotion] = []
     ) -> LoyaltyCard {
         LoyaltyCard(
             id: id,
@@ -121,7 +122,30 @@ enum TestData {
             latestMessage: nil,
             activeOffer: activeOffer,
             walletPassAvailable: false,
-            webCardURLString: "http://localhost:3000/c/act_\(id)")
+            webCardURLString: "http://localhost:3000/c/act_\(id)",
+            nearbyPromotions: nearbyPromotions)
+    }
+
+    static func spot(
+        id: String = "s1", latitude: Double = 49.2667, longitude: Double = -123.255, radiusMeters: Double = 200
+    ) -> NearbyPromotion.Spot {
+        NearbyPromotion.Spot(id: id, latitude: latitude, longitude: longitude, radiusMeters: radiusMeters)
+    }
+
+    static func nearbyPromotion(
+        id: String = "cmp_1",
+        spots: [NearbyPromotion.Spot] = [spot()],
+        activeHours: NearbyPromotion.ActiveHours? = nil
+    ) -> NearbyPromotion {
+        NearbyPromotion(id: id, spots: spots, activeHours: activeHours)
+    }
+
+    /// Weekday afternoons in Vancouver unless told otherwise.
+    static func activeHours(
+        weekdays: [Int] = [1, 2, 3, 4, 5], startHour: Int = 14, endHour: Int = 18,
+        timeZone: String = "America/Vancouver"
+    ) -> NearbyPromotion.ActiveHours {
+        NearbyPromotion.ActiveHours(weekdays: weekdays, startHour: startHour, endHour: endHour, timeZone: timeZone)
     }
 
     static func message(
@@ -129,7 +153,8 @@ enum TestData {
         cardID: String = "crd_1",
         businessID: String = "biz_1",
         kind: LoopMessage.Kind = .transactional,
-        sentAt: Date = now
+        sentAt: Date = now,
+        shownAsNearbyAlert: Bool = false
     ) -> LoopMessage {
         LoopMessage(
             id: id,
@@ -139,7 +164,8 @@ enum TestData {
             kind: kind,
             body: "Message \(id)",
             sentAt: sentAt,
-            offer: nil)
+            offer: nil,
+            shownAsNearbyAlert: shownAsNearbyAlert)
     }
 
     /// Decodes one of the bundled fixture files exactly as written, without shifting its dates.

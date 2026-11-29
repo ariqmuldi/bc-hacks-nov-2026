@@ -69,7 +69,8 @@
         },
         "activeOffer": null,
         "walletPassAvailable": false,
-        "webCardUrl": "http://localhost:3000/c/act_sample_library_cafe"
+        "webCardUrl": "http://localhost:3000/c/act_sample_library_cafe",
+        "nearbyPromotions": []
       },
       "activity": [
         {
@@ -146,7 +147,8 @@
           "kind": "transactional",
           "body": "7/10. 3 more for a free coffee.",
           "sentAt": "2026-11-26T17:00:00.000Z",
-          "offer": null
+          "offer": null,
+          "shownAsNearbyAlert": false
         },
         {
           "id": "msg_library_cafe_2",
@@ -156,7 +158,8 @@
           "kind": "transactional",
           "body": "Your free coffee is ready. Grab it anytime.",
           "sentAt": "2026-11-20T18:00:00.000Z",
-          "offer": null
+          "offer": null,
+          "shownAsNearbyAlert": false
         },
         {
           "id": "msg_library_cafe_3",
@@ -166,7 +169,8 @@
           "kind": "marketing",
           "body": "New this week: maple oat latte, made with syrup from a farm in Langley.",
           "sentAt": "2026-11-13T20:00:00.000Z",
-          "offer": null
+          "offer": null,
+          "shownAsNearbyAlert": false
         }
       ]
     },
@@ -231,7 +235,8 @@
         },
         "activeOffer": null,
         "walletPassAvailable": false,
-        "webCardUrl": "http://localhost:3000/c/act_sample_noodle_theory"
+        "webCardUrl": "http://localhost:3000/c/act_sample_noodle_theory",
+        "nearbyPromotions": []
       },
       "activity": [
         {
@@ -284,7 +289,8 @@
           "kind": "marketing",
           "body": "Just 2 more bowls and your next ramen is free.",
           "sentAt": "2026-11-27T16:00:00.000Z",
-          "offer": null
+          "offer": null,
+          "shownAsNearbyAlert": false
         },
         {
           "id": "msg_noodle_theory_2",
@@ -294,7 +300,8 @@
           "kind": "transactional",
           "body": "6/8. 2 more for a free ramen bowl.",
           "sentAt": "2026-11-23T19:00:00.000Z",
-          "offer": null
+          "offer": null,
+          "shownAsNearbyAlert": false
         }
       ]
     },
@@ -371,7 +378,27 @@
           "endsAt": "2026-12-03T20:00:00.000Z"
         },
         "walletPassAvailable": false,
-        "webCardUrl": "http://localhost:3000/c/act_sample_tidewater_tea"
+        "webCardUrl": "http://localhost:3000/c/act_sample_tidewater_tea",
+        "nearbyPromotions": [
+          {
+            "id": "cmp_tidewater_nearby",
+            "spots": [
+              {
+                "id": "spot_koerner_library",
+                "latitude": 49.2667,
+                "longitude": -123.2552,
+                "radiusMeters": 200
+              },
+              {
+                "id": "spot_bus_exchange",
+                "latitude": 49.2675,
+                "longitude": -123.2471,
+                "radiusMeters": 150
+              }
+            ],
+            "activeHours": null
+          }
+        ]
       },
       "activity": [
         {
@@ -414,7 +441,8 @@
             "title": "Double stamps",
             "description": "Earn 2 stamps per visit through Friday.",
             "endsAt": "2026-12-03T20:00:00.000Z"
-          }
+          },
+          "shownAsNearbyAlert": false
         },
         {
           "id": "msg_tidewater_tea_2",
@@ -424,7 +452,8 @@
           "kind": "transactional",
           "body": "2/8. 6 more for a free bubble tea.",
           "sentAt": "2026-11-12T14:00:00.000Z",
-          "offer": null
+          "offer": null,
+          "shownAsNearbyAlert": false
         }
       ]
     }
