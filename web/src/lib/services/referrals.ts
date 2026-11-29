@@ -1,10 +1,10 @@
 import "server-only";
 import type { InviteOffer } from "@/components/customer/types";
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, sql } from "drizzle-orm";
 import type { DbOrTx } from "@/lib/db/client";
-import { businesses, cards, events, programs, referrals } from "@/lib/db/schema";
+import { businesses, cards, events, programs, referrals, rewards } from "@/lib/db/schema";
 import type { Card, Program } from "@/lib/db/schema";
-import { referrerRewardMessage } from "@/lib/domain/message-text";
+import { adjustedMessage, referrerRewardMessage } from "@/lib/domain/message-text";
 import {
   REFERRAL_CAP_WINDOW_DAYS,
   REFERRAL_VISIT_WINDOW_DAYS,
@@ -64,6 +64,16 @@ export async function inviteForJoin(
     inviter: inviterOf(found.card),
   });
   if (!check.ok) return null;
+  // Someone who has, or had, a card here gets their own card back, never a bonus,
+  // so don't promise them one.
+  if (joiningConsumerId) {
+    const [held] = await db
+      .select({ id: cards.id })
+      .from(cards)
+      .where(and(eq(cards.businessId, businessId), eq(cards.consumerId, joiningConsumerId)))
+      .limit(1);
+    if (held) return null;
+  }
   const split = joinStamps(
     found.ctx.program.welcomeStamps,
     found.ctx.program.referralFriendStamps,
@@ -114,6 +124,10 @@ export async function acceptInvite(
     inviter: inviterOf(found.card),
   });
   if (!check.ok) return null;
+  // Lock the inviter's card before the referral row points at it. Inserting that row
+  // takes a shared key lock on the card, and two friends' joins each upgrading it to
+  // pay the inviter would deadlock; taking the update lock first makes them queue.
+  await tx.select({ id: cards.id }).from(cards).where(eq(cards.id, found.card.id)).for("update");
   return {
     referrerCardId: found.card.id,
     friendStamps: clampReferralStamps(input.ctx.program.referralFriendStamps),
@@ -164,6 +178,27 @@ export async function recordReferral(
 export type ReferralPayout = { referrerCardId: string; messageId: string | null };
 
 /**
+ * Stamps this inviter was actually paid for friends, counted from the inviter's own
+ * log. A friend deleting their data removes the referral row, but never this, so it
+ * can't be used to reset the monthly cap. Payouts that were undone don't count.
+ */
+async function payoutsSince(db: DbOrTx, inviterCardId: string, since: Date | null): Promise<number> {
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(events)
+    .where(
+      and(
+        eq(events.cardId, inviterCardId),
+        eq(events.type, "referral_bonus"),
+        sql`${events.meta} ->> 'referralRole' = 'referrer'`,
+        isNull(events.undoneAt),
+        since ? gte(events.createdAt, since) : undefined,
+      ),
+    );
+  return row?.n ?? 0;
+}
+
+/**
  * The friend just made an in-person visit. If they joined through an invite that is
  * still waiting, pay the inviter now, or record why not (cap reached, too late, the
  * inviter left). Call inside the visit's transaction; deliver the inviter's card after
@@ -194,22 +229,16 @@ export async function settleReferralOnVisit(tx: DbOrTx, friendCardId: string, no
     return null;
   }
 
-  const [recent] = await tx
-    .select({ n: sql<number>`count(*)::int` })
-    .from(referrals)
-    .where(
-      and(
-        eq(referrals.referrerCardId, inviter.id),
-        eq(referrals.status, "rewarded"),
-        gte(referrals.settledAt, new Date(now.getTime() - REFERRAL_CAP_WINDOW_DAYS * DAY_MS)),
-      ),
-    );
   const decision = decidePayout({
     now,
     expiresAt: referral.expiresAt,
     inviterRemoved: inviter.removedAt !== null,
     inviterBlocked: inviter.blockedAt !== null,
-    rewardedRecently: recent?.n ?? 0,
+    rewardedRecently: await payoutsSince(
+      tx,
+      inviter.id,
+      new Date(now.getTime() - REFERRAL_CAP_WINDOW_DAYS * DAY_MS),
+    ),
   });
   if (decision !== "reward") {
     await settle(decision);
@@ -257,6 +286,91 @@ export async function settleReferralOnVisit(tx: DbOrTx, friendCardId: string, no
   return { referrerCardId: inviter.id, messageId: message.id };
 }
 
+/**
+ * Staff undid a friend's visit. If that visit is what paid their inviter, take the
+ * payout back and let the friend's next real visit pay instead. Call inside the undo's
+ * transaction; deliver the inviter's card after it commits.
+ */
+export async function reversePayoutForVisit(
+  tx: DbOrTx,
+  friendCardId: string,
+  visitAt: Date,
+  now: Date,
+): Promise<ReferralPayout | null> {
+  const [referral] = await tx
+    .select()
+    .from(referrals)
+    .where(and(eq(referrals.friendCardId, friendCardId), eq(referrals.settledAt, visitAt)))
+    .for("update")
+    .limit(1);
+  if (!referral) return null;
+  await tx.update(referrals).set({ status: "pending", settledAt: null }).where(eq(referrals.id, referral.id));
+  if (referral.status !== "rewarded") return null;
+
+  const [bonus] = await tx
+    .select()
+    .from(events)
+    .where(
+      and(
+        eq(events.cardId, referral.referrerCardId),
+        eq(events.type, "referral_bonus"),
+        isNull(events.undoneAt),
+        sql`${events.meta} ->> 'referralId' = ${referral.id}`,
+      ),
+    )
+    .limit(1);
+  if (!bonus) return null;
+  const [inviter] = await tx.select().from(cards).where(eq(cards.id, referral.referrerCardId)).for("update").limit(1);
+  const [program] = inviter
+    ? await tx.select().from(programs).where(eq(programs.id, inviter.programId)).limit(1)
+    : [];
+  if (!inviter || !program) return null;
+
+  // Same as undoing a stamp: if the bonus completed the card, un-earn that reward too.
+  let stamps = inviter.stamps - bonus.stampsDelta;
+  while (stamps < 0) {
+    const [reward] = await tx
+      .select()
+      .from(rewards)
+      .where(
+        and(
+          eq(rewards.cardId, inviter.id),
+          eq(rewards.source, "earned"),
+          isNull(rewards.redeemedAt),
+          isNull(rewards.voidedAt),
+          gte(rewards.earnedAt, bonus.createdAt),
+        ),
+      )
+      .orderBy(desc(rewards.earnedAt))
+      .limit(1);
+    if (!reward) {
+      stamps = 0;
+      break;
+    }
+    await tx.update(rewards).set({ voidedAt: now }).where(eq(rewards.id, reward.id));
+    stamps += program.stampsRequired;
+  }
+  await tx
+    .update(cards)
+    .set({
+      stamps,
+      lifetimeStamps: Math.max(0, inviter.lifetimeStamps - bonus.stampsDelta),
+      passUpdatedAt: now,
+      updatedAt: now,
+    })
+    .where(eq(cards.id, inviter.id));
+  await tx.update(events).set({ undoneAt: now }).where(eq(events.id, bonus.id));
+  // The card still says a friend visited; replace that with where it stands now.
+  const message = await recordSentMessage(tx, {
+    businessId: inviter.businessId,
+    cardId: inviter.id,
+    body: adjustedMessage(stamps, program.stampsRequired),
+    kind: "transactional",
+    now,
+  });
+  return { referrerCardId: inviter.id, messageId: message.id };
+}
+
 export type ReferralStats = {
   code: string;
   /** Extra stamps a friend gets on top of the welcome stamp. */
@@ -278,10 +392,7 @@ export type ReferralSummary = ReferralStats & {
 export async function referralStats(db: DbOrTx, card: Card, program: Program): Promise<ReferralStats | null> {
   if (!referralsOffered(program) || card.removedAt || card.blockedAt) return null;
   const [counts] = await db
-    .select({
-      joined: sql<number>`count(*)::int`,
-      rewarded: sql<number>`count(*) filter (where ${referrals.status} = 'rewarded')::int`,
-    })
+    .select({ joined: sql<number>`count(*)::int` })
     .from(referrals)
     .where(eq(referrals.referrerCardId, card.id));
   const split = joinStamps(program.welcomeStamps, program.referralFriendStamps, program.stampsRequired);
@@ -291,7 +402,7 @@ export async function referralStats(db: DbOrTx, card: Card, program: Program): P
     friendStartStamps: split.total,
     referrerStamps: clampReferralStamps(program.referralReferrerStamps),
     friendsJoined: counts?.joined ?? 0,
-    friendsRewarded: counts?.rewarded ?? 0,
+    friendsRewarded: await payoutsSince(db, card.id, null),
   };
 }
 

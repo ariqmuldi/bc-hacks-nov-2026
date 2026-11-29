@@ -43,7 +43,7 @@ import type { ProgramContext } from "./automations";
 import { queueCardDelivery } from "./delivery";
 import { createEarnedRewards } from "./earned-rewards";
 import { recordSentMessage } from "./messaging";
-import { acceptInvite, recordReferral, settleReferralOnVisit } from "./referrals";
+import { acceptInvite, recordReferral, reversePayoutForVisit, settleReferralOnVisit } from "./referrals";
 import type { ReferralPayout } from "./referrals";
 
 // --- Loading -------------------------------------------------------------------------
@@ -281,8 +281,10 @@ export async function joinProgram(db: Db, input: JoinInput): Promise<JoinResult>
       // Joining with a tap at the counter is itself the friend's first visit.
       if (input.isVisit) payout = await settleReferralOnVisit(tx, card.id, now);
     }
-    const fallback = invite
-      ? referredJoinMessage(ctx.business.name, stamps, ctx.program.stampsRequired, ctx.program.rewardTitle)
+    // Only mention the bonus when one actually landed (a short card may have no room).
+    const fallback =
+      invite && split.bonus > 0
+        ? referredJoinMessage(ctx.business.name, stamps, ctx.program.stampsRequired, ctx.program.rewardTitle)
       : joinMessage(ctx.business.name, stamps, ctx.program.stampsRequired, ctx.program.rewardTitle);
     const text = await transactionalText(tx, ctx, card, "welcome", fallback);
     const message = await recordSentMessage(tx, {
@@ -880,6 +882,7 @@ export async function undoEvent(
   input: { businessId: string; eventId: string; actor: Actor; now: Date; ignoreWindow?: boolean },
 ): Promise<UndoResult> {
   const { now } = input;
+  let payout: ReferralPayout | null = null;
   const result = await db.transaction(async (tx): Promise<UndoResult> => {
     const [event] = await tx
       .select()
@@ -957,6 +960,9 @@ export async function undoEvent(
             and(eq(cardOffers.cardId, card.id), eq(cardOffers.offerId, event.offerId), eq(cardOffers.redeemedAt, event.createdAt)),
           );
       }
+      // If this visit is what paid a friend's inviter, it no longer counts: take that back
+      // so the friend's next real visit pays instead.
+      payout = await reversePayoutForVisit(tx, card.id, event.createdAt, now);
     }
     await tx.update(events).set({ undoneAt: now }).where(eq(events.id, event.id));
     await writeAudit(tx, {
@@ -969,7 +975,10 @@ export async function undoEvent(
     });
     return { ok: true, card: updated };
   });
-  if (result.ok) queueCardDelivery(result.card.id, null);
+  if (result.ok) {
+    queueCardDelivery(result.card.id, null);
+    deliverPayout(payout);
+  }
   return result;
 }
 

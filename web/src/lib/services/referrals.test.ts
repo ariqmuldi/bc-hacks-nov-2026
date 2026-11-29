@@ -8,9 +8,17 @@ import { REFERRAL_CAP } from "@/lib/domain/referrals";
 import { DAY_MS, MINUTE_MS } from "@/lib/time";
 import { createTestDb } from "@/test/db";
 import { createBusiness } from "./businesses";
-import { addStamps, availableRewards, joinProgram, loadProgramContext, markCardRemoved, registerDevice } from "./cards";
+import {
+  addStamps,
+  availableRewards,
+  joinProgram,
+  loadProgramContext,
+  markCardRemoved,
+  registerDevice,
+  undoEvent,
+} from "./cards";
 import { deleteConsumerData } from "./privacy";
-import { cardByReferralCode, inviteForJoin, referralSummary } from "./referrals";
+import { cardByReferralCode, inviteForJoin, referralStats, referralSummary } from "./referrals";
 
 // A weekday at noon in Vancouver, well outside quiet hours.
 const T0 = new Date("2026-11-18T20:00:00.000Z");
@@ -467,5 +475,120 @@ describe("deleting data", () => {
     const left = await db.select().from(referrals).where(eq(referrals.referrerCardId, maya.id));
     expect(left).toHaveLength(0);
     expect(await db.select().from(rewards).where(eq(rewards.cardId, sam.id))).toHaveLength(0);
+  });
+});
+
+describe("fixes from review", () => {
+  const staff: Actor = { type: "staff", id: "stf_test", name: "Barista" };
+
+  it("can't reset the monthly cap by deleting paid friends' data", async () => {
+    const maya = await member(cafe);
+    const friends: Card[] = [];
+    for (let i = 0; i < REFERRAL_CAP; i++) friends.push((await joinByQr(cafe, maya.referralCode)).card);
+    for (const [i, friend] of friends.entries()) await tap(friend.id, minutes(10 + i));
+    // Every paid friend deletes everything: their referral rows go with them.
+    for (const friend of friends) await deleteConsumerData(db, friend.consumerId);
+    const next = (await joinByQr(cafe, maya.referralCode, minutes(30))).card;
+    await tap(next.id, minutes(31));
+    expect(await referralFor(next.id)).toMatchObject({ status: "capped" });
+    expect((await cardById(maya.id)).lifetimeStamps).toBe(1 + REFERRAL_CAP);
+    const ctx = await ctxOf(cafe);
+    expect((await referralStats(db, await cardById(maya.id), ctx.program))?.friendsRewarded).toBe(REFERRAL_CAP);
+  });
+
+  it("takes the inviter's stamp back when staff undo the visit that paid it", async () => {
+    const maya = await member(cafe);
+    const sam = (await joinByQr(cafe, maya.referralCode)).card;
+    const stamped = await addStamps(db, { cardId: sam.id, source: "staff", actor: staff, enforceCooldown: false, now: minutes(5) });
+    if (!stamped.ok) throw new Error("stamp failed");
+    expect((await cardById(maya.id)).stamps).toBe(2);
+
+    const undone = await undoEvent(db, { businessId: cafe.id, eventId: stamped.eventId, actor: staff, now: minutes(6) });
+    expect(undone.ok).toBe(true);
+    const back = await cardById(maya.id);
+    expect(back.stamps).toBe(1);
+    expect(back.lifetimeStamps).toBe(1);
+    expect(back.currentMessage).toBe("Your card was updated. You're at 1/10.");
+    expect(await referralFor(sam.id)).toMatchObject({ status: "pending", settledAt: null });
+    const ctx = await ctxOf(cafe);
+    expect((await referralStats(db, back, ctx.program))?.friendsRewarded).toBe(0);
+
+    // Sam's real first visit pays Maya after all.
+    await tap(sam.id, minutes(65));
+    expect((await cardById(maya.id)).stamps).toBe(2);
+    expect(await referralFor(sam.id)).toMatchObject({ status: "rewarded" });
+  });
+
+  it("voids the reward an undone payout completed", async () => {
+    const maya = await member(cafe);
+    await db.update(cards).set({ stamps: 9 }).where(eq(cards.id, maya.id));
+    const sam = (await joinByQr(cafe, maya.referralCode)).card;
+    const stamped = await addStamps(db, { cardId: sam.id, source: "staff", actor: staff, enforceCooldown: false, now: minutes(5) });
+    if (!stamped.ok) throw new Error("stamp failed");
+    expect(await availableRewards(db, maya.id, minutes(5))).toHaveLength(1);
+    await undoEvent(db, { businessId: cafe.id, eventId: stamped.eventId, actor: staff, now: minutes(6) });
+    expect(await availableRewards(db, maya.id, minutes(6))).toHaveLength(0);
+    expect((await cardById(maya.id)).stamps).toBe(9);
+  });
+
+  it("leaves other referrals alone when an unrelated stamp is undone", async () => {
+    const maya = await member(cafe);
+    const sam = (await joinByQr(cafe, maya.referralCode)).card;
+    await tap(sam.id, minutes(5));
+    const second = await addStamps(db, { cardId: sam.id, source: "staff", actor: staff, enforceCooldown: false, now: minutes(7) });
+    if (!second.ok) throw new Error("stamp failed");
+    await undoEvent(db, { businessId: cafe.id, eventId: second.eventId, actor: staff, now: minutes(8) });
+    expect((await cardById(maya.id)).stamps).toBe(2);
+    expect(await referralFor(sam.id)).toMatchObject({ status: "rewarded" });
+  });
+
+  it("doesn't promise the bonus to someone who left and comes back", async () => {
+    const maya = await member(cafe);
+    const sam = await member(cafe);
+    await markCardRemoved(db, sam.id, minutes(1));
+    expect(await inviteForJoin(db, maya.referralCode, cafe.id, sam.consumerId)).toBeNull();
+  });
+
+  it("doesn't mention a friend's bonus when none was given", async () => {
+    const shop = await makeBusiness("No Friend Bonus");
+    await db
+      .update(programs)
+      .set({ referralFriendStamps: 0, referralReferrerStamps: 1 })
+      .where(eq(programs.businessId, shop.id));
+    const maya = await member(shop);
+    const sam = (await joinByQr(shop, maya.referralCode)).card;
+    expect(sam.currentMessage).not.toContain("friend's bonus");
+    expect(sam.currentMessage).toContain("1/10");
+  });
+
+  it("doesn't count a payout of 0 stamps as a bonus earned", async () => {
+    const shop = await makeBusiness("Friend Bonus Only");
+    await db
+      .update(programs)
+      .set({ referralFriendStamps: 1, referralReferrerStamps: 0 })
+      .where(eq(programs.businessId, shop.id));
+    const maya = await member(shop);
+    const sam = (await joinByQr(shop, maya.referralCode)).card;
+    await tap(sam.id, minutes(5));
+    const ctx = await ctxOf(shop);
+    expect(await referralStats(db, await cardById(maya.id), ctx.program)).toMatchObject({
+      friendsJoined: 1,
+      friendsRewarded: 0,
+    });
+  });
+
+  it("offers no invite at all when the bonus can't fit and the inviter gets nothing", async () => {
+    const shop = await makeBusiness("Nothing To Give");
+    await db
+      .update(programs)
+      .set({ stampsRequired: 2, referralFriendStamps: 3, referralReferrerStamps: 0 })
+      .where(eq(programs.businessId, shop.id));
+    const maya = await member(shop);
+    const ctx = await ctxOf(shop);
+    expect(await referralSummary(db, maya, ctx.program, BASE_URL)).toBeNull();
+    expect(await inviteForJoin(db, maya.referralCode, shop.id, null)).toBeNull();
+    const joined = await joinByQr(shop, maya.referralCode);
+    expect(joined.referred).toBe(false);
+    expect(joined.card.source).toBe("qr");
   });
 });
