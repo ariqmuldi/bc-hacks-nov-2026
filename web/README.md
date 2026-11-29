@@ -31,7 +31,8 @@ To start fresh, stop the server and delete `web/.data`, or use **Reset everythin
 4. **Use the counter display.** Dashboard → Tap keys → Counter display shows a QR code that changes after every use. Scan it with a phone (see [Testing on a phone](#testing-on-a-phone)).
 5. **Send a message.** Dashboard → Campaigns → New broadcast. Pick an audience, write the text, preview it on a lock screen and send. It lands on every matching card.
 6. **Check the results.** Dashboard → Campaigns shows who came back and how that compares with the holdout group.
-7. **Open the app.** Run the iOS app in a simulator (see [`../mobile/README.md`](../mobile/README.md)). It lists the same businesses from this server, and cards you add there show up under Customers.
+7. **Invite a friend.** Open your card (the link after joining), copy the invite link under "Invite a friend" and open it in a private window. The friend's card starts with 2 stamps; your card gets +1 when the friend first taps at the counter. Owners set the bonuses, or turn invites off, in Dashboard → Program.
+8. **Open the app.** Run the iOS app in a simulator (see [`../mobile/README.md`](../mobile/README.md)). It lists the same businesses from this server, and cards you add there show up under Customers.
 
 ## What's in the app
 
@@ -44,6 +45,7 @@ To start fresh, stop the server and delete `web/.data`, or use **Reset everythin
 | Try it as a customer | `/dashboard/demo` | The real customer pages in a phone frame. |
 | Tap screen | `/t/<tap key>` | What a customer's phone opens after a tap: join, stamp, or redeem. |
 | Join by QR | `/j/<business>` | From the counter poster. Can join, never stamp. |
+| Invite link | `/r/<code>` | A member's refer-a-friend link. Remembers the invite, then opens the join page. |
 | Web card | `/c/<card token>` | The customer's card, live. Also where they manage messages and delete their data. |
 | My cards | `/wallet` | Every card on this phone. |
 | Counter display | `/counter/<tap key>` | Rotating one-time QR for a tablet at the till. |
@@ -164,7 +166,7 @@ New businesses appear in the consumer app only after an admin verifies them at `
 - **Real hardware.** The tap flow was tested in a desktop browser with one-time codes. It has not been tried with an NFC tag, on a phone, or with the staff-mode camera scanner.
 - **Consent.** The "send me offers" box on the join screen starts checked. Whether that is valid consent under anti-spam law (CASL in Canada) needs the legal review the PRD calls for.
 - **Card recovery.** Customers can add a phone number or email as a backup, but there is no flow yet that uses it to restore a card on a new phone (PRD PASS-10).
-- **Not built yet from the PRD:** points programs and tiers (PROG-08, 09), several programs per business, multi-location (DASH-25), billing (DASH-26), multi-step message sequences (AUTO-13), weather and local-event triggers, "ask your data" and autopilot for the assistant (AI-05, AI-08), network challenges and referrals (APP-12, 13), and benchmarks across businesses (DASH-21).
+- **Not built yet from the PRD:** points programs and tiers (PROG-08, 09), several programs per business, multi-location (DASH-25), billing (DASH-26), multi-step message sequences (AUTO-13), weather and local-event triggers, "ask your data" and autopilot for the assistant (AI-05, AI-08), network challenges (APP-12), and benchmarks across businesses (DASH-21).
 - **Dependencies.** `npm audit` reports high-severity advisories in `joi`, which `passkit-generator` uses internally to validate pass fields, and moderate ones in `esbuild` through `drizzle-kit` (a development tool). The fixes npm offers are downgrades to old major versions, so they were not applied.
 - **Demo numbers are simulated.** The sample businesses, customers and campaign results come from a generator with a fixed seed, chosen so the sample campaigns show a positive lift. Businesses flagged as demo data are labelled in the dashboard.
 
