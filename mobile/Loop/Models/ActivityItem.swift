@@ -9,6 +9,8 @@ struct ActivityItem: Codable, Sendable, Hashable, Identifiable {
         case redeem
         case adjust
         case offer
+        /// A bonus from inviting a friend, on either the friend's card or the inviter's.
+        case referral
         case other
 
         /// Activity types added by a newer server decode as `.other` instead of failing.
@@ -26,6 +28,7 @@ struct ActivityItem: Codable, Sendable, Hashable, Identifiable {
             case .redeem: "party.popper.fill"
             case .adjust: "slider.horizontal.3"
             case .offer: "tag.fill"
+            case .referral: "person.2.fill"
             case .other: "clock.fill"
             }
         }

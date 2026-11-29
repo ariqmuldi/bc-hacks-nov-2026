@@ -9,4 +9,15 @@ extension AppModel {
     func friends(visiting business: BusinessSummary) -> [Friend] {
         showsSampleFriends ? SampleSocial.friends(visiting: business.id) : []
     }
+
+    /// The faces on the invite row. Sample friends only with sample data, for the same reason as above.
+    var inviteRowFriends: [Friend] {
+        showsSampleFriends ? Array(SampleSocial.friends.suffix(3)) : []
+    }
+
+    /// The user's cards whose invite link can be shared, in the order the cards are listed.
+    /// Empty when no business they belong to has referrals on.
+    var invitableCards: [LoyaltyCard] {
+        store.cards.filter { $0.shareableReferral != nil }
+    }
 }

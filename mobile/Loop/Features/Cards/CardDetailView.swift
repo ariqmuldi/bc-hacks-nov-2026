@@ -105,6 +105,10 @@ private struct CardDetailContent: View {
                     }
                 }
 
+                if let referral = card.shareableReferral {
+                    InviteFriendSection(card: card, referral: referral)
+                }
+
                 SectionCard {
                     WalletPassSection(card: card, store: app.store)
                 }
@@ -256,7 +260,8 @@ private struct CardSettingsSection: View {
     .environment(app)
 }
 
-#Preview("Card detail, offer") {
+#Preview("Card detail, offer, no invites") {
+    // Tidewater Tea has an offer on and referrals off.
     let app = AppModel.preview()
     return NavigationStack {
         CardDetailView(cardID: "crd_tidewater_tea", store: app.store)

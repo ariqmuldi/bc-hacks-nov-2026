@@ -70,7 +70,15 @@
         "activeOffer": null,
         "walletPassAvailable": false,
         "webCardUrl": "http://localhost:3000/c/act_sample_library_cafe",
-        "nearbyPromotions": []
+        "nearbyPromotions": [],
+        "referral": {
+          "url": "http://localhost:3000/r/K7QX2MPA",
+          "friendStamps": 1,
+          "friendStartStamps": 2,
+          "referrerStamps": 1,
+          "friendsJoined": 2,
+          "friendsRewarded": 1
+        }
       },
       "activity": [
         {
@@ -83,11 +91,11 @@
         },
         {
           "id": "evt_library_cafe_2",
-          "type": "stamp",
+          "type": "referral",
           "title": "+1 stamp",
-          "detail": null,
+          "detail": "A friend you invited made their first visit",
           "stampsDelta": 1,
-          "occurredAt": "2026-11-24T15:00:00.000Z"
+          "occurredAt": "2026-11-25T14:00:00.000Z"
         },
         {
           "id": "evt_library_cafe_3",
@@ -95,10 +103,18 @@
           "title": "+1 stamp",
           "detail": null,
           "stampsDelta": 1,
-          "occurredAt": "2026-11-22T18:00:00.000Z"
+          "occurredAt": "2026-11-24T15:00:00.000Z"
         },
         {
           "id": "evt_library_cafe_4",
+          "type": "stamp",
+          "title": "+1 stamp",
+          "detail": null,
+          "stampsDelta": 1,
+          "occurredAt": "2026-11-22T18:00:00.000Z"
+        },
+        {
+          "id": "evt_library_cafe_5",
           "type": "reward_earned",
           "title": "Reward earned",
           "detail": "Free coffee",
@@ -106,7 +122,7 @@
           "occurredAt": "2026-11-20T18:00:00.000Z"
         },
         {
-          "id": "evt_library_cafe_5",
+          "id": "evt_library_cafe_6",
           "type": "stamp",
           "title": "+1 stamp",
           "detail": null,
@@ -114,7 +130,7 @@
           "occurredAt": "2026-11-20T18:00:00.000Z"
         },
         {
-          "id": "evt_library_cafe_6",
+          "id": "evt_library_cafe_7",
           "type": "redeem",
           "title": "Reward used",
           "detail": "Free coffee",
@@ -122,7 +138,7 @@
           "occurredAt": "2026-11-17T16:00:00.000Z"
         },
         {
-          "id": "evt_library_cafe_7",
+          "id": "evt_library_cafe_8",
           "type": "stamp",
           "title": "+1 stamp",
           "detail": null,
@@ -130,7 +146,7 @@
           "occurredAt": "2026-11-15T19:00:00.000Z"
         },
         {
-          "id": "evt_library_cafe_8",
+          "id": "evt_library_cafe_9",
           "type": "join",
           "title": "Joined Coffee card",
           "detail": "Welcome stamp added",
@@ -236,7 +252,15 @@
         "activeOffer": null,
         "walletPassAvailable": false,
         "webCardUrl": "http://localhost:3000/c/act_sample_noodle_theory",
-        "nearbyPromotions": []
+        "nearbyPromotions": [],
+        "referral": {
+          "url": "http://localhost:3000/r/N3BWL8TR",
+          "friendStamps": 2,
+          "friendStartStamps": 3,
+          "referrerStamps": 1,
+          "friendsJoined": 0,
+          "friendsRewarded": 0
+        }
       },
       "activity": [
         {
@@ -398,7 +422,8 @@
             ],
             "activeHours": null
           }
-        ]
+        ],
+        "referral": null
       },
       "activity": [
         {

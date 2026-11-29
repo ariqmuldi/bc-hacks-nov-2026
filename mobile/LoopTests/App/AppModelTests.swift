@@ -45,6 +45,29 @@ struct AppModelTests {
         #expect(empty.unreadMessageCount == 0)
     }
 
+    @Test func onlyCardsWithAShareableInviteCanInvite() throws {
+        let (model, cleanUp) = try makeModel()
+        defer { cleanUp() }
+        // Tidewater Tea has referrals off in the sample data.
+        #expect(model.invitableCards.map(\.id) == ["crd_library_cafe", "crd_noodle_theory"])
+
+        let (empty, cleanUpEmpty) = try makeModel(hasCards: false)
+        defer { cleanUpEmpty() }
+        #expect(empty.invitableCards.isEmpty)
+    }
+
+    @Test func theInviteRowShowsMadeUpFriendsOnlyWithSampleData() throws {
+        let (live, cleanUp) = try makeModel()
+        defer { cleanUp() }
+        #expect(live.inviteRowFriends.isEmpty)
+
+        let suiteName = "loop.tests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let sample = AppModel.preview(source: .sample, defaults: defaults)
+        #expect(sample.inviteRowFriends.count == 3)
+    }
+
     @Test func opensLinksItUnderstandsAndIgnoresTheRest() throws {
         let (model, cleanUp) = try makeModel()
         defer { cleanUp() }

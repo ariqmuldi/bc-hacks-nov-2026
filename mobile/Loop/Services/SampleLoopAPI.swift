@@ -94,7 +94,9 @@ actor SampleLoopAPI: LoopAPI {
             latestMessage: LoyaltyCard.LatestMessage(body: welcome, sentAt: joinedAt),
             activeOffer: detail.summary.activeOffer,
             walletPassAvailable: false,
-            webCardURLString: "")
+            webCardURLString: "",
+            // A sample card has no invite link: one would lead nowhere.
+            referral: nil)
         let activity = ActivityItem(
             id: "evt_sample_\(detail.summary.slug)_join",
             type: .join,

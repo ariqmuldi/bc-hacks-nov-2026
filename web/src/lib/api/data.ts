@@ -7,6 +7,7 @@ import type { Card, Offer, Reward } from "@/lib/db/schema";
 import { CATEGORY_INFO } from "@/lib/domain/defaults";
 import { activeOfferForCard } from "@/lib/services/cards";
 import { activeNearbyCampaigns, nearbyPromotionsForCard } from "@/lib/services/nearby";
+import { referralStats } from "@/lib/services/referrals";
 import { startOfZonedMonth } from "@/lib/time";
 import { isAppleWalletConfigured } from "@/lib/wallet/apple-config";
 import { ApiError } from "./http";
@@ -190,6 +191,7 @@ async function bundlesForCards(db: DbOrTx, list: Card[], consumerId: string, now
       activeOffer: active ? { offer: active.offer, expiresAt: active.expiresAt } : null,
       walletPassAvailable,
       nearbyPromotions,
+      referral: await referralStats(db, card, business.program),
     });
   }
   return result;

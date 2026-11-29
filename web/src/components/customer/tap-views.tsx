@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronRight, CircleAlert, Clock, Gift, PartyPopper, Sparkles, Store } from "lucide-react";
+import { Check, ChevronRight, CircleAlert, Clock, Gift, PartyPopper, Sparkles, Store, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
@@ -13,13 +13,15 @@ import {
   REDEMPTION_LIVE_MS,
   errorCopy,
   formatElapsed,
+  inviteDetail,
+  inviteHeadline,
   joinRescue,
   newestStampIndex,
   pickSecondaryPrompt,
   progressLine,
   stampHeadline,
 } from "./tap-copy";
-import type { BrandView, CardView, DevicePlatform, TapState, WalletSupport } from "./types";
+import type { BrandView, CardView, DevicePlatform, InviteOffer, TapState, WalletSupport } from "./types";
 import { WalletButtons } from "./wallet-buttons";
 
 type Shared = { brand: BrandView; platform: DevicePlatform; wallets: WalletSupport };
@@ -137,22 +139,39 @@ export function JoinHeader({ brand }: { brand: BrandView }) {
   );
 }
 
-/** What a new member's card will look like, with the welcome stamp already on it. */
-export function JoinPreview({ brand }: { brand: BrandView }) {
+/**
+ * What a new member's card will look like, with the welcome stamp already on it, plus
+ * a friend's bonus when they're joining through an invite.
+ */
+export function JoinPreview({ brand, invite = null }: { brand: BrandView; invite?: InviteOffer | null }) {
+  const stamps = invite ? invite.startStamps : brand.welcomeStamps;
+  const progress = progressLine(stamps, brand.stampsRequired, brand.rewardTitle, 0);
+  let message = brand.rewardLine;
+  if (invite && invite.bonusStamps > 0) message = `Your friend's bonus is already on it. ${progress}.`;
+  else if (stamps > 0) message = `Your first stamp is already on it. ${progress}.`;
   return (
     <WalletCard
       design={brand.design}
       businessName={brand.name}
-      stamps={brand.welcomeStamps}
+      stamps={stamps}
       stampsRequired={brand.stampsRequired}
       rewardTitle={brand.rewardTitle}
-      message={
-        brand.welcomeStamps > 0
-          ? `Your first stamp is already on it. ${progressLine(brand.welcomeStamps, brand.stampsRequired, brand.rewardTitle, 0)}.`
-          : brand.rewardLine
-      }
+      message={message}
       className="animate-rise"
     />
+  );
+}
+
+/** "Maya invited you": shown above the join form when a friend's invite applies. */
+export function InviteBanner({ brand, invite }: { brand: BrandView; invite: InviteOffer }) {
+  return (
+    <Panel className="flex items-start gap-3 border-brand/30 bg-brand-soft py-4">
+      <UserPlus className="mt-0.5 size-5 shrink-0 text-brand-ink" aria-hidden="true" />
+      <div>
+        <p className="text-[15px] font-semibold text-ink">{inviteHeadline(invite.inviterName)}</p>
+        <p className="text-sm text-ink-2">{inviteDetail(invite.startStamps, invite.bonusStamps, brand.welcomeStamps)}</p>
+      </div>
+    </Panel>
   );
 }
 

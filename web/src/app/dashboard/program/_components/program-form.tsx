@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { Field, FormMessage, Input, Textarea } from "@/components/ui/field";
+import { Checkbox, Field, FormMessage, Input, Textarea } from "@/components/ui/field";
 import type { ProgramFormValues } from "@/lib/services/setup-forms";
 import { previewProgramAction, saveProgramAction } from "../actions";
 import { RewardLineNotice } from "./reward-line-notice";
@@ -71,7 +71,13 @@ export function ProgramForm({ initial }: { initial: ProgramFormValues }) {
   const input = (
     name: keyof ProgramFormValues,
     label: string,
-    options: { hint?: ReactNode; inputMode?: "numeric" | "decimal"; maxLength?: number; prefix?: string } = {},
+    options: {
+      hint?: ReactNode;
+      inputMode?: "numeric" | "decimal";
+      maxLength?: number;
+      prefix?: string;
+      disabled?: boolean;
+    } = {},
   ) => (
     <Field label={label} htmlFor={`program-${name}`} error={errors[name]} hint={options.hint}>
       <div className="relative">
@@ -85,6 +91,7 @@ export function ProgramForm({ initial }: { initial: ProgramFormValues }) {
           value={values[name]}
           inputMode={options.inputMode}
           maxLength={options.maxLength}
+          disabled={options.disabled}
           aria-invalid={errors[name] ? true : undefined}
           onChange={(event) => set(name)(event.target.value)}
           className={options.prefix ? "pl-7" : undefined}
@@ -143,6 +150,28 @@ export function ProgramForm({ initial }: { initial: ProgramFormValues }) {
           hint: "Stops double taps.",
         })}
         {input("dailyMaxStamps", "Most stamps per card, per day", { inputMode: "numeric" })}
+      </fieldset>
+
+      <fieldset className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <legend className="mb-3 text-sm font-semibold text-ink">Refer a friend</legend>
+        <Checkbox
+          id="program-referralsEnabled"
+          className="sm:col-span-2 lg:col-span-3"
+          checked={values.referralsEnabled === "true"}
+          onChange={(event) => set("referralsEnabled")(event.target.checked ? "true" : "false")}
+          label="Let members invite friends"
+          description="Each card gets a share link. A friend new to you starts with bonus stamps, and the member who invited them gets theirs when the friend first visits. At most 5 paid invites per member a month."
+        />
+        {input("referralFriendStamps", "Bonus stamps for the friend", {
+          inputMode: "numeric",
+          hint: "On top of the welcome stamps. Joining never fills a card.",
+          disabled: values.referralsEnabled !== "true",
+        })}
+        {input("referralReferrerStamps", "Stamps for the member who invited", {
+          inputMode: "numeric",
+          hint: "Given at the friend's first visit.",
+          disabled: values.referralsEnabled !== "true",
+        })}
       </fieldset>
 
       <Field

@@ -30,6 +30,11 @@ export function newScanCode(): string {
   return `LP-${randomChars(CODE_ALPHABET, 4)}-${randomChars(CODE_ALPHABET, 4)}`;
 }
 
+/** Public code in a member's invite link (/r/<code>), e.g. `K7QX2MPA`. */
+export function newReferralCode(): string {
+  return randomChars(CODE_ALPHABET, 8);
+}
+
 export function sha256(input: string): string {
   return createHash("sha256").update(input).digest("hex");
 }

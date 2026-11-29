@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { getStaffContext } from "@/lib/auth/dal";
-import { readDeviceToken, writeDeviceToken } from "@/lib/auth/session";
+import { clearReferralCode, readDeviceToken, writeDeviceToken } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
 import { getClientIp } from "@/lib/request";
 import { consumeRateLimit } from "@/lib/services/rate-limit";
@@ -14,6 +14,8 @@ const schema = z.object({
   birthdayMonth: z.number().int().min(1).max(12).nullable(),
   birthdayDay: z.number().int().min(1).max(31).nullable(),
   marketingOptIn: z.boolean(),
+  /** A friend's invite shown on the page; checked again on the server before it counts. */
+  referralCode: z.string().max(32).nullish(),
 });
 
 export type QrJoinState = { ok: true; accessToken: string } | { ok: false; message: string };
@@ -34,17 +36,19 @@ export async function joinByQrAction(input: unknown): Promise<QrJoinState> {
     const limit = await consumeRateLimit(db, `join:${await getClientIp()}`, 240, 3600, now);
     if (!limit.allowed) return { ok: false, message: "Too many sign-ups from this network. Try again in a few minutes." };
 
-    const { slug, ...details } = parsed.data;
+    const { slug, referralCode, ...details } = parsed.data;
     const { result, newDeviceToken } = await joinByQr(db, {
       slug,
       deviceToken: await readDeviceToken(),
       details,
+      referralCode,
       // The business's own signed-in team can try the join before going live.
       allowNotLive: (await getStaffContext(slug)) !== null,
       now,
     });
     if (newDeviceToken) await writeDeviceToken(newDeviceToken);
     if (!result.ok) return { ok: false, message: MESSAGES[result.reason] };
+    if (result.referred) await clearReferralCode();
     return { ok: true, accessToken: result.accessToken };
   } catch (error) {
     console.error("[loop] QR join failed", error);

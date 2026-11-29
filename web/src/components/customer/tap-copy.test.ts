@@ -19,6 +19,11 @@ import {
   waitLabel,
   walletChoices,
   walletUrl,
+  inviteDetail,
+  inviteHeadline,
+  inviteOfferLine,
+  inviteProgressLine,
+  inviteShareText,
 } from "./tap-copy";
 import type { CardView, TapErrorReason, TapState } from "./types";
 
@@ -199,7 +204,7 @@ describe("handing over the pass after the join form", () => {
     expect(passHandoffUrl({ status: "joined", card: view() }, "ios", { apple: false, google: true })).toBeNull();
     expect(passHandoffUrl(refused("session_expired", null), "ios", apple)).toBeNull();
     expect(passHandoffUrl(refused("blocked", view()), "ios", apple)).toBeNull();
-    expect(passHandoffUrl({ status: "join", sessionId: "ts_1" }, "ios", apple)).toBeNull();
+    expect(passHandoffUrl({ status: "join", sessionId: "ts_1", invite: null }, "ios", apple)).toBeNull();
     expect(passHandoffUrl({ status: "choose", sessionId: "ts_1", card: view() }, "ios", apple)).toBeNull();
   });
 
@@ -318,5 +323,45 @@ describe("history as the customer reads it", () => {
       detail: "Stamped twice by mistake",
     });
     expect(text).toEqual({ title: "The team removed 1 stamp", detail: null });
+  });
+});
+
+describe("invite wording", () => {
+  it("names the inviter only when they shared a name", () => {
+    expect(inviteHeadline("Maya")).toBe("Maya invited you");
+    expect(inviteHeadline(null)).toBe("A friend invited you");
+  });
+
+  it("says what the invite changes for the person joining", () => {
+    expect(inviteDetail(2, 1, 1)).toBe("Your card starts with 2 stamps instead of 1, thanks to their invite.");
+    expect(inviteDetail(1, 1, 0)).toBe("Your card starts with 1 stamp, thanks to their invite.");
+    expect(inviteDetail(1, 0, 1)).toBe("Join with their invite.");
+  });
+
+  it("never promises the inviter a stamp before the friend visits", () => {
+    expect(inviteOfferLine(1, 1)).toBe("They start with an extra stamp, and you get 1 stamp when they first visit.");
+    expect(inviteOfferLine(2, 3)).toBe("They start with 2 extra stamps, and you get 3 stamps when they first visit.");
+    expect(inviteOfferLine(1, 0)).toBe("They start with an extra stamp.");
+    expect(inviteOfferLine(0, 2)).toBe("You get 2 stamps when they first visit.");
+    expect(inviteOfferLine(0, 0)).toBe("Share your link with them.");
+  });
+
+  it("tells each side of a referral what their bonus was for", () => {
+    const base = { stampsDelta: 1, title: "+1 stamp, friend bonus", detail: null, rewardTitle: null };
+    expect(customerHistoryText({ ...base, type: "referral_bonus", referralRole: "friend" }).title).toBe(
+      "Friend's invite bonus: +1 stamp",
+    );
+    expect(customerHistoryText({ ...base, type: "referral_bonus", stampsDelta: 2, referralRole: "referrer" }).title).toBe(
+      "A friend you invited visited: +2 stamps",
+    );
+  });
+
+  it("writes share text and progress", () => {
+    expect(inviteShareText("The Library Café", 2)).toBe("Join me at The Library Café on Loop. You'll start with 2 stamps.");
+    expect(inviteShareText("Noodle Theory", 0)).toBe("Join me at Noodle Theory on Loop.");
+    expect(inviteProgressLine(0, 0)).toBeNull();
+    expect(inviteProgressLine(1, 0)).toBe("1 friend joined");
+    expect(inviteProgressLine(3, 1)).toBe("3 friends joined · 1 bonus earned");
+    expect(inviteProgressLine(3, 2)).toBe("3 friends joined · 2 bonuses earned");
   });
 });

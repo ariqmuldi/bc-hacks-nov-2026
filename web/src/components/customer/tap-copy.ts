@@ -44,6 +44,52 @@ export function progressLine(stamps: number, required: number, rewardTitle: stri
   return `${remaining} more for a ${reward}`;
 }
 
+const stampCount = (count: number) => `${count} stamp${count === 1 ? "" : "s"}`;
+
+/** "Maya invited you" on a join screen opened from a friend's invite. */
+export function inviteHeadline(inviterName: string | null): string {
+  return `${inviterName ?? "A friend"} invited you`;
+}
+
+/** What the invite changes for the person joining. */
+export function inviteDetail(startStamps: number, bonusStamps: number, welcomeStamps: number): string {
+  if (bonusStamps <= 0) return "Join with their invite.";
+  if (welcomeStamps <= 0) return `Your card starts with ${stampCount(startStamps)}, thanks to their invite.`;
+  return `Your card starts with ${stampCount(startStamps)} instead of ${welcomeStamps}, thanks to their invite.`;
+}
+
+/** The share text that goes with an invite link. */
+export function inviteShareText(businessName: string, friendStartStamps: number): string {
+  return friendStartStamps > 0
+    ? `Join me at ${businessName} on Loop. You'll start with ${stampCount(friendStartStamps)}.`
+    : `Join me at ${businessName} on Loop.`;
+}
+
+/**
+ * What each side of an invite gets, said plainly: the inviter is paid at the friend's
+ * first visit, not when they sign up, so never promise it sooner.
+ */
+export function inviteOfferLine(friendStamps: number, referrerStamps: number): string {
+  const extra = (count: number) => (count === 1 ? "an extra stamp" : `${count} extra stamps`);
+  if (friendStamps > 0 && referrerStamps > 0) {
+    return `They start with ${extra(friendStamps)}, and you get ${stampCount(referrerStamps)} when they first visit.`;
+  }
+  if (friendStamps > 0) return `They start with ${extra(friendStamps)}.`;
+  if (referrerStamps > 0) return `You get ${stampCount(referrerStamps)} when they first visit.`;
+  return "Share your link with them.";
+}
+
+/**
+ * "2 friends joined · 1 bonus earned", or null before anyone used the link. Counts
+ * payouts, not visits: a friend past the monthly cap can visit without paying out.
+ */
+export function inviteProgressLine(friendsJoined: number, friendsRewarded: number): string | null {
+  if (friendsJoined <= 0) return null;
+  const joined = `${friendsJoined} friend${friendsJoined === 1 ? "" : "s"} joined`;
+  if (friendsRewarded <= 0) return joined;
+  return `${joined} · ${friendsRewarded} ${friendsRewarded === 1 ? "bonus" : "bonuses"} earned`;
+}
+
 /** Index of the newest stamp on the card, or null when the card just reset. */
 export function newestStampIndex(stamps: number): number | null {
   return stamps > 0 ? stamps - 1 : null;
@@ -284,6 +330,8 @@ export type HistoryEvent = {
   title: string;
   detail: string | null;
   rewardTitle: string | null;
+  /** For a friend bonus: whether this card was the invited friend or the inviter. */
+  referralRole?: "friend" | "referrer" | null;
 };
 
 /**
@@ -319,6 +367,10 @@ export function customerHistoryText(event: HistoryEvent): { title: string; detai
       return { title: "You turned promotions off", detail: null };
     case "opt_in":
       return { title: "You turned promotions on", detail: null };
+    case "referral_bonus":
+      return event.referralRole === "referrer"
+        ? { title: `A friend you invited visited: +${stamps}`, detail: null }
+        : { title: `Friend's invite bonus: +${stamps}`, detail: null };
     default:
       return { title: event.title, detail: event.detail };
   }

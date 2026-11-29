@@ -4,6 +4,7 @@ import {
   BUSINESS_COOKIE,
   DEVICE_COOKIE,
   DEVICE_MAX_AGE,
+  REFERRAL_COOKIE,
   SESSION_COOKIE,
   SESSION_MAX_AGE,
   STAFF_COOKIE,
@@ -46,4 +47,14 @@ export async function readDeviceToken(): Promise<string | null> {
 /** Remembers this browser as a customer's device. Call from a Server Action or Route Handler. */
 export async function writeDeviceToken(deviceToken: string): Promise<void> {
   (await cookies()).set(DEVICE_COOKIE, deviceToken, cookieOptions(DEVICE_MAX_AGE));
+}
+
+/** The invite code this browser opened most recently, if any. Validated by whoever uses it. */
+export async function readReferralCode(): Promise<string | null> {
+  return (await cookies()).get(REFERRAL_COOKIE)?.value ?? null;
+}
+
+/** An invite is used once: forget it after this browser joins. */
+export async function clearReferralCode(): Promise<void> {
+  (await cookies()).delete(REFERRAL_COOKIE);
 }

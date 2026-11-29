@@ -13,7 +13,7 @@ struct CardDetailViewModelTests {
         await model.load()
 
         #expect(model.phase == .loaded)
-        #expect(model.activity.count == 8)
+        #expect(model.activity.count == 9)
         #expect(model.messages.count == 3)
         store.stop()
     }

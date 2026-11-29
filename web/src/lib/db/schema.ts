@@ -14,6 +14,7 @@ import {
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import type {
   BusinessHours,
   BusinessSettings,
@@ -131,6 +132,12 @@ export const programs = pgTable(
     /** null = rewards never expire. */
     rewardExpiryDays: integer("reward_expiry_days").default(90),
     terms: text("terms").notNull().default(""),
+    /** Members can invite friends; both sides get bonus stamps (APP-13). */
+    referralsEnabled: boolean("referrals_enabled").notNull().default(true),
+    /** Extra stamps a referred friend starts with, on top of the welcome stamps. */
+    referralFriendStamps: integer("referral_friend_stamps").notNull().default(1),
+    /** Stamps the inviter gets once the friend makes a first in-person visit. */
+    referralReferrerStamps: integer("referral_referrer_stamps").notNull().default(1),
     createdAt: ts("created_at").notNull().defaultNow(),
     updatedAt: ts("updated_at").notNull().defaultNow(),
   },
@@ -183,6 +190,14 @@ export const cards = pgTable(
     scanCode: text("scan_code").notNull(),
     /** Secret in the web card link (/c/<token>); whoever holds it holds the card. */
     accessToken: text("access_token").notNull(),
+    /**
+     * Public code in this card's invite link (/r/<code>). Safe to share, unlike the
+     * access token. New cards get a readable code from the app; the database default
+     * only fills in cards that existed before referrals.
+     */
+    referralCode: text("referral_code")
+      .notNull()
+      .default(sql`upper(substr(md5(random()::text || clock_timestamp()::text), 1, 10))`),
     /** Apple Wallet web-service authentication token. */
     walletAuthToken: text("wallet_auth_token").notNull(),
     stamps: integer("stamps").notNull().default(0),
@@ -220,6 +235,7 @@ export const cards = pgTable(
     uniqueIndex("cards_serial_key").on(t.serial),
     uniqueIndex("cards_scan_code_key").on(t.scanCode),
     uniqueIndex("cards_access_token_key").on(t.accessToken),
+    uniqueIndex("cards_referral_code_key").on(t.referralCode),
     uniqueIndex("cards_business_consumer_key").on(t.businessId, t.consumerId),
     index("cards_consumer_idx").on(t.consumerId),
     index("cards_business_last_visit_idx").on(t.businessId, t.lastVisitAt),
@@ -261,6 +277,7 @@ export const EVENT_TYPES = [
   "card_restored",
   "opt_out",
   "opt_in",
+  "referral_bonus",
 ] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
 
@@ -296,6 +313,44 @@ export const events = pgTable(
     index("events_business_created_idx").on(t.businessId, t.createdAt),
     index("events_card_created_idx").on(t.cardId, t.createdAt),
     index("events_business_type_idx").on(t.businessId, t.type, t.createdAt),
+  ],
+);
+
+/**
+ * One friend invited by one member, at one business (APP-13). The friend's bonus is
+ * given when they join; the inviter's when the friend first visits in person, which a
+ * self-invite from a private browser tab can't fake without a real visit.
+ */
+export const referrals = pgTable(
+  "referrals",
+  {
+    id: text("id").primaryKey(),
+    businessId: text("business_id")
+      .notNull()
+      .references(() => businesses.id, { onDelete: "cascade" }),
+    referrerCardId: text("referrer_card_id")
+      .notNull()
+      .references(() => cards.id, { onDelete: "cascade" }),
+    friendCardId: text("friend_card_id")
+      .notNull()
+      .references(() => cards.id, { onDelete: "cascade" }),
+    /**
+     * pending = waiting for the friend's first visit; rewarded = the inviter got their
+     * stamps; capped = the inviter had been paid for too many friends lately; expired =
+     * no visit in time, or the inviter's card can no longer earn.
+     */
+    status: text("status").$type<"pending" | "rewarded" | "capped" | "expired">().notNull().default("pending"),
+    /** Bonus amounts promised when the friend joined; later program changes don't alter them. */
+    friendStamps: integer("friend_stamps").notNull(),
+    referrerStamps: integer("referrer_stamps").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    expiresAt: ts("expires_at").notNull(),
+    settledAt: ts("settled_at"),
+  },
+  (t) => [
+    uniqueIndex("referrals_friend_card_key").on(t.friendCardId),
+    index("referrals_referrer_idx").on(t.referrerCardId, t.settledAt),
+    index("referrals_business_idx").on(t.businessId, t.createdAt),
   ],
 );
 
@@ -532,6 +587,7 @@ export type StaffMember = typeof staffMembers.$inferSelect;
 export type Card = typeof cards.$inferSelect;
 export type Reward = typeof rewards.$inferSelect;
 export type LoyaltyEvent = typeof events.$inferSelect;
+export type Referral = typeof referrals.$inferSelect;
 export type TapKey = typeof tapKeys.$inferSelect;
 export type Offer = typeof offers.$inferSelect;
 export type CardOffer = typeof cardOffers.$inferSelect;

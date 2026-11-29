@@ -215,6 +215,9 @@ describe("design and program changes reach Google Wallet", () => {
       dailyMaxStamps: program.dailyMaxStamps,
       rewardExpiryDays: program.rewardExpiryDays,
       terms: "Eight stamps, one free coffee.",
+      referralsEnabled: program.referralsEnabled,
+      referralFriendStamps: program.referralFriendStamps,
+      referralReferrerStamps: program.referralReferrerStamps,
     };
     await updateProgram(db, business, program, input, actor, NOW, BASE_URL);
     await vi.waitFor(() => {

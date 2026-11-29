@@ -14,6 +14,7 @@ import {
   ChooseView,
   ClaimingView,
   ErrorView,
+  InviteBanner,
   JoinHeader,
   JoinPreview,
   JoinedView,
@@ -99,7 +100,8 @@ export function TapClient({ brand, tapKey, proof, platform, wallets, appLink }: 
     };
     return (
       <CustomerShell design={brand.design} header={<JoinHeader brand={brand} />}>
-        <JoinPreview brand={brand} />
+        {state.invite ? <InviteBanner brand={brand} invite={state.invite} /> : null}
+        <JoinPreview brand={brand} invite={state.invite} />
         <Panel>
           <JoinForm
             brand={brand}

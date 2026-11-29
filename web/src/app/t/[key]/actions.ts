@@ -3,7 +3,7 @@
 import { z } from "zod";
 import type { TapErrorReason, TapState } from "@/components/customer/types";
 import { getStaffContext } from "@/lib/auth/dal";
-import { readDeviceToken, writeDeviceToken } from "@/lib/auth/session";
+import { clearReferralCode, readDeviceToken, readReferralCode, writeDeviceToken } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
 import { getClientIp } from "@/lib/request";
 import { loadTapKeyContext } from "@/lib/services/customer-view";
@@ -50,6 +50,7 @@ export async function claimTapAction(input: unknown): Promise<TapState> {
       params: { k: parsed.data.k ?? null, e: parsed.data.e ?? null, c: parsed.data.c ?? null },
       deviceToken: await readDeviceToken(),
       allowNotLive,
+      referralCode: await readReferralCode(),
       now,
     });
   } catch (error) {
@@ -76,14 +77,17 @@ export async function joinFromTapAction(input: unknown): Promise<TapState> {
     if (!limit.allowed) return failed("rate_limited", limit.retryAfterSeconds);
 
     const { sessionId, ...details } = parsed.data;
-    const { state, newDeviceToken } = await joinFromTap(db, {
+    const { state, newDeviceToken, referred } = await joinFromTap(db, {
       sessionId,
       deviceToken: await readDeviceToken(),
       details,
+      referralCode: await readReferralCode(),
       now,
     });
     // Remember this browser, so the next tap finds the card without asking anything.
     if (newDeviceToken) await writeDeviceToken(newDeviceToken);
+    // An invite is used once.
+    if (referred) await clearReferralCode();
     return state;
   } catch (error) {
     console.error("[loop] tap join failed", error);

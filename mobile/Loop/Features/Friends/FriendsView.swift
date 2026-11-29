@@ -7,6 +7,7 @@ struct FriendsView: View {
     var body: some View {
         @Bindable var router = app.router
         let activity = app.showsSampleFriends ? SampleSocial.activity : []
+        let invitableCards = app.invitableCards
 
         NavigationStack(path: $router.friendsPath) {
             ScrollView {
@@ -20,8 +21,10 @@ struct FriendsView: View {
                             .accessibilityAddTraits(.isHeader)
                     }
 
-                    InviteRow()
-                        .padding(.top, 16)
+                    if !invitableCards.isEmpty {
+                        InviteRow(cards: invitableCards, friends: app.inviteRowFriends)
+                            .padding(.top, 16)
+                    }
 
                     if activity.isEmpty {
                         ContentUnavailableView {

@@ -53,6 +53,13 @@ struct LiveServerContractTests {
         #expect(!card.scanCode.isEmpty)
         #expect(card.webCardURL != nil)
         #expect(card.marketingOptIn)
+        if let referral = card.referral {
+            // A new card's invite link: shareable, and nobody has used it yet.
+            #expect(referral.url != nil)
+            #expect(referral.friendStartStamps >= referral.friendStamps)
+            #expect(referral.friendsJoined == 0)
+            #expect(referral.friendsRewarded == 0)
+        }
         let again = try await api.join(businessID: business.id, marketingOptIn: true)
         #expect(again.id == card.id)
 

@@ -1,7 +1,9 @@
 // Turns database rows into the JSON shapes documented in docs/api.md. Pure functions:
 // no database access here, so the contract is easy to test.
 import type { Business, Campaign, Card, LoyaltyEvent, Message, Offer, Program, Reward } from "@/lib/db/schema";
+import { inviteUrl } from "@/lib/domain/referrals";
 import { distanceMeters } from "@/lib/format";
+import type { ReferralStats } from "@/lib/services/referrals";
 import { DAY_MS, isOpenNow, todayHoursLabel } from "@/lib/time";
 import type {
   ApiActivityItem,
@@ -161,6 +163,8 @@ export type CardBundle = {
   walletPassAvailable: boolean;
   /** Nearby promotions this card should watch for (see services/nearby.ts). */
   nearbyPromotions: Campaign[];
+  /** Invite terms and results, or null when this card can't invite right now. */
+  referral: ReferralStats | null;
 };
 
 export function serializeCard(bundle: CardBundle, options: SerializeOptions): ApiCard {
@@ -196,6 +200,16 @@ export function serializeCard(bundle: CardBundle, options: SerializeOptions): Ap
       const promotion = serializeNearbyPromotion(campaign, business.business.timezone);
       return promotion ? [promotion] : [];
     }),
+    referral: bundle.referral
+      ? {
+          url: inviteUrl(options.baseUrl, bundle.referral.code),
+          friendStamps: bundle.referral.friendStamps,
+          friendStartStamps: bundle.referral.friendStartStamps,
+          referrerStamps: bundle.referral.referrerStamps,
+          friendsJoined: bundle.referral.friendsJoined,
+          friendsRewarded: bundle.referral.friendsRewarded,
+        }
+      : null,
   };
 }
 
@@ -275,6 +289,13 @@ export function serializeActivity(event: LoyaltyEvent): ApiActivityItem {
       return { ...base, type: "other", title: "Offers turned off", detail: null };
     case "opt_in":
       return { ...base, type: "other", title: "Offers turned on", detail: null };
+    case "referral_bonus":
+      return {
+        ...base,
+        type: "referral",
+        title: `+${stampWord(event.stampsDelta)}, friend bonus`,
+        detail: event.meta?.referralRole === "referrer" ? "A friend you invited visited" : "You joined through a friend's invite",
+      };
   }
 }
 
