@@ -25,6 +25,8 @@ type Props = {
   stampsRequired: number;
   rewardTitle: string;
   reach: PublishReach;
+  /** False for managers: only an owner can publish a design. */
+  canPublish: boolean;
 };
 
 const PRESETS = Object.values(CATEGORY_INFO).map((info) => info.palette);
@@ -82,7 +84,7 @@ async function dominantColors(dataUrl: string): Promise<[string, string] | null>
   return [primary, secondary];
 }
 
-export function DesignEditor({ initial, businessName, stampsRequired, rewardTitle, reach }: Props) {
+export function DesignEditor({ initial, businessName, stampsRequired, rewardTitle, reach, canPublish }: Props) {
   const [design, setDesign] = useState(initial);
   const [state, setState] = useState<DesignState>(null);
   const [imageError, setImageError] = useState<string | null>(null);
@@ -303,21 +305,25 @@ export function DesignEditor({ initial, businessName, stampsRequired, rewardTitl
           </ul>
         ) : null}
 
-        <div className="flex flex-wrap items-center gap-3">
-          <Button
-            variant="brand"
-            size="lg"
-            disabled={!changed || pending}
-            aria-busy={pending}
-            onClick={() => startTransition(async () => setState(await saveDesign(design)))}
-          >
-            {pending ? "Publishing…" : "Publish design"}
-          </Button>
-          <Button variant="ghost" disabled={!changed || pending} onClick={() => update(initial)}>
-            Discard changes
-          </Button>
-          <p className="text-[13px] text-muted">{publishReachText(reach)}</p>
-        </div>
+        {canPublish ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              variant="brand"
+              size="lg"
+              disabled={!changed || pending}
+              aria-busy={pending}
+              onClick={() => startTransition(async () => setState(await saveDesign(design)))}
+            >
+              {pending ? "Publishing…" : "Publish design"}
+            </Button>
+            <Button variant="ghost" disabled={!changed || pending} onClick={() => update(initial)}>
+              Discard changes
+            </Button>
+            <p className="text-[13px] text-muted">{publishReachText(reach)}</p>
+          </div>
+        ) : (
+          <p className="text-[13px] text-muted">Only an owner can publish a new card design. Changes here are a preview.</p>
+        )}
         {state ? <FormMessage tone={state.ok ? "success" : "error"}>{state.message}</FormMessage> : null}
       </div>
 

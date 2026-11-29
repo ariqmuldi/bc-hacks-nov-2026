@@ -9,6 +9,7 @@ import { MoreMenu } from "@/components/ui/more-menu";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { requireBusiness } from "@/lib/auth/dal";
 import { getDb } from "@/lib/db/client";
+import { can } from "@/lib/domain/roles";
 import { getBaseUrl } from "@/lib/request";
 import { listStaff, listTapKeys } from "@/lib/services/staff";
 import type { TapKeyRow } from "@/lib/services/staff";
@@ -29,7 +30,8 @@ export default function TapKeysPage() {
 }
 
 async function TapKeys() {
-  const { business } = await requireBusiness();
+  const { business, role } = await requireBusiness();
+  const editable = can(role, "tapKeys");
   const db = await getDb();
   const now = new Date();
   const keys = await listTapKeys(db, business.id);
@@ -44,19 +46,21 @@ async function TapKeys() {
         description="A tap key is the NFC tag your staff tap to a customer's phone. The tap opens their card and adds the stamp."
         actions={
           <>
-            <Dialog
-              trigger={
-                <>
-                  <Plus aria-hidden="true" />
-                  Add tap key
-                </>
-              }
-              triggerVariant="primary"
-              title="Add a tap key"
-              description="One per counter is typical. Give each person their own if you want to see who stamped what."
-            >
-              <CreateTapKeyForm />
-            </Dialog>
+            {editable ? (
+              <Dialog
+                trigger={
+                  <>
+                    <Plus aria-hidden="true" />
+                    Add tap key
+                  </>
+                }
+                triggerVariant="primary"
+                title="Add a tap key"
+                description="One per counter is typical. Give each person their own if you want to see who stamped what."
+              >
+                <CreateTapKeyForm />
+              </Dialog>
+            ) : null}
           </>
         }
       />
@@ -85,14 +89,18 @@ async function TapKeys() {
           <EmptyState
             icon={<Nfc aria-hidden="true" />}
             title="No tap keys yet"
-            description="Add one to get its tag link. Until your tags arrive, the counter display works with any screen."
+            description={
+              editable
+                ? "Add one to get its tag link. Until your tags arrive, the counter display works with any screen."
+                : "Only an owner can add tap keys."
+            }
           />
         </Card>
       ) : (
         <ul className="flex flex-col gap-4">
           {keys.map((tapKey) => (
             <li key={tapKey.id}>
-              <TapKeyCard tapKey={tapKey} baseUrl={baseUrl} now={now} staff={staffOptions} />
+              <TapKeyCard tapKey={tapKey} baseUrl={baseUrl} now={now} staff={staffOptions} editable={editable} />
             </li>
           ))}
         </ul>
@@ -106,9 +114,11 @@ type CardProps = {
   baseUrl: string;
   now: Date;
   staff: Array<{ id: string; name: string }>;
+  /** False for managers: only an owner can change tap keys. */
+  editable: boolean;
 };
 
-function TapKeyCard({ tapKey, baseUrl, now, staff }: CardProps) {
+function TapKeyCard({ tapKey, baseUrl, now, staff, editable }: CardProps) {
   const secure = tapKey.mode === "secure";
   const tagUrl = `${baseUrl}/t/${tapKey.publicId}`;
   const secureUrl = `${tagUrl}?e=${"0".repeat(32)}&c=${"0".repeat(16)}`;
@@ -133,43 +143,45 @@ function TapKeyCard({ tapKey, baseUrl, now, staff }: CardProps) {
               {tapKey.staffName ? ` · carried by ${tapKey.staffName}` : ""}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <form action={toggleTapKeyAction}>
-              <input type="hidden" name="tapKeyId" value={tapKey.id} />
-              <input type="hidden" name="active" value={tapKey.active ? "false" : "true"} />
-              <SubmitButton variant={tapKey.active ? "danger" : "secondary"} size="sm" pendingLabel="Saving…">
-                {tapKey.active ? <ShieldOff aria-hidden="true" /> : null}
-                {tapKey.active ? "Switch off" : "Switch back on"}
-              </SubmitButton>
-            </form>
-            <MoreMenu label={`More actions for ${tapKey.name}`} size="sm">
-              <Dialog
-                trigger={
-                  <>
-                    <Pencil aria-hidden="true" />
-                    Rename
-                  </>
-                }
-                triggerSize="sm"
-                triggerVariant="ghost"
-                title="Rename tap key"
-              >
-                <RenameTapKeyForm tapKeyId={tapKey.id} name={tapKey.name} />
-              </Dialog>
-              {tapKey.tapCount === 0 ? (
-                <form action={deleteTapKeyAction}>
-                  <input type="hidden" name="tapKeyId" value={tapKey.id} />
-                  <SubmitButton variant="ghost" size="sm" pendingLabel="Deleting…" className="text-bad">
-                    Delete
-                  </SubmitButton>
-                </form>
-              ) : null}
-            </MoreMenu>
-          </div>
+          {editable ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <form action={toggleTapKeyAction}>
+                <input type="hidden" name="tapKeyId" value={tapKey.id} />
+                <input type="hidden" name="active" value={tapKey.active ? "false" : "true"} />
+                <SubmitButton variant={tapKey.active ? "danger" : "secondary"} size="sm" pendingLabel="Saving…">
+                  {tapKey.active ? <ShieldOff aria-hidden="true" /> : null}
+                  {tapKey.active ? "Switch off" : "Switch back on"}
+                </SubmitButton>
+              </form>
+              <MoreMenu label={`More actions for ${tapKey.name}`} size="sm">
+                <Dialog
+                  trigger={
+                    <>
+                      <Pencil aria-hidden="true" />
+                      Rename
+                    </>
+                  }
+                  triggerSize="sm"
+                  triggerVariant="ghost"
+                  title="Rename tap key"
+                >
+                  <RenameTapKeyForm tapKeyId={tapKey.id} name={tapKey.name} />
+                </Dialog>
+                {tapKey.tapCount === 0 ? (
+                  <form action={deleteTapKeyAction}>
+                    <input type="hidden" name="tapKeyId" value={tapKey.id} />
+                    <SubmitButton variant="ghost" size="sm" pendingLabel="Deleting…" className="text-bad">
+                      Delete
+                    </SubmitButton>
+                  </form>
+                ) : null}
+              </MoreMenu>
+            </div>
+          ) : null}
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <AssignStaffSelect tapKeyId={tapKey.id} staffId={tapKey.staffId} staff={staff} />
+          {editable ? <AssignStaffSelect tapKeyId={tapKey.id} staffId={tapKey.staffId} staff={staff} /> : null}
           <Link
             href={`/counter/${tapKey.publicId}`}
             target="_blank"

@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { requireBusiness, userActor } from "@/lib/auth/dal";
+import { requirePermission, userActor } from "@/lib/auth/dal";
 import { getDb } from "@/lib/db/client";
 import { OFFER_KINDS, SEGMENTS } from "@/lib/db/json-types";
 import type { CampaignVariant, OfferTemplate } from "@/lib/db/json-types";
@@ -83,7 +83,7 @@ function parseLocalDateTime(value: string, timeZone: string): Date | null {
 // --- Automations -----------------------------------------------------------------------------------
 
 export async function toggleAutomationAction(formData: FormData): Promise<void> {
-  const { business, user } = await requireBusiness();
+  const { business, user } = await requirePermission("campaigns");
   const parsed = z
     .object({ campaignId: id, active: z.enum(["true", "false"]) })
     .safeParse({ campaignId: formData.get("campaignId"), active: formData.get("active") });
@@ -111,7 +111,7 @@ const settingsSchema = z.object({
 
 /** Saves an automation's (or an unsent broadcast's) wording, offer and limits. */
 export async function saveCampaignAction(_previous: CampaignActionState, formData: FormData): Promise<CampaignActionState> {
-  const { business, user } = await requireBusiness();
+  const { business, user } = await requirePermission("campaigns");
   const parsed = settingsSchema.safeParse({
     campaignId: text(formData, "campaignId"),
     bodyA: text(formData, "bodyA"),
@@ -176,7 +176,7 @@ export async function saveCampaignAction(_previous: CampaignActionState, formDat
 }
 
 export async function promoteVariantAction(formData: FormData): Promise<void> {
-  const { business, user } = await requireBusiness();
+  const { business, user } = await requirePermission("campaigns");
   const parsed = z
     .object({ campaignId: id, variantId: z.string().min(1).max(8) })
     .safeParse({ campaignId: formData.get("campaignId"), variantId: formData.get("variantId") });
@@ -205,7 +205,7 @@ const broadcastSchema = z.object({
 
 /** Creates a one-off message and sends it, schedules it or keeps it as a draft (AUTO-14). */
 export async function createBroadcastAction(_previous: CampaignActionState, formData: FormData): Promise<CampaignActionState> {
-  const { business, user } = await requireBusiness();
+  const { business, user } = await requirePermission("campaigns");
   const parsed = broadcastSchema.safeParse({
     name: text(formData, "name"),
     segment: text(formData, "segment"),
@@ -278,7 +278,7 @@ export async function createBroadcastAction(_previous: CampaignActionState, form
 }
 
 export async function sendBroadcastAction(formData: FormData): Promise<void> {
-  const { business, user } = await requireBusiness();
+  const { business, user } = await requirePermission("campaigns");
   const campaignId = id.safeParse(formData.get("campaignId"));
   if (!campaignId.success) return;
   const result = await sendBroadcastNow(await getDb(), {
@@ -292,7 +292,7 @@ export async function sendBroadcastAction(formData: FormData): Promise<void> {
 }
 
 export async function cancelBroadcastAction(formData: FormData): Promise<void> {
-  const { business, user } = await requireBusiness();
+  const { business, user } = await requirePermission("campaigns");
   const campaignId = id.safeParse(formData.get("campaignId"));
   if (!campaignId.success) return;
   const cancelled = await cancelBroadcast(await getDb(), {

@@ -7,11 +7,13 @@ import { cache } from "react";
 import { getDb } from "@/lib/db/client";
 import { businesses, memberships, programs, staffMembers, users } from "@/lib/db/schema";
 import type { Business, Program } from "@/lib/db/schema";
+import { rolesFor } from "@/lib/domain/roles";
+import type { Permission, Role } from "@/lib/domain/roles";
 import { BUSINESS_COOKIE, SESSION_COOKIE, STAFF_COOKIE } from "./cookies";
 import { verifyToken } from "./tokens";
 
 export type SessionUser = { id: string; email: string; name: string; isAdmin: boolean };
-export type Role = "owner" | "manager";
+export type { Permission, Role };
 
 export type BusinessContext = {
   user: SessionUser;
@@ -96,6 +98,21 @@ export async function requireBusiness(): Promise<BusinessContext> {
   const context = await getBusinessContext();
   if (!context) redirect("/onboarding");
   return context;
+}
+
+/**
+ * For dashboard actions limited to some roles. Same context as requireBusiness(),
+ * but anyone without one of the allowed roles is sent back to the dashboard home.
+ */
+export async function requireRole(...allowed: Role[]): Promise<BusinessContext> {
+  const context = await requireBusiness();
+  if (!allowed.includes(context.role)) redirect("/dashboard");
+  return context;
+}
+
+/** requireRole() with the roles the Team page's roles card allows for this permission. */
+export async function requirePermission(permission: Permission): Promise<BusinessContext> {
+  return requireRole(...rolesFor(permission));
 }
 
 export async function requireAdmin(): Promise<SessionUser> {

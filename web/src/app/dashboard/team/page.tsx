@@ -6,6 +6,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { requireBusiness } from "@/lib/auth/dal";
 import { getDb } from "@/lib/db/client";
+import { can } from "@/lib/domain/roles";
 import { listManagers, listStaff, staffActionCounts } from "@/lib/services/staff";
 import { formatRelative, formatShortDate } from "@/lib/time";
 import { removeManagerAction, removeStaffAction, toggleStaffAction } from "./actions";
@@ -22,7 +23,10 @@ export default function TeamPage() {
 }
 
 const ROLES = [
-  { name: "Owner", can: "Everything, including who manages the business." },
+  {
+    name: "Owner",
+    can: "Everything, including program rules, card design, tap keys, staff, going live or pausing, and who manages the business.",
+  },
   { name: "Manager", can: "Customers, campaigns, manual adjustments, analytics and settings." },
   { name: "Staff", can: "Staff mode only: stamp, redeem, look up a customer, undo. No exports, no messaging." },
 ];
@@ -34,7 +38,8 @@ async function Team() {
   const staff = await listStaff(db, business.id);
   const managers = await listManagers(db, business.id);
   const actionCounts = await staffActionCounts(db, business.id);
-  const isOwner = role === "owner";
+  const isOwner = can(role, "team");
+  const canManageStaff = can(role, "staff");
 
   return (
     <>
@@ -42,24 +47,33 @@ async function Team() {
         title="Team"
         description="Staff sign in to staff mode with a PIN. Owners and managers sign in to this dashboard with their own account."
         actions={
-          <Dialog
-            trigger={
-              <>
-                <Plus aria-hidden="true" />
-                Add staff member
-              </>
-            }
-            triggerVariant="primary"
-            title="Add a staff member"
-            description="They'll sign in to staff mode on the counter device with this PIN."
-          >
-            <AddStaffForm />
-          </Dialog>
+          canManageStaff ? (
+            <Dialog
+              trigger={
+                <>
+                  <Plus aria-hidden="true" />
+                  Add staff member
+                </>
+              }
+              triggerVariant="primary"
+              title="Add a staff member"
+              description="They'll sign in to staff mode on the counter device with this PIN."
+            >
+              <AddStaffForm />
+            </Dialog>
+          ) : null
         }
       />
 
       <Card>
-        <CardHeader title="Staff" description="Their stamps and redemptions appear under their name in Activity." />
+        <CardHeader
+          title="Staff"
+          description={
+            canManageStaff
+              ? "Their stamps and redemptions appear under their name in Activity."
+              : "Their stamps and redemptions appear under their name in Activity. Only an owner can add staff or change PINs."
+          }
+        />
         {staff.length === 0 ? (
           <EmptyState
             icon={<UserPlus aria-hidden="true" />}
@@ -82,26 +96,30 @@ async function Team() {
                     · added {formatShortDate(member.createdAt, business.timezone)}
                   </p>
                 </div>
-                <Dialog
-                  trigger={
-                    <>
-                      <KeyRound aria-hidden="true" />
-                      Change PIN
-                    </>
-                  }
-                  triggerSize="sm"
-                  title="Change PIN"
-                >
-                  <ChangePinForm staffId={member.id} name={member.name} />
-                </Dialog>
-                <form action={toggleStaffAction}>
-                  <input type="hidden" name="staffId" value={member.id} />
-                  <input type="hidden" name="active" value={member.active ? "false" : "true"} />
-                  <SubmitButton variant={member.active ? "danger" : "secondary"} size="sm" pendingLabel="Saving…">
-                    {member.active ? "Deactivate" : "Reactivate"}
-                  </SubmitButton>
-                </form>
-                {(actionCounts.get(member.id) ?? 0) === 0 ? (
+                {canManageStaff ? (
+                  <>
+                    <Dialog
+                      trigger={
+                        <>
+                          <KeyRound aria-hidden="true" />
+                          Change PIN
+                        </>
+                      }
+                      triggerSize="sm"
+                      title="Change PIN"
+                    >
+                      <ChangePinForm staffId={member.id} name={member.name} />
+                    </Dialog>
+                    <form action={toggleStaffAction}>
+                      <input type="hidden" name="staffId" value={member.id} />
+                      <input type="hidden" name="active" value={member.active ? "false" : "true"} />
+                      <SubmitButton variant={member.active ? "danger" : "secondary"} size="sm" pendingLabel="Saving…">
+                        {member.active ? "Deactivate" : "Reactivate"}
+                      </SubmitButton>
+                    </form>
+                  </>
+                ) : null}
+                {canManageStaff && (actionCounts.get(member.id) ?? 0) === 0 ? (
                   <form action={removeStaffAction}>
                     <input type="hidden" name="staffId" value={member.id} />
                     <SubmitButton variant="ghost" size="sm" pendingLabel="Removing…" className="text-bad">

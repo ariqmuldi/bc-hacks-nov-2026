@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { requireBusiness, userActor } from "@/lib/auth/dal";
+import { requirePermission, userActor } from "@/lib/auth/dal";
 import { getDb } from "@/lib/db/client";
 import { createStaffMember } from "@/lib/services/businesses";
 import { formValues, zodFieldErrors } from "@/lib/services/form-result";
@@ -11,10 +11,8 @@ import { addManager, changeStaffPin, removeManager, removeUnusedStaff, setStaffA
 
 const pinSchema = z.string().regex(/^\d{4,6}$/, "Use 4 to 6 digits.");
 
-const OWNER_ONLY = "Only an owner can change who manages this business.";
-
 export async function addStaffAction(_previous: FormResult, formData: FormData): Promise<FormResult> {
-  const { business, user } = await requireBusiness();
+  const { business, user } = await requirePermission("staff");
   const parsed = z
     .object({
       name: z.string().trim().min(1, "Enter a name.").max(40, "Keep the name under 40 characters."),
@@ -47,7 +45,7 @@ export async function addStaffAction(_previous: FormResult, formData: FormData):
 }
 
 export async function changePinAction(_previous: FormResult, formData: FormData): Promise<FormResult> {
-  const { business, user } = await requireBusiness();
+  const { business, user } = await requirePermission("staff");
   const parsed = z
     .object({ staffId: z.string().min(1).max(64), pin: pinSchema })
     .safeParse({ staffId: formData.get("staffId"), pin: formData.get("pin") });
@@ -78,7 +76,7 @@ export async function changePinAction(_previous: FormResult, formData: FormData)
 
 /** Deactivating stops the PIN from working right away; their past activity stays in the log. */
 export async function toggleStaffAction(formData: FormData): Promise<void> {
-  const { business, user } = await requireBusiness();
+  const { business, user } = await requirePermission("staff");
   const staffId = String(formData.get("staffId") ?? "").slice(0, 64);
   const active = formData.get("active") === "true";
   const db = await getDb();
@@ -88,7 +86,7 @@ export async function toggleStaffAction(formData: FormData): Promise<void> {
 
 /** Removes someone added by mistake. People with logged activity can only be deactivated. */
 export async function removeStaffAction(formData: FormData): Promise<void> {
-  const { business, user } = await requireBusiness();
+  const { business, user } = await requirePermission("staff");
   const staffId = String(formData.get("staffId") ?? "").slice(0, 64);
   const db = await getDb();
   await removeUnusedStaff(db, { businessId: business.id, staffId, actor: userActor(user), now: new Date() });
@@ -96,8 +94,7 @@ export async function removeStaffAction(formData: FormData): Promise<void> {
 }
 
 export async function addManagerAction(_previous: FormResult, formData: FormData): Promise<FormResult> {
-  const { business, user, role } = await requireBusiness();
-  if (role !== "owner") return { ok: false, message: OWNER_ONLY };
+  const { business, user } = await requirePermission("team");
   const parsed = z
     .object({ email: z.email("Enter a valid email address.") })
     .safeParse({ email: formData.get("email") });
@@ -126,8 +123,7 @@ export async function addManagerAction(_previous: FormResult, formData: FormData
 }
 
 export async function removeManagerAction(formData: FormData): Promise<void> {
-  const { business, user, role } = await requireBusiness();
-  if (role !== "owner") return;
+  const { business, user } = await requirePermission("team");
   const userId = String(formData.get("userId") ?? "").slice(0, 64);
   if (userId === user.id) return;
   const db = await getDb();

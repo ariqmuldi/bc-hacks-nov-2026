@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { requireBusiness, userActor } from "@/lib/auth/dal";
+import { requirePermission, userActor } from "@/lib/auth/dal";
 import { getDb } from "@/lib/db/client";
 import { MESSAGE_HARD_LIMIT } from "@/lib/domain/message-text";
 import { skipReasonLabel } from "@/lib/services/campaigns";
@@ -28,7 +28,7 @@ const adjustSchema = z.object({
 
 /** Adds or removes stamps by hand (DASH-07). The reason is required and logged. */
 export async function adjustStampsAction(_previous: ProfileActionState, formData: FormData): Promise<ProfileActionState> {
-  const { business, user } = await requireBusiness();
+  const { business, user } = await requirePermission("customers");
   const parsed = adjustSchema.safeParse({
     cardId: formData.get("cardId"),
     direction: formData.get("direction"),
@@ -64,7 +64,7 @@ export async function adjustStampsAction(_previous: ProfileActionState, formData
 const grantSchema = z.object({ cardId: id, reason });
 
 export async function grantRewardAction(_previous: ProfileActionState, formData: FormData): Promise<ProfileActionState> {
-  const { business, user } = await requireBusiness();
+  const { business, user } = await requirePermission("customers");
   const parsed = grantSchema.safeParse({ cardId: formData.get("cardId"), reason: formData.get("reason") });
   if (!parsed.success) return firstIssue(parsed.error);
   const result = await grantReward(await getDb(), {
@@ -83,7 +83,7 @@ export async function grantRewardAction(_previous: ProfileActionState, formData:
 const voidSchema = z.object({ rewardId: id, reason });
 
 export async function voidRewardAction(_previous: ProfileActionState, formData: FormData): Promise<ProfileActionState> {
-  const { business, user } = await requireBusiness();
+  const { business, user } = await requirePermission("customers");
   const parsed = voidSchema.safeParse({ rewardId: formData.get("rewardId"), reason: formData.get("reason") });
   if (!parsed.success) return firstIssue(parsed.error);
   const result = await voidReward(await getDb(), {
@@ -101,7 +101,7 @@ export async function voidRewardAction(_previous: ProfileActionState, formData: 
 const blockSchema = z.object({ cardId: id, blocked: z.enum(["true", "false"]), reason });
 
 export async function setBlockedAction(_previous: ProfileActionState, formData: FormData): Promise<ProfileActionState> {
-  const { business, user } = await requireBusiness();
+  const { business, user } = await requirePermission("customers");
   const parsed = blockSchema.safeParse({
     cardId: formData.get("cardId"),
     blocked: formData.get("blocked"),
@@ -133,7 +133,7 @@ const messageSchema = z.object({
 
 /** One message to one customer, through the same limits as any campaign. */
 export async function sendMessageAction(_previous: ProfileActionState, formData: FormData): Promise<ProfileActionState> {
-  const { business, program, user } = await requireBusiness();
+  const { business, program, user } = await requirePermission("customers");
   const parsed = messageSchema.safeParse({ cardId: formData.get("cardId"), body: formData.get("body") });
   if (!parsed.success) return firstIssue(parsed.error);
   const result = await sendDirectMessage(await getDb(), {
@@ -161,7 +161,7 @@ export async function sendMessageAction(_previous: ProfileActionState, formData:
 const notesSchema = z.object({ cardId: id, notes: z.string().max(2000), tags: z.string().max(400) });
 
 export async function saveNotesAction(_previous: ProfileActionState, formData: FormData): Promise<ProfileActionState> {
-  const { business } = await requireBusiness();
+  const { business } = await requirePermission("customers");
   const parsed = notesSchema.safeParse({
     cardId: formData.get("cardId"),
     notes: formData.get("notes") ?? "",

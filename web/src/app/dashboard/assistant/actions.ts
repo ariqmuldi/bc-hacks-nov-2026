@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { requireBusiness } from "@/lib/auth/dal";
+import { requirePermission } from "@/lib/auth/dal";
 import { getDb } from "@/lib/db/client";
 import { COPY_GOALS, aiConfigured, digestFacts, writeDigest, writeMessageVariants } from "@/lib/services/assistant";
 import type { CopyResult, Digest } from "@/lib/services/assistant";
@@ -16,7 +16,7 @@ const copySchema = z.object({
 
 /** Writes three message options for a goal (AI-03). The owner still chooses and sends. */
 export async function generateCopy(_previous: CopyState, formData: FormData): Promise<CopyState> {
-  const { business, program } = await requireBusiness();
+  const { business, program } = await requirePermission("campaigns");
   const parsed = copySchema.safeParse({ goal: formData.get("goal"), details: formData.get("details") ?? "" });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the form and try again." };
   const db = await getDb();
@@ -32,7 +32,7 @@ export async function generateCopy(_previous: CopyState, formData: FormData): Pr
 
 /** Rewrites this week's summary with AI. Returns null when AI isn't configured or the limit is hit. */
 export async function rewriteDigest(): Promise<Digest | null> {
-  const { business, program } = await requireBusiness();
+  const { business, program } = await requirePermission("analytics");
   if (!aiConfigured()) return null;
   const db = await getDb();
   const limit = await consumeRateLimit(db, `ai-digest:${business.id}`, 12, 3600);

@@ -5,6 +5,7 @@ import { Card, CardBody, CardHeader, PageHeader, PageSkeleton } from "@/componen
 import { requireBusiness } from "@/lib/auth/dal";
 import { getDb } from "@/lib/db/client";
 import { walletCardCounts } from "@/lib/services/businesses";
+import { can } from "@/lib/domain/roles";
 import { todayHoursLabel } from "@/lib/time";
 import { isAppleWalletConfigured } from "@/lib/wallet/apple-config";
 import { isGoogleWalletConfigured } from "@/lib/wallet/google";
@@ -27,7 +28,7 @@ export default function CardDesignPage() {
 }
 
 async function Designer() {
-  const { business, program } = await requireBusiness();
+  const { business, program, role } = await requireBusiness();
   const db = await getDb();
   const now = new Date();
   const counts = await walletCardCounts(db, business.id);
@@ -48,6 +49,7 @@ async function Designer() {
         stampsRequired={program.stampsRequired}
         rewardTitle={program.rewardTitle}
         reach={reach}
+        canPublish={can(role, "card")}
       />
       <Card>
         <CardHeader

@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { requireBusiness, userActor } from "@/lib/auth/dal";
+import { requirePermission, userActor } from "@/lib/auth/dal";
 import { getDb } from "@/lib/db/client";
 import { getBaseUrl } from "@/lib/request";
 import { STAMP_ICONS } from "@/lib/db/json-types";
@@ -34,8 +34,7 @@ export type DesignState = { ok: boolean; message: string } | null;
 
 /** Publishes the card design to every existing card, silently (DES-05). */
 export async function saveDesign(design: CardDesign): Promise<DesignState> {
-  const { business, user, role } = await requireBusiness();
-  if (role !== "owner" && role !== "manager") return { ok: false, message: "You can't change the card design." };
+  const { business, user } = await requirePermission("card");
   const parsed = designSchema.safeParse(design);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Check the design and try again." };
   const next: CardDesign = { ...parsed.data, backgroundColor: parsed.data.backgroundColor.toUpperCase() };

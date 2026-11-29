@@ -1,7 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { requireBusiness, userActor } from "@/lib/auth/dal";
+import { requirePermission, userActor } from "@/lib/auth/dal";
 import { getDb } from "@/lib/db/client";
 import type { Program } from "@/lib/db/schema";
 import { rewardLineAfterProgramChange } from "@/lib/domain/defaults";
@@ -48,7 +48,7 @@ export type ProgramPreview =
 
 /** Shows what a save would change and who it touches, before anything is saved (PROG-07). */
 export async function previewProgramAction(values: ProgramFormValues): Promise<ProgramPreview> {
-  const { business, program } = await requireBusiness();
+  const { business, program } = await requirePermission("program");
   const parsed = parseProgramForm(values);
   if (!parsed.ok) return { ok: false, message: "Check the highlighted fields.", fields: parsed.fields };
   const current = currentRules(program);
@@ -74,7 +74,7 @@ export async function saveProgramAction(
   values: ProgramFormValues,
   options: { updateRewardLine?: boolean } = {},
 ): Promise<FormResult> {
-  const { business, program, user } = await requireBusiness();
+  const { business, program, user } = await requirePermission("program");
   const parsed = parseProgramForm(values);
   if (!parsed.ok) return { ok: false, message: "Check the highlighted fields.", fields: parsed.fields };
   const db = await getDb();
@@ -86,7 +86,7 @@ export async function saveProgramAction(
 }
 
 export async function createOfferAction(_previous: FormResult, formData: FormData): Promise<FormResult> {
-  const { business, user } = await requireBusiness();
+  const { business, user } = await requirePermission("campaigns");
   const now = new Date();
   const parsed = parseOfferForm(
     (name) => {
@@ -105,7 +105,7 @@ export async function createOfferAction(_previous: FormResult, formData: FormDat
 
 /** Ends an offer now. Customers who already used it keep what they got. */
 export async function endOfferAction(formData: FormData): Promise<void> {
-  const { business, user } = await requireBusiness();
+  const { business, user } = await requirePermission("campaigns");
   const offerId = String(formData.get("offerId") ?? "").slice(0, 64);
   const db = await getDb();
   await endOffer(db, { businessId: business.id, offerId, actor: userActor(user), now: new Date() });
@@ -114,7 +114,7 @@ export async function endOfferAction(formData: FormData): Promise<void> {
 
 /** Deletes an offer nobody has used. Used offers stay in the list as ended. */
 export async function deleteOfferAction(formData: FormData): Promise<void> {
-  const { business, user } = await requireBusiness();
+  const { business, user } = await requirePermission("campaigns");
   const offerId = String(formData.get("offerId") ?? "").slice(0, 64);
   const db = await getDb();
   await deleteUnusedOffer(db, { businessId: business.id, offerId, actor: userActor(user), now: new Date() });
