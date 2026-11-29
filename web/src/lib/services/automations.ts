@@ -211,6 +211,10 @@ type DispatchInput = {
   dedupeKey: string;
   /** False only when the message answers something the customer just did. */
   respectQuietHours: boolean;
+  /** What to do inside quiet hours: wait until they end (default), or skip it entirely. */
+  duringQuietHours?: "defer" | "skip";
+  /** False for nearby alerts, which the Loop app shows itself (see recordSentMessage). */
+  updatesCard?: boolean;
   expiryDate?: string | null;
 };
 
@@ -290,13 +294,17 @@ export async function dispatchCampaignMessage(tx: DbOrTx, input: DispatchInput):
     }
   }
 
+  if (decision.action === "defer" && input.duringQuietHours === "skip") {
+    const message = await recordUnsentMessage(tx, { ...base, status: "skipped", skipReason: "quiet_hours" });
+    return { status: "skipped", message };
+  }
   if (decision.action === "defer") {
     const message = await recordUnsentMessage(tx, { ...base, status: "queued", scheduledFor: decision.until });
     return { status: "queued", message };
   }
 
   const offer = await attachOffer(tx, campaign, card, ctx.business, now);
-  const message = await recordSentMessage(tx, { ...base, offerId: offer?.id ?? null });
+  const message = await recordSentMessage(tx, { ...base, offerId: offer?.id ?? null, updatesCard: input.updatesCard });
   return { status: "sent", message };
 }
 
@@ -464,6 +472,8 @@ async function findCandidates(db: Db, campaign: Campaign, ctx: ProgramContext, n
     case "reward_earned":
     case "visit_milestone":
     case "manual":
+    // The Loop app sets these off when a member walks into a spot (triggerNearbyPromotion).
+    case "nearby":
       return [];
   }
 }
