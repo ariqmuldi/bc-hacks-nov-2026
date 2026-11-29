@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, isNotNull, sql } from "drizzle-orm";
+import { and, eq, isNotNull, or, sql } from "drizzle-orm";
 import type { Actor } from "@/lib/auth/dal";
 import type { Db, DbOrTx } from "@/lib/db/client";
 import type { BusinessHours, BusinessSettings, CardDesign, Category } from "@/lib/db/json-types";
@@ -18,8 +18,9 @@ import { passProfileChanged, passSettingsChanged } from "@/lib/domain/pass-profi
 import { getSecret } from "@/lib/env";
 import { slugify } from "@/lib/format";
 import { hmac, newId } from "@/lib/ids";
+import { isGoogleWalletConfigured } from "@/lib/wallet/google";
 import { ensureCampaignTemplates } from "./automations";
-import { queueCardDelivery } from "./delivery";
+import { queueCardDelivery, queueGoogleClassSync } from "./delivery";
 import { createTapKey } from "./taps";
 
 async function uniqueSlug(tx: DbOrTx, name: string): Promise<string> {
@@ -130,6 +131,7 @@ export async function updateBusinessProfile(
   input: ProfileInput,
   actor: Actor,
   now: Date,
+  baseUrl: string,
 ): Promise<void> {
   const saved = { ...input, name: input.name.trim() };
   await db.transaction(async (tx) => {
@@ -141,7 +143,7 @@ export async function updateBusinessProfile(
   });
   // Only details printed on the pass need a refresh; the tagline or website, say, don't.
   if (passProfileChanged(business, saved)) {
-    await refreshAllPasses(db, business.id, now);
+    await refreshAllPasses(db, business.id, now, baseUrl);
   }
 }
 
@@ -155,6 +157,7 @@ export async function publishDesign(
   design: CardDesign,
   actor: Actor,
   now: Date,
+  baseUrl: string,
 ): Promise<void> {
   await db.transaction(async (tx) => {
     await tx
@@ -163,7 +166,7 @@ export async function publishDesign(
       .where(eq(businesses.id, business.id));
     await audit(tx, business.id, actor, "design.publish", `Published card design v${business.designVersion + 1}`, now);
   });
-  await refreshAllPasses(db, business.id, now);
+  await refreshAllPasses(db, business.id, now, baseUrl);
 }
 
 export type ProgramInput = {
@@ -213,6 +216,7 @@ export async function updateProgram(
   input: ProgramInput,
   actor: Actor,
   now: Date,
+  baseUrl: string,
   options: { updateRewardLine?: boolean } = {},
 ): Promise<void> {
   await db.transaction(async (tx) => {
@@ -235,7 +239,7 @@ export async function updateProgram(
     }
     await audit(tx, business.id, actor, "program.update", "Changed the loyalty program rules", now);
   });
-  await refreshAllPasses(db, business.id, now);
+  await refreshAllPasses(db, business.id, now, baseUrl);
 }
 
 export async function updateSettings(
@@ -244,6 +248,7 @@ export async function updateSettings(
   settings: BusinessSettings,
   actor: Actor,
   now: Date,
+  baseUrl: string,
 ): Promise<void> {
   const safe: BusinessSettings = {
     ...settings,
@@ -259,7 +264,7 @@ export async function updateSettings(
     await audit(tx, business.id, actor, "settings.update", "Changed messaging guardrails", now);
   });
   if (passSettingsChanged(business.settings, safe)) {
-    await refreshAllPasses(db, business.id, now);
+    await refreshAllPasses(db, business.id, now, baseUrl);
   }
 }
 
@@ -280,14 +285,47 @@ export async function setBusinessStatus(
   });
 }
 
-/** Bumps every card so Wallet re-downloads it, then pushes. No message changes, so it's silent. */
-export async function refreshAllPasses(db: Db, businessId: string, now: Date): Promise<void> {
+/**
+ * Bumps every card so Wallet re-downloads it, then pushes to every card in Apple
+ * Wallet or Google Wallet. The Google loyalty class (colors, logo, banner, title,
+ * reward line, terms) is shared by the business's cards, so it's updated once here;
+ * each saved Google card then gets its own fields (like the stamp count out of the
+ * program's length). No message changes, so it's silent.
+ *
+ * `baseUrl` is the public origin the Google class links its images to.
+ */
+export async function refreshAllPasses(db: Db, businessId: string, now: Date, baseUrl: string): Promise<void> {
   await db.update(cards).set({ passUpdatedAt: now }).where(eq(cards.businessId, businessId));
+  if (isGoogleWalletConfigured()) queueGoogleClassSync(businessId, baseUrl);
   const installed = await db
     .select({ id: cards.id })
     .from(cards)
-    .where(and(eq(cards.businessId, businessId), isNotNull(cards.appleInstalledAt), sql`${cards.removedAt} is null`));
+    .where(
+      and(
+        eq(cards.businessId, businessId),
+        or(isNotNull(cards.appleInstalledAt), isNotNull(cards.googleSavedAt)),
+        sql`${cards.removedAt} is null`,
+      ),
+    );
   for (const card of installed) queueCardDelivery(card.id, null);
+}
+
+export type WalletCardCounts = {
+  appleWallet: number;
+  /** Cards whose customer chose "Add to Google Wallet". Google doesn't confirm the save. */
+  googleWallet: number;
+};
+
+/** How many of a business's active cards a design publish pushes to each wallet. */
+export async function walletCardCounts(db: DbOrTx, businessId: string): Promise<WalletCardCounts> {
+  const [row] = await db
+    .select({
+      appleWallet: sql<number>`count(*) filter (where ${cards.appleInstalledAt} is not null)::int`,
+      googleWallet: sql<number>`count(*) filter (where ${cards.googleSavedAt} is not null)::int`,
+    })
+    .from(cards)
+    .where(and(eq(cards.businessId, businessId), sql`${cards.removedAt} is null`));
+  return { appleWallet: row?.appleWallet ?? 0, googleWallet: row?.googleWallet ?? 0 };
 }
 
 // --- Staff (TAP-10) ------------------------------------------------------------------------------

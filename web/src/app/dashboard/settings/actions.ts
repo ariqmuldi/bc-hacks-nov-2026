@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { requireBusiness, userActor } from "@/lib/auth/dal";
 import { getDb } from "@/lib/db/client";
+import { getBaseUrl } from "@/lib/request";
 import { setBusinessStatus, updateBusinessProfile, updateSettings } from "@/lib/services/businesses";
 import { formValues } from "@/lib/services/form-result";
 import type { FormResult } from "@/lib/services/form-result";
@@ -20,7 +21,7 @@ export async function saveProfileAction(_previous: FormResult, formData: FormDat
     return { ok: false, message: "Check the highlighted fields.", fields: parsed.fields, values: formValues(formData) };
   }
   const db = await getDb();
-  await updateBusinessProfile(db, business, parsed.data, userActor(user), new Date());
+  await updateBusinessProfile(db, business, parsed.data, userActor(user), new Date(), await getBaseUrl());
   refresh();
   return { ok: true, message: "Profile saved. Your listing and the back of the card are up to date." };
 }
@@ -32,7 +33,7 @@ export async function saveGuardrailsAction(_previous: FormResult, formData: Form
     return { ok: false, message: "Check the highlighted fields.", fields: parsed.fields, values: formValues(formData) };
   }
   const db = await getDb();
-  await updateSettings(db, business, parsed.data, userActor(user), new Date());
+  await updateSettings(db, business, parsed.data, userActor(user), new Date(), await getBaseUrl());
   refresh();
   return {
     ok: true,

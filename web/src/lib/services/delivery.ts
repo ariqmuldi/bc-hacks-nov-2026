@@ -6,7 +6,7 @@ import type { MessageDelivery } from "@/lib/db/json-types";
 import { cards, messages } from "@/lib/db/schema";
 import { sendAppPush } from "@/lib/push/apns";
 import { pushApplePassUpdate } from "@/lib/wallet/apple-push";
-import { syncGoogleWalletObject } from "@/lib/wallet/google";
+import { syncGoogleWalletClass, syncGoogleWalletObject } from "@/lib/wallet/google";
 
 /**
  * Tells every place the card lives that it changed: Apple Wallet (silent push, the
@@ -42,13 +42,31 @@ export async function deliverCardUpdate(cardId: string, messageId: string | null
  * waiting for push services. Outside a request (cron, tests) it runs right away.
  */
 export function queueCardDelivery(cardId: string, messageId: string | null): void {
-  const run = async () => {
+  runAfterResponse(async () => {
     try {
       await deliverCardUpdate(cardId, messageId);
     } catch (error) {
       console.error("[loop] card delivery failed", cardId, error);
     }
-  };
+  });
+}
+
+/**
+ * Updates the business's Google Wallet class (design, name, terms) after the response
+ * is sent. A no-op when Google Wallet isn't configured.
+ */
+export function queueGoogleClassSync(businessId: string, baseUrl: string): void {
+  runAfterResponse(async () => {
+    try {
+      const status = await syncGoogleWalletClass(await getDb(), businessId, baseUrl);
+      if (status === "failed") console.error("[loop] google wallet class update failed", businessId);
+    } catch (error) {
+      console.error("[loop] google wallet class update failed", businessId, error);
+    }
+  });
+}
+
+function runAfterResponse(run: () => Promise<void>): void {
   try {
     after(run);
   } catch {

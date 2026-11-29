@@ -5,6 +5,7 @@ import { bucketOf, decideSend, isHoldout, pickVariant } from "./guardrails";
 import type { SendInput } from "./guardrails";
 import { classify } from "./lifecycle";
 import { renderTemplate, stampMessage } from "./message-text";
+import { publishReachText } from "./publish-reach";
 import { applyAdjustment, computeStamps, cooldownRemainingSeconds, nextAverageGap } from "./stamps";
 import { aesCmac, computeSdmMac, decryptPiccData, verifySun } from "./sun";
 
@@ -268,5 +269,28 @@ describe("activity log text", () => {
     expect(describeLogEvent({ ...stamp, meta: { offerTitle: "Double day", bonusStamps: 1 } }).detail).toBe("Double day");
     expect(describeLogEvent({ ...stamp, type: "adjust", reason: "Forgot" }).detail).toBe("Forgot");
     expect(describeLogEvent({ ...stamp, type: "join", source: "qr", tapKeyId: "tk_1" }).detail).toBe("QR poster");
+  });
+});
+
+describe("publishReachText", () => {
+  const web = "Web and app cards show the new design right away.";
+
+  it("counts the cards in each wallet", () => {
+    expect(publishReachText({ appleWallet: 412, googleWallet: 30 })).toBe(
+      `Updates 412 cards in Apple Wallet and up to 30 in Google Wallet quietly, with no notification. ${web}`,
+    );
+    expect(publishReachText({ appleWallet: 1, googleWallet: 0 })).toBe(
+      `Updates 1 card in Apple Wallet quietly, with no notification. ${web}`,
+    );
+    expect(publishReachText({ appleWallet: 0, googleWallet: 2 })).toBe(
+      `Updates up to 2 cards in Google Wallet quietly, with no notification. ${web}`,
+    );
+  });
+
+  it("leaves Google out when it isn't set up, and says when no wallet has the card", () => {
+    expect(publishReachText({ appleWallet: 3, googleWallet: null })).toBe(
+      `Updates 3 cards in Apple Wallet quietly, with no notification. ${web}`,
+    );
+    expect(publishReachText({ appleWallet: 0, googleWallet: null })).toBe(`No cards are in a wallet yet. ${web}`);
   });
 });
