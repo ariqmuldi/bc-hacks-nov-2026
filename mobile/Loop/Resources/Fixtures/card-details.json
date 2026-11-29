@@ -10,10 +10,10 @@
           "name": "The Library Café",
           "category": "coffee",
           "tagline": "Slow-bar espresso next to the stacks",
-          "address": "1958 Main Mall",
-          "city": "Vancouver, BC",
-          "latitude": 49.2676,
-          "longitude": -123.2529,
+          "address": "3297 University Way",
+          "city": "Kelowna, BC",
+          "latitude": 49.9404,
+          "longitude": -119.3953,
           "brand": {
             "backgroundColor": "#1F3A2E",
             "foregroundColor": "#FFFFFF",
@@ -184,10 +184,10 @@
           "name": "Noodle Theory",
           "category": "restaurant",
           "tagline": "Rich tonkotsu ramen and hand-pulled noodles",
-          "address": "5955 Student Union Blvd",
-          "city": "Vancouver, BC",
-          "latitude": 49.2661,
-          "longitude": -123.2455,
+          "address": "3247 University Way",
+          "city": "Kelowna, BC",
+          "latitude": 49.9406,
+          "longitude": -119.3967,
           "brand": {
             "backgroundColor": "#B3261E",
             "foregroundColor": "#FFFFFF",
@@ -315,10 +315,10 @@
           "name": "Tidewater Tea",
           "category": "bubble_tea",
           "tagline": "Hand-shaken bubble tea with house-made pearls",
-          "address": "6133 University Blvd",
-          "city": "Vancouver, BC",
-          "latitude": 49.2665,
-          "longitude": -123.2497,
+          "address": "3272 University Way",
+          "city": "Kelowna, BC",
+          "latitude": 49.9412,
+          "longitude": -119.3961,
           "brand": {
             "backgroundColor": "#FFD166",
             "foregroundColor": "#2B2118",
@@ -384,15 +384,15 @@
             "id": "cmp_tidewater_nearby",
             "spots": [
               {
-                "id": "spot_koerner_library",
-                "latitude": 49.2667,
-                "longitude": -123.2552,
+                "id": "spot_campus_library",
+                "latitude": 49.94,
+                "longitude": -119.3954,
                 "radiusMeters": 200
               },
               {
-                "id": "spot_bus_exchange",
-                "latitude": 49.2675,
-                "longitude": -123.2471,
+                "id": "spot_residences",
+                "latitude": 49.9433,
+                "longitude": -119.395,
                 "radiusMeters": 150
               }
             ],

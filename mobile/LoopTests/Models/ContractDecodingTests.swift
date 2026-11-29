@@ -24,8 +24,8 @@ struct ContractDecodingTests {
         #expect(cafe.slug == "the-library-cafe")
         #expect(cafe.name == "The Library Café")
         #expect(cafe.category == .coffee)
-        #expect(cafe.latitude == 49.2676)
-        #expect(cafe.longitude == -123.2529)
+        #expect(cafe.latitude == 49.9404)
+        #expect(cafe.longitude == -119.3953)
         #expect(cafe.distanceMeters == nil)
         #expect(cafe.isOpenNow == nil)
         #expect(cafe.todayHours == nil)
@@ -70,7 +70,7 @@ struct ContractDecodingTests {
 
         #expect(barber.summary.name == "Fade Factory Barbers")
         #expect(barber.summary.category == .barber)
-        #expect(barber.phone == "+1 604 555 0188")
+        #expect(barber.phone == "+1 250 555 0188")
         #expect(barber.website == nil)
         #expect(barber.hours.count == 7)
         #expect(barber.hours[0] == DayHours(day: 0, opens: nil, closes: nil))
@@ -128,11 +128,11 @@ struct ContractDecodingTests {
         #expect(card.nearbyPromotions.count == 1)
         #expect(promotion.id == "cmp_tidewater_nearby")
         #expect(promotion.activeHours == nil)
-        #expect(promotion.spots.map(\.id) == ["spot_koerner_library", "spot_bus_exchange"])
+        #expect(promotion.spots.map(\.id) == ["spot_campus_library", "spot_residences"])
         #expect(
             promotion.spots.first
                 == NearbyPromotion.Spot(
-                    id: "spot_koerner_library", latitude: 49.2667, longitude: -123.2552, radiusMeters: 200))
+                    id: "spot_campus_library", latitude: 49.94, longitude: -119.3954, radiusMeters: 200))
         #expect(response.cards.filter { $0.id != "crd_tidewater_tea" }.allSatisfy { $0.nearbyPromotions.isEmpty })
     }
 
