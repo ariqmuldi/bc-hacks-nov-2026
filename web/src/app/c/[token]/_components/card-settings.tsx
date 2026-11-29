@@ -102,7 +102,7 @@ export function BackupForm({ token, businessName, profile, askBirthday }: Backup
         hint="Lets the team look up your card if you change phones or lose this link."
         error={state?.fields?.phone}
       >
-        <Input id="phone" name="phone" type="tel" autoComplete="tel" defaultValue={profile.phone} placeholder="604 555 0123" />
+        <Input id="phone" name="phone" type="tel" autoComplete="tel" defaultValue={profile.phone} placeholder="250 555 0123" />
       </Field>
       <Field
         label="Email"
