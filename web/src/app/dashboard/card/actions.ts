@@ -7,7 +7,7 @@ import { getDb } from "@/lib/db/client";
 import { getBaseUrl } from "@/lib/request";
 import { STAMP_ICONS } from "@/lib/db/json-types";
 import type { CardDesign } from "@/lib/db/json-types";
-import { publishDesign } from "@/lib/services/businesses";
+import { publishDesign, publishVipDesign } from "@/lib/services/businesses";
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use a 6-digit hex color like #1F3A2E.");
 // About 300 KB once base64-encoded: plenty for a logo, small enough to keep in a database row.
@@ -42,4 +42,37 @@ export async function saveDesign(design: CardDesign): Promise<DesignState> {
   await publishDesign(db, business, next, userActor(user), new Date(), await getBaseUrl());
   refresh();
   return { ok: true, message: "Published. Wallet cards update quietly, with no notification." };
+}
+
+/** Turns on or updates the VIP card. VIPs switch to it at their next tap. */
+export async function saveVipDesign(design: CardDesign): Promise<DesignState> {
+  const { business, user } = await requirePermission("card");
+  const parsed = designSchema.safeParse(design);
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Check the design and try again." };
+  const next: CardDesign = {
+    ...parsed.data,
+    backgroundColor: parsed.data.backgroundColor.toUpperCase(),
+    // Both cards promise the same reward, so the VIP card always uses the normal reward line.
+    rewardLine: business.design.rewardLine,
+  };
+  const db = await getDb();
+  const firstTime = business.vipDesign === null;
+  await publishVipDesign(db, business, next, userActor(user), new Date());
+  refresh();
+  return {
+    ok: true,
+    message: firstTime
+      ? "VIP card is on. VIP members get it the next time they tap."
+      : "Published. VIP cards update quietly, with no notification.",
+  };
+}
+
+/** Turns the VIP card off: every card goes back to the normal design. */
+export async function turnOffVipCard(): Promise<DesignState> {
+  const { business, user } = await requirePermission("card");
+  if (business.vipDesign === null) return { ok: true, message: "The VIP card is already off." };
+  const db = await getDb();
+  await publishVipDesign(db, business, null, userActor(user), new Date());
+  refresh();
+  return { ok: true, message: "VIP card is off. Every card shows your normal design again." };
 }

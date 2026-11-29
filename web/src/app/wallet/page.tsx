@@ -92,7 +92,7 @@ async function Cards({ searchParams }: Pick<PageProps<"/wallet">, "searchParams"
                   className="block rounded-[22px] transition-transform active:scale-[0.99]"
                 >
                   <WalletCard
-                    design={brand.design}
+                    design={card.design}
                     businessName={brand.name}
                     stamps={card.stamps}
                     stampsRequired={card.stampsRequired}

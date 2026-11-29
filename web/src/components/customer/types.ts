@@ -42,6 +42,10 @@ export type CardView = {
   inGoogleWallet: boolean;
   /** The customer left the program or deleted the pass. */
   removed: boolean;
+  /** What this card looks like: the VIP design once a VIP member has tapped, otherwise the business's. */
+  design: CardDesign;
+  /** True while the card shows the VIP design. */
+  vip: boolean;
   /** Changes whenever the card does; lets the live card notice updates while polling. */
   version: number;
 };
@@ -88,6 +92,8 @@ export type TapState =
       /** A non-stamp perk (free item, discount) the customer should show staff. */
       perk: TapPerk | null;
       limitedByDailyMax: boolean;
+      /** This tap turned the card into the VIP card. */
+      becameVipCard: boolean;
     }
   | {
       status: "redeemed";

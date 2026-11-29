@@ -6,6 +6,7 @@ import type { DbOrTx } from "@/lib/db/client";
 import { businesses, campaigns, cards, events, programs, tapKeys } from "@/lib/db/schema";
 import type { Business, Card, LoyaltyEvent, Program, TapKey } from "@/lib/db/schema";
 import { welcomeStampCount } from "@/lib/domain/stamps";
+import { designForCard, showsVipCard } from "@/lib/domain/vip-card";
 import type { ProgramContext } from "./automations";
 import { activeOfferForCard, availableRewards } from "./cards";
 
@@ -112,6 +113,8 @@ export async function toCardView(db: DbOrTx, card: Card, ctx: ProgramContext, no
     inAppleWallet: card.appleInstalledAt !== null,
     inGoogleWallet: card.googleSavedAt !== null,
     removed: card.removedAt !== null,
+    design: designForCard(ctx.business, card),
+    vip: showsVipCard(ctx.business, card),
     version: card.updatedAt.getTime(),
   };
 }

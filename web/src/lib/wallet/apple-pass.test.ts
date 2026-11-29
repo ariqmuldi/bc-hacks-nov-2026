@@ -38,6 +38,7 @@ const business: Business = {
   avgOrderValueCents: 675,
   design: { ...defaultDesign("Test Café", "coffee"), rewardLine: "Buy 9, get your 10th coffee free" },
   designVersion: 3,
+  vipDesign: null,
   settings: DEFAULT_SETTINGS,
   isDemo: false,
   createdAt: NOW,
@@ -88,6 +89,7 @@ const card: Card = {
   tags: [],
   notes: null,
   isVip: false,
+  vipCardAt: null,
   blockedAt: null,
   removedAt: null,
   appleInstalledAt: null,
@@ -285,6 +287,21 @@ describe.skipIf(!hasOpenssl())("signed pass", () => {
     expect(pass.barcodes[0]).toMatchObject({ format: "PKBarcodeFormatQR", message: "LP-7K2M-9QXD" });
     expect(pass.locations[0]).toMatchObject({ latitude: 49.2664, longitude: -123.25 });
     expect(String(pass.locations[0].relevantText)).toContain("3 more stamps for a free coffee");
+  });
+
+  it("draws a VIP card in the VIP colors, and a normal card in the normal ones", () => {
+    const vipDesign = { ...business.design, backgroundColor: "#141414", foregroundColor: "#D4AF37" };
+    const colors = (vipCardAt: Date | null) => {
+      const files = createApplePass(
+        { ...input, business: { ...business, vipDesign }, card: { ...card, vipCardAt } },
+        images,
+        config,
+      ).getAsRaw();
+      const pass = JSON.parse(files["pass.json"].toString("utf8")) as Record<string, unknown>;
+      return [pass.backgroundColor, pass.foregroundColor];
+    };
+    expect(colors(NOW)).toEqual(["rgb(20, 20, 20)", "rgb(212, 175, 55)"]);
+    expect(colors(null)).toEqual(["rgb(31, 58, 46)", "rgb(255, 255, 255)"]);
   });
 
   it("zips into a .pkpass", () => {

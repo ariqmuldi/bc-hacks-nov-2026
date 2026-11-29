@@ -1,6 +1,7 @@
 // Turns database rows into the JSON shapes documented in docs/api.md. Pure functions:
 // no database access here, so the contract is easy to test.
 import type { Business, Card, LoyaltyEvent, Message, Offer, Program, Reward } from "@/lib/db/schema";
+import { designForCard, showsVipCard } from "@/lib/domain/vip-card";
 import { distanceMeters } from "@/lib/format";
 import { DAY_MS, isOpenNow, todayHoursLabel } from "@/lib/time";
 import type {
@@ -50,8 +51,13 @@ export function serializeOffer(offer: Offer, endsAt: Date | null = offer.endsAt)
   };
 }
 
-export function serializeBrand(business: Business, baseUrl: string): ApiBrand {
-  const design = business.design;
+/**
+ * A business's card design. Given a card, it's the design that card is drawn with,
+ * which is the VIP design once a VIP member has tapped.
+ */
+export function serializeBrand(business: Business, baseUrl: string, card?: Pick<Card, "vipCardAt">): ApiBrand {
+  const vip = card ? showsVipCard(business, card) : false;
+  const design = card ? designForCard(business, card) : business.design;
   return {
     backgroundColor: design.backgroundColor,
     foregroundColor: design.foregroundColor,
@@ -61,7 +67,7 @@ export function serializeBrand(business: Business, baseUrl: string): ApiBrand {
     logoText: design.logoText,
     // Only an uploaded logo gets a URL; otherwise clients draw the monogram themselves.
     logoUrl: design.logoDataUrl
-      ? `${baseUrl}/api/public/businesses/${business.id}/logo.png?v=${business.designVersion}`
+      ? `${baseUrl}/api/public/businesses/${business.id}/logo.png?v=${business.designVersion}${vip ? "&tier=vip" : ""}`
       : null,
     heroImageUrl: null,
   };
@@ -172,6 +178,8 @@ export function serializeCard(bundle: CardBundle, options: SerializeOptions): Ap
     id: card.id,
     businessId: card.businessId,
     business: serializeBusinessSummary({ ...business, membership }, options),
+    vip: showsVipCard(business.business, card),
+    brand: serializeBrand(business.business, options.baseUrl, card),
     stamps: card.stamps,
     stampsRequired: business.program.stampsRequired,
     rewardsAvailable: rewards.length,

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronRight, CircleAlert, Clock, Gift, PartyPopper, Sparkles, Store } from "lucide-react";
+import { Check, ChevronRight, CircleAlert, Clock, Crown, Gift, PartyPopper, Sparkles, Store } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
@@ -36,7 +36,7 @@ function BrandLine({ brand }: { brand: BrandView }) {
 function CardVisual({ brand, card, highlight }: { brand: BrandView; card: CardView; highlight?: number | null }) {
   return (
     <WalletCard
-      design={brand.design}
+      design={card.design}
       businessName={brand.name}
       stamps={card.stamps}
       stampsRequired={card.stampsRequired}
@@ -224,6 +224,16 @@ export function StampedView({ brand, platform, wallets, state }: Shared & { stat
         <p className="px-1 text-center text-sm text-muted">
           Your card in Apple Wallet updates by itself, usually within a few seconds.
         </p>
+      ) : null}
+
+      {state.becameVipCard ? (
+        <Panel className="flex items-start gap-3 border-brand/30 bg-brand-soft">
+          <Crown className="mt-0.5 size-6 shrink-0 text-brand" aria-hidden="true" />
+          <div>
+            <p className="text-[15px] font-semibold text-ink">You&apos;re a VIP now</p>
+            <p className="text-sm text-ink-2">Your card just got an upgrade. Thanks for coming back so often.</p>
+          </div>
+        </Panel>
       ) : null}
 
       {earnedReward ? (

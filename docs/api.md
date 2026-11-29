@@ -322,6 +322,8 @@ time; `null` opens/closes means closed that day.
   "id": "crd_01HZ…",
   "businessId": "biz_01HZ…",
   "business": BusinessSummary,
+  "vip": false,
+  "brand": Brand,
   "stamps": 7,
   "stampsRequired": 10,
   "rewardsAvailable": 1,
@@ -353,6 +355,10 @@ time; `null` opens/closes means closed that day.
 - `activeOffer` is an offer attached to this card, or else the business-wide one, or `null`.
 - `latestMessage` and `lastVisitAt` may be `null`.
 - `business.membership` inside a card is always filled in.
+- `brand` is how this card is drawn. Use it for the card itself, not `business.brand`. It is the
+  same as `business.brand`, except on a VIP card: when the business has set up a VIP card, a VIP
+  member's card switches to that design at their next tap, and `vip` becomes `true`. It switches
+  back at the first tap after they stop being a VIP.
 
 ### `ActivityItem`
 
@@ -410,7 +416,8 @@ time; `null` opens/closes means closed that day.
   "stampsEarned": 1,
   "rewardEarned": false,
   "retryAfterSeconds": null,
-  "tapSession": null
+  "tapSession": null,
+  "becameVip": false
 }
 ```
 
@@ -429,6 +436,7 @@ time; `null` opens/closes means closed that day.
 - `message` is a short sentence to show the customer, in every outcome.
 - `tapSession` is `null` except for `reward_available`.
 - `retryAfterSeconds` is `null` except for `cooldown`.
+- `becameVip` is `true` only on the tap that switched the card to the VIP design.
 - Clients must treat an outcome they don't know as `invalid`.
 
 ## Push notifications

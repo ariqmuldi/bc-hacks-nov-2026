@@ -16,7 +16,7 @@ import {
 import type { ProgramInput } from "@/lib/services/businesses";
 import { joinProgram, loadProgramContext, registerDevice } from "@/lib/services/cards";
 import { createTestDb } from "@/test/db";
-import { resetGoogleWalletTokenCache, syncGoogleWalletClass } from "./google";
+import { resetGoogleWalletTokenCache, syncGoogleWalletClass, syncGoogleWalletObject } from "./google";
 
 const actor: Actor = { type: "user", id: "usr_google", name: "Test Owner" };
 const NOW = new Date("2026-11-18T20:00:00.000Z");
@@ -259,6 +259,36 @@ describe("design and program changes reach Google Wallet", () => {
     await publishDesign(db, business, { ...business.design, backgroundColor: "#654321" }, actor, NOW, BASE_URL);
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("the VIP card on Google Wallet", () => {
+  it("gives only a VIP card its own banner, so normal cards keep following the class", async () => {
+    process.env.APP_URL = BASE_URL;
+    try {
+      const vipDesign = { ...business.design, heroDataUrl: JPEG };
+      await db
+        .update(businesses)
+        .set({ design: { ...business.design, heroDataUrl: JPEG }, vipDesign })
+        .where(eq(businesses.id, business.id));
+      const [normal] = await db.select().from(cards).where(eq(cards.id, googleCard.id));
+
+      await syncGoogleWalletObject(db, normal, null);
+      expect(objectCalls()[0].body).not.toHaveProperty("heroImage");
+
+      calls = [];
+      await syncGoogleWalletObject(db, { ...normal, vipCardAt: NOW }, null);
+      expect(objectCalls()[0].body).toMatchObject({
+        heroImage: { sourceUri: { uri: expect.stringContaining("/hero.png?v=") } },
+      });
+      expect(JSON.stringify(objectCalls()[0].body)).toContain("tier=vip");
+    } finally {
+      delete process.env.APP_URL;
+      await db
+        .update(businesses)
+        .set({ design: business.design, vipDesign: null })
+        .where(eq(businesses.id, business.id));
+    }
   });
 });
 

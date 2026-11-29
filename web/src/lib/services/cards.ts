@@ -35,6 +35,7 @@ import {
   nextAverageGap,
   welcomeStampCount,
 } from "@/lib/domain/stamps";
+import { vipCardAtAfterTap } from "@/lib/domain/vip-card";
 import { newId, newScanCode, newSerial, randomToken, sha256 } from "@/lib/ids";
 import { DAY_MS, MINUTE_MS, daysBetween, startOfZonedDay } from "@/lib/time";
 import { fireVisitTriggers, transactionalText } from "./automations";
@@ -309,6 +310,8 @@ export type StampSuccess = {
   perk: { title: string; description: string } | null;
   message: Message;
   limitedByDailyMax: boolean;
+  /** This visit switched the card to the VIP design. */
+  becameVipCard: boolean;
 };
 
 export type StampFailure =
@@ -380,6 +383,7 @@ export async function addStamps(db: Db, request: StampRequest): Promise<StampRes
         avgGapDays,
         lastVisitAt: now,
         removedAt: null,
+        vipCardAt: vipCardAtAfterTap(card, business.vipDesign !== null, now),
         passUpdatedAt: now,
         updatedAt: now,
       })
@@ -482,6 +486,7 @@ export async function addStamps(db: Db, request: StampRequest): Promise<StampRes
       perk: perkOffer ? { title: perkOffer.offer.title, description: perkOffer.offer.description } : null,
       message,
       limitedByDailyMax: outcome.limitedByDailyMax,
+      becameVipCard: card.vipCardAt === null && updated.vipCardAt !== null,
     };
   });
   if (result.ok) {
@@ -610,7 +615,12 @@ export async function redeemReward(db: Db, request: RedeemRequest): Promise<Rede
     });
     const [updated] = await tx
       .update(cards)
-      .set({ lastVisitAt: now, passUpdatedAt: now, updatedAt: now })
+      .set({
+        lastVisitAt: now,
+        vipCardAt: vipCardAtAfterTap(card, ctx.business.vipDesign !== null, now),
+        passUpdatedAt: now,
+        updatedAt: now,
+      })
       .where(eq(cards.id, card.id))
       .returning();
     const message = await recordSentMessage(tx, {

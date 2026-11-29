@@ -5,6 +5,7 @@ import type { DbOrTx } from "@/lib/db/client";
 import { businesses, cards, programs } from "@/lib/db/schema";
 import type { CardDesign } from "@/lib/db/json-types";
 import type { Business, Card, Program } from "@/lib/db/schema";
+import { designForCard, showsVipCard } from "@/lib/domain/vip-card";
 import { envBase64 } from "@/lib/env";
 
 export type GoogleWalletStatus = "updated" | "no_object" | "not_configured" | "failed";
@@ -94,6 +95,28 @@ function loyaltyClass(config: GoogleWalletConfig, business: Business, program: P
   };
 }
 
+/**
+ * A VIP card's own banner. Colors, logo and title live on the class, which all of a
+ * business's cards share, so a VIP card can only differ from the others by its banner.
+ * Normal cards get nothing here: a banner on the card would override the class's, and
+ * a later change to the business's banner would no longer reach it.
+ */
+function cardHeroImage(business: Business, card: Card, baseUrl: string) {
+  if (!showsVipCard(business, card)) return {};
+  const design = designForCard(business, card);
+  if (!hasGoogleHeroImage(design)) return {};
+  return {
+    heroImage: {
+      sourceUri: { uri: `${baseUrl}/api/public/businesses/${business.id}/hero.png?v=${business.designVersion}&tier=vip` },
+      contentDescription: { defaultValue: { language: "en", value: `${business.name} banner` } },
+    },
+  };
+}
+
+function publicOrigin(): string | null {
+  return process.env.APP_URL?.replace(/\/+$/, "") || null;
+}
+
 function loyaltyObject(
   config: GoogleWalletConfig,
   business: Business,
@@ -104,6 +127,7 @@ function loyaltyObject(
 ) {
   return {
     id: objectId(config, card),
+    ...cardHeroImage(business, card, baseUrl),
     classId: classId(config, business),
     state: card.removedAt ? "INACTIVE" : "ACTIVE",
     accountId: card.scanCode,
@@ -210,6 +234,9 @@ export async function syncGoogleWalletObject(
     body: JSON.stringify({
       loyaltyPoints: { label: "Stamps", balance: { string: `${card.stamps}/${found.program.stampsRequired}` } },
       textModulesData: card.currentMessage ? [{ id: "latest", header: "Latest", body: card.currentMessage }] : [],
+      // Delivery can run outside a request, so the public origin comes from APP_URL. Google
+      // only loads images from a public URL, so without it there's no banner to point at.
+      ...(publicOrigin() ? cardHeroImage(found.business, card, publicOrigin() ?? "") : {}),
     }),
   });
   if (patch.status === 404) return "no_object";
