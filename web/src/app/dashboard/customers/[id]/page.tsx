@@ -26,6 +26,7 @@ import {
   GrantRewardDialog,
   MessageDialog,
   NotesForm,
+  ResetStampsDialog,
   VoidRewardDialog,
 } from "./_components/profile-actions";
 
@@ -136,6 +137,12 @@ async function Profile({ params }: Pick<PageProps<"/dashboard/customers/[id]">, 
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <AdjustStampsDialog cardId={card.id} stamps={card.stamps} required={program.stampsRequired} />
+            <ResetStampsDialog
+              cardId={card.id}
+              stamps={card.stamps}
+              required={program.stampsRequired}
+              readyRewards={readyRewards.length}
+            />
             <GrantRewardDialog cardId={card.id} rewardTitle={program.rewardTitle} />
             <MessageDialog cardId={card.id} disabled={summary.removed} />
             <MoreMenu label="More actions">

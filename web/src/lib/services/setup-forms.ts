@@ -204,8 +204,9 @@ export function parseProgramForm(values: ProgramFormValues): Parsed<ProgramInput
     fields.cooldownMinutes = "Enter 0 to 1,440 minutes (a day).";
   }
   const dailyMaxStamps = wholeNumber(get, "dailyMaxStamps");
-  if (dailyMaxStamps === null || dailyMaxStamps < 1 || dailyMaxStamps > 50) {
-    fields.dailyMaxStamps = "Enter 1 to 50.";
+  // High enough for back-to-back demo taps; the cooldown is what stops real double taps.
+  if (dailyMaxStamps === null || dailyMaxStamps < 1 || dailyMaxStamps > 1000) {
+    fields.dailyMaxStamps = "Enter 1 to 1,000.";
   } else if (stampsPerVisit !== null && dailyMaxStamps < stampsPerVisit) {
     fields.dailyMaxStamps = "This can't be lower than the stamps given per visit.";
   }

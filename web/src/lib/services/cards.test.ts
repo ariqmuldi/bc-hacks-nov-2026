@@ -17,6 +17,7 @@ import {
   loadProgramContext,
   redeemReward,
   registerDevice,
+  resetCardStamps,
   undoEvent,
 } from "./cards";
 
@@ -222,6 +223,41 @@ describe("manual changes", () => {
       notify: false,
       now: minutes(1),
     });
+    expect(result).toEqual({ ok: false, reason: "not_found" });
+  });
+
+  it("resets a card to zero, voiding unused rewards and logging why", async () => {
+    const card = await newMember(T0);
+    await adjustStamps(db, {
+      businessId: business.id,
+      cardId: card.id,
+      delta: program.stampsRequired + 2,
+      reason: "Demo stamps",
+      actor,
+      notify: false,
+      now: minutes(1),
+    });
+
+    const leftOver = (card.stamps + program.stampsRequired + 2) % program.stampsRequired;
+    expect(leftOver).toBeGreaterThan(0);
+
+    const reset = await resetCardStamps(db, { businessId: business.id, cardId: card.id, actor, now: minutes(2) });
+    expect(reset).toMatchObject({ ok: true, removedStamps: leftOver, voidedRewards: 1 });
+    if (!reset.ok) return;
+    expect(reset.card.stamps).toBe(0);
+    expect(reset.card.currentMessage).toBe(`Your card was updated. You're at 0/${program.stampsRequired}.`);
+    expect(await availableRewards(db, card.id, minutes(3))).toHaveLength(0);
+    const logged = await db.select().from(events).where(eq(events.cardId, card.id));
+    expect(logged.filter((event) => event.type === "adjust" && event.stampsDelta === -leftOver)).toHaveLength(1);
+    expect(logged.filter((event) => event.type === "reward_voided")).toHaveLength(1);
+
+    const again = await resetCardStamps(db, { businessId: business.id, cardId: card.id, actor, now: minutes(4) });
+    expect(again).toEqual({ ok: false, reason: "no_change" });
+  });
+
+  it("refuses to reset a card that belongs to another business", async () => {
+    const card = await newMember(T0);
+    const result = await resetCardStamps(db, { businessId: "biz_someone_else", cardId: card.id, actor, now: minutes(1) });
     expect(result).toEqual({ ok: false, reason: "not_found" });
   });
 
