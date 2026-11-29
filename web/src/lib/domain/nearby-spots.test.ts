@@ -8,6 +8,7 @@ import {
   draftsFromSpots,
   hasSpotAt,
   moveSpot,
+  nearestWorldCopy,
   normalizePoint,
   removeSpot,
   renameSpot,
@@ -152,5 +153,36 @@ describe("boundsAround", () => {
 
   it("is null with nothing to frame", () => {
     expect(boundsAround([])).toBeNull();
+  });
+});
+
+describe("nearestWorldCopy", () => {
+  it("leaves a longitude alone when it's already on the map's world", () => {
+    expect(nearestWorldCopy(-123.25, -123)).toBe(-123.25);
+    expect(nearestWorldCopy(179, -179)).toBeCloseTo(-181, 9);
+  });
+
+  it("draws a spot just past the antimeridian next to where it was clicked", () => {
+    // The map is centred just west of 180°, the owner clicks just east of it: stored as -179.9.
+    const stored = normalizePoint({ latitude: 0, longitude: 180.1 });
+    expect(stored?.longitude).toBeCloseTo(-179.9, 9);
+    expect(nearestWorldCopy(stored?.longitude ?? 0, 179.9)).toBeCloseTo(180.1, 9);
+  });
+
+  it("follows a map that has been panned several worlds away", () => {
+    expect(nearestWorldCopy(-123.25, 600)).toBeCloseTo(596.75, 9);
+    expect(nearestWorldCopy(10, -710)).toBeCloseTo(-710, 9);
+  });
+
+  it("keeps the shop and spots together on a read-only map that straddles 180°", () => {
+    const spots = [
+      { latitude: 0, longitude: 179.95, radiusMeters: 100 },
+      { latitude: 0, longitude: -179.95, radiusMeters: 100 },
+    ];
+    const reference = spots[0].longitude;
+    const drawn = spots.map((spot) => ({ ...spot, longitude: nearestWorldCopy(spot.longitude, reference) }));
+    const bounds = boundsAround(drawn);
+    expect(bounds?.[0].longitude).toBeGreaterThan(179.9);
+    expect(bounds?.[1].longitude).toBeLessThan(180.1);
   });
 });

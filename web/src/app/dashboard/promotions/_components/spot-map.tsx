@@ -4,9 +4,9 @@
 // next/dynamic with `ssr: false` (see lazy-spot-map.tsx).
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Circle, MapContainer, Marker, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
-import { boundsAround, normalizePoint, spotName } from "@/lib/domain/nearby-spots";
+import { boundsAround, nearestWorldCopy, normalizePoint, spotName } from "@/lib/domain/nearby-spots";
 import type { DraftSpot, LatLng } from "@/lib/domain/nearby-spots";
 
 /** About a few city blocks across. */
@@ -87,12 +87,23 @@ function MapEvents({ onAdd, onCenterChange }: Pick<SpotMapProps, "onAdd" | "onCe
   return null;
 }
 
+/** Reports the longitude of the map's centre, in the world copy Leaflet is drawing. */
+function TrackView({ onChange }: { onChange: (longitude: number) => void }) {
+  const map = useMapEvents({
+    moveend() {
+      onChange(map.getCenter().lng);
+    },
+  });
+  return null;
+}
+
 function FocusOn({ focus }: { focus: SpotMapProps["focus"] }) {
   const map = useMap();
   const id = focus?.id;
   useEffect(() => {
     if (!focus) return;
-    map.panTo([focus.point.latitude, focus.point.longitude]);
+    // The nearest copy, so the map never spins round the world to reach it.
+    map.panTo([focus.point.latitude, nearestWorldCopy(focus.point.longitude, map.getCenter().lng)]);
     // Only a new request pans; re-renders with the same id leave the map where the owner put it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, map]);
@@ -101,7 +112,16 @@ function FocusOn({ focus }: { focus: SpotMapProps["focus"] }) {
 
 /** An OpenStreetMap map with the shop pin and the promotion's circles. */
 export function SpotMap({ center, shop, spots, label, readOnly = false, onAdd, onMove, onCenterChange, focus, className }: SpotMapProps) {
-  const framed = readOnly ? boundsAround(spots, shop ? [shop] : []) : null;
+  // Stored longitudes stay in [-180, 180]; each one is drawn at the copy nearest the map's centre,
+  // so after panning across 180° a spot still appears where it was clicked (or dragged).
+  const [viewLongitude, setViewLongitude] = useState(() => (readOnly ? (spots[0] ?? shop ?? center) : center).longitude);
+  const drawn = (point: LatLng): [number, number] => [point.latitude, nearestWorldCopy(point.longitude, viewLongitude)];
+  const framed = readOnly
+    ? boundsAround(
+        spots.map((spot) => ({ ...spot, longitude: drawn(spot)[1] })),
+        shop ? [{ ...shop, longitude: drawn(shop)[1] }] : [],
+      )
+    : null;
   const view = framed
     ? {
         bounds: L.latLngBounds(
@@ -121,15 +141,18 @@ export function SpotMap({ center, shop, spots, label, readOnly = false, onAdd, o
         scrollWheelZoom={false}
         // Zooming on a double click would move the map under the spot that click just dropped.
         doubleClickZoom={readOnly}
+        // Panning past 180° jumps back to the main copy of the world, where the spots are drawn.
+        worldCopyJump
         keyboard
       >
         <TileLayer url={TILE_URL} attribution={ATTRIBUTION} />
         {readOnly ? null : <MapEvents onAdd={onAdd} onCenterChange={onCenterChange} />}
+        <TrackView onChange={setViewLongitude} />
         <FocusOn focus={focus} />
         {spots.map((spot) => (
           <Circle
             key={`circle-${spot.key}`}
-            center={[spot.latitude, spot.longitude]}
+            center={drawn(spot)}
             radius={spot.radiusMeters}
             interactive={false}
             pathOptions={{ color: BRAND, weight: 2, fillColor: BRAND, fillOpacity: 0.15 }}
@@ -138,7 +161,7 @@ export function SpotMap({ center, shop, spots, label, readOnly = false, onAdd, o
         {spots.map((spot, index) => (
           <Marker
             key={`handle-${spot.key}`}
-            position={[spot.latitude, spot.longitude]}
+            position={drawn(spot)}
             icon={spotHandle(index + 1, !readOnly)}
             draggable={!readOnly}
             keyboard={false}
@@ -160,7 +183,7 @@ export function SpotMap({ center, shop, spots, label, readOnly = false, onAdd, o
           />
         ))}
         {shop ? (
-          <Marker position={[shop.latitude, shop.longitude]} icon={shopPin()} interactive={false} keyboard={false} zIndexOffset={-100}>
+          <Marker position={drawn(shop)} icon={shopPin()} interactive={false} keyboard={false} zIndexOffset={-100}>
             <Tooltip permanent direction="top" offset={[0, -12]}>
               Your shop
             </Tooltip>

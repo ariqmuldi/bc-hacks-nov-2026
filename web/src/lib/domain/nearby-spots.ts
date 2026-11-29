@@ -30,6 +30,16 @@ export function wrapLongitude(longitude: number): number {
   return ((((longitude + 180) % 360) + 360) % 360) - 180;
 }
 
+/**
+ * The copy of `longitude` (±360°) closest to `reference`, usually the map's centre. Spots are
+ * stored wrapped to [-180, 180], but a map panned across 180° shows another copy of the world:
+ * drawing each spot at its nearest copy keeps it where the owner clicked.
+ */
+export function nearestWorldCopy(longitude: number, reference: number): number {
+  if (!Number.isFinite(longitude) || !Number.isFinite(reference)) return longitude;
+  return longitude + 360 * Math.round((reference - longitude) / 360);
+}
+
 /** A point the server will accept, or null if it isn't one. */
 export function normalizePoint(point: LatLng): LatLng | null {
   const { latitude } = point;
