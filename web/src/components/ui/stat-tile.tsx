@@ -29,13 +29,14 @@ export function StatTile({ label, value, delta, deltaLabel, upIsGood = true, hin
     <div
       className={cn(
         "flex flex-col gap-1 rounded-2xl border p-5 shadow-card",
-        emphasis ? "border-ink bg-ink text-white" : "border-line bg-surface",
+        emphasis ? "border-ink bg-ink text-white app:bg-surface app:text-ink" : "border-line bg-surface",
+        "app:border-white/80 app:bg-surface/75",
         className,
       )}
     >
-      <p className={cn("text-[13px]", emphasis ? "text-white/70" : "text-muted")}>{label}</p>
+      <p className={cn("text-[13px]", emphasis ? "text-white/70" : "text-muted", "app:font-semibold app:text-brand-ink")}>{label}</p>
       <div className="flex items-end justify-between gap-3">
-        <p className="text-[28px] leading-9 font-semibold tracking-tight">{value}</p>
+        <p className={cn("text-[28px] leading-9 font-semibold tracking-tight", emphasis && "app:text-[36px] app:font-bold")}>{value}</p>
         {trend}
       </div>
       {hasDelta ? (
@@ -46,7 +47,7 @@ export function StatTile({ label, value, delta, deltaLabel, upIsGood = true, hin
             className={cn(
               "inline-flex items-baseline gap-0.5 font-medium whitespace-nowrap",
               emphasis
-                ? "text-white"
+                ? cn("text-white", good === null ? "app:text-muted" : good ? "app:text-good" : "app:text-bad")
                 : good === null
                   ? "text-muted"
                   : good
@@ -57,12 +58,12 @@ export function StatTile({ label, value, delta, deltaLabel, upIsGood = true, hin
             <DeltaIcon className="size-3.5 self-center" aria-hidden="true" />
             {direction === "flat" ? "No change" : `${delta > 0 ? "+" : ""}${formatPercent(delta, 0)}`}
           </span>
-          {deltaLabel ? <span className={emphasis ? "text-white/60" : "text-muted"}>{deltaLabel}</span> : null}
+          {deltaLabel ? <span className={emphasis ? "text-white/60 app:text-muted" : "text-muted"}>{deltaLabel}</span> : null}
         </p>
       ) : hint ? (
-        <p className={cn("text-[13px]", emphasis ? "text-white/60" : "text-muted")}>{hint}</p>
+        <p className={cn("text-[13px]", emphasis ? "text-white/60 app:text-muted" : "text-muted")}>{hint}</p>
       ) : null}
-      {hasDelta && hint ? <p className={cn("text-[13px]", emphasis ? "text-white/60" : "text-muted")}>{hint}</p> : null}
+      {hasDelta && hint ? <p className={cn("text-[13px]", emphasis ? "text-white/60 app:text-muted" : "text-muted")}>{hint}</p> : null}
     </div>
   );
 }

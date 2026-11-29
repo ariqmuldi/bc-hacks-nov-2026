@@ -56,7 +56,7 @@ export function Dialog({
         ref={ref}
         className={cn(
           "m-auto w-[calc(100vw-2rem)] rounded-3xl border border-line bg-surface p-0 text-ink shadow-pop",
-          "open:animate-rise",
+          "open:animate-rise app:rounded-[26px] app:border-transparent app:bg-surface/95 app:backdrop-blur-xl",
           size === "lg" ? "max-w-2xl" : "max-w-md",
         )}
         onClick={(event) => {
@@ -73,7 +73,7 @@ export function Dialog({
             type="button"
             onClick={close}
             aria-label="Close"
-            className="-mt-1 -mr-2 flex size-8 items-center justify-center rounded-lg text-muted hover:bg-sunken"
+            className="-mt-1 -mr-2 flex size-8 items-center justify-center rounded-lg text-muted hover:bg-sunken app:rounded-full app:pointer-coarse:size-11"
           >
             <X className="size-4" aria-hidden="true" />
           </button>

@@ -277,9 +277,9 @@ export function DesignEditor({ initial, businessName, stampsRequired, rewardTitl
                     aria-pressed={design.stampIcon === icon}
                     onClick={() => update({ stampIcon: icon })}
                     className={cn(
-                      "flex size-11 items-center justify-center rounded-xl border",
+                      "flex size-11 items-center justify-center rounded-full border",
                       design.stampIcon === icon
-                        ? "border-ink bg-ink text-white"
+                        ? "border-brand-ink bg-brand-ink text-white"
                         : "border-line-strong text-ink-2 hover:bg-sunken",
                     )}
                   >
@@ -363,7 +363,7 @@ export function DesignEditor({ initial, businessName, stampsRequired, rewardTitl
       <div className="flex flex-col gap-4 xl:sticky xl:top-6">
         <div className="flex items-center justify-between">
           <p className="text-[15px] font-semibold">Live preview</p>
-          <div className="flex gap-1 rounded-xl bg-sunken p-1" role="group" aria-label="Card state">
+          <div className="flex gap-1 rounded-full bg-sunken p-1" role="group" aria-label="Card state">
             {[
               { ready: false, label: "In progress" },
               { ready: true, label: "Reward ready" },
@@ -374,7 +374,7 @@ export function DesignEditor({ initial, businessName, stampsRequired, rewardTitl
                 aria-pressed={previewReady === option.ready}
                 onClick={() => setPreviewReady(option.ready)}
                 className={cn(
-                  "h-8 rounded-lg px-3 text-[13px]",
+                  "h-8 rounded-full px-3 text-[13px] pointer-coarse:h-11",
                   previewReady === option.ready ? "bg-surface font-medium text-ink shadow-card" : "text-muted",
                 )}
               >

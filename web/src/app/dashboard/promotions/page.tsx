@@ -202,7 +202,7 @@ async function Promotions({ searchParams }: Pick<PageProps<"/dashboard/promotion
       </Section>
 
       {past.length > 0 ? (
-        <details className="group rounded-2xl border border-line bg-surface shadow-card">
+        <details className="group rounded-2xl bg-surface/75 shadow-card">
           <summary className="flex cursor-pointer items-center justify-between gap-3 px-5 py-4 text-[15px] font-semibold text-ink">
             Past promotions
             <span className="text-[13px] font-normal text-muted">

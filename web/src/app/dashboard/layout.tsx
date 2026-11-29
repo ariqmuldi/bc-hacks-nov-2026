@@ -6,8 +6,8 @@ export const metadata: Metadata = { title: { default: "Dashboard", template: "%s
 
 export default function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
   return (
-    <div className="flex min-h-screen flex-col lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
-      <aside className="border-b border-line bg-canvas lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:border-r lg:border-b-0">
+    <div className="app-theme flex min-h-screen flex-col lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
+      <aside className="border-b border-white/80 bg-surface/60 backdrop-blur-xl lg:sticky lg:top-3 lg:m-3 lg:mr-0 lg:h-[calc(100vh-1.5rem)] lg:overflow-y-auto lg:rounded-[28px] lg:border lg:shadow-card">
         <Suspense fallback={<SidebarSkeleton />}>
           <Sidebar />
         </Suspense>

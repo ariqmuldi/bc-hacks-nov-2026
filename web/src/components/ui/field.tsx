@@ -5,10 +5,11 @@ import { cn } from "@/lib/cn";
 const CONTROL =
   "w-full rounded-xl border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-faint " +
   "transition-colors hover:border-faint focus:border-series-1 focus:outline-none focus:ring-2 focus:ring-series-1/20 " +
-  "disabled:cursor-not-allowed disabled:bg-sunken disabled:text-muted";
+  "disabled:cursor-not-allowed disabled:bg-sunken disabled:text-muted " +
+  "app:focus:border-brand app:focus:ring-brand/20";
 
 export function Input({ className, ...props }: ComponentProps<"input">) {
-  return <input className={cn(CONTROL, "h-10", className)} {...props} />;
+  return <input className={cn(CONTROL, "h-10 app:pointer-coarse:h-11", className)} {...props} />;
 }
 
 export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
@@ -24,7 +25,7 @@ export function Select({
 }: ComponentProps<"select"> & { /** Sizes the box around the select, e.g. a fixed width in a row. */ wrapperClassName?: string }) {
   return (
     <span className={cn("relative block w-full", wrapperClassName)}>
-      <select className={cn(CONTROL, "h-10 cursor-pointer appearance-none pr-9", className)} {...props}>
+      <select className={cn(CONTROL, "h-10 cursor-pointer appearance-none pr-9 app:pointer-coarse:h-11", className)} {...props}>
         {children}
       </select>
       <ChevronDown
@@ -72,7 +73,7 @@ export function Checkbox({ label, description, className, id, ...props }: Checkb
       <input
         id={id}
         type="checkbox"
-        className="mt-0.5 size-4 shrink-0 rounded border-line-strong accent-ink"
+        className="mt-0.5 size-4 shrink-0 rounded border-line-strong accent-ink app:accent-brand"
         {...props}
       />
       <span className="flex flex-col gap-0.5">

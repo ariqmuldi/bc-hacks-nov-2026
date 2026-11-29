@@ -50,8 +50,9 @@
   --color-chart-axis: #c2c2c2;
   --color-chart-ink: #666666;
 
-  --shadow-card: 0 1px 2px rgb(22 23 28 / 0.05), 0 0 0 1px rgb(22 23 28 / 0.02);
-  --shadow-pop: 0 16px 40px rgb(22 23 28 / 0.16), 0 3px 8px rgb(22 23 28 / 0.08);
+  /* Indirect so the dashboard theme below can swap them. */
+  --shadow-card: var(--elevation-card);
+  --shadow-pop: var(--elevation-pop);
   --shadow-pass: 0 18px 40px -12px rgb(22 23 28 / 0.35), 0 4px 10px rgb(22 23 28 / 0.12);
 
   --animate-pop: pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
@@ -121,6 +122,8 @@
 
 :root {
   color-scheme: light;
+  --elevation-card: 0 1px 2px rgb(22 23 28 / 0.05), 0 0 0 1px rgb(22 23 28 / 0.02);
+  --elevation-pop: 0 16px 40px rgb(22 23 28 / 0.16), 0 3px 8px rgb(22 23 28 / 0.08);
 }
 
 body {
@@ -134,6 +137,52 @@ body {
   outline: 2px solid var(--color-series-1);
   outline-offset: 2px;
   border-radius: 6px;
+}
+
+/*
+ * Dashboard theme, matching the iOS app. Everything is scoped to `.app-theme`, so other
+ * pages keep the tokens above. Shared components opt in with the `app:` variant.
+ */
+@custom-variant app (&:where(.app-theme *));
+
+.app-theme {
+  --color-canvas: #f2f2f7;
+  --color-sunken: #e9e9ee;
+  --color-ink: #000000;
+  --color-ink-2: #3c3c43;
+  --color-muted: #55555a;
+  --color-faint: #66666b;
+  --color-line: #e5e5ea;
+  --color-line-strong: #d1d1d6;
+  --color-brand: #cf4410;
+  --color-brand-strong: #b03a0d;
+  --color-brand-soft: #fbeae3;
+  --color-brand-ink: #9a330c;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.625rem;
+  --elevation-card: 0 6px 20px -8px rgb(0 0 0 / 0.1), 0 1px 3px rgb(0 0 0 / 0.04);
+  --elevation-pop: 0 18px 44px rgb(0 0 0 / 0.18), 0 3px 10px rgb(0 0 0 / 0.08);
+
+  color: var(--color-ink);
+  font-family: -apple-system, BlinkMacSystemFont, var(--font-geist-sans), system-ui, sans-serif;
+  background-color: var(--color-canvas);
+  /* The warm glow behind the top of the app's Discover screen. */
+  background-image:
+    radial-gradient(62rem 44rem at 24% 0, rgb(222 100 95 / 0.42), transparent 72%),
+    radial-gradient(60rem 46rem at 92% 2rem, rgb(255 150 60 / 0.36), transparent 72%),
+    radial-gradient(52rem 40rem at 60% 34rem, rgb(255 185 130 / 0.22), transparent 72%);
+  background-repeat: no-repeat;
+}
+
+/* Overscroll shows the body, so it has to match. */
+body:has(.app-theme) {
+  background: #f2f2f7;
+}
+
+.app-theme :focus-visible {
+  outline-color: var(--color-brand);
+  /* Keep each control's own shape instead of the square-ish default above. */
+  border-radius: revert-layer;
 }
 
 dialog::backdrop {

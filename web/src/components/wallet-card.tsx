@@ -108,7 +108,7 @@ export function WalletCard({
                   "flex aspect-square items-center justify-center rounded-full",
                   isFilled
                     ? "bg-[var(--card-accent)] text-[var(--card-bg)]"
-                    : "border-[1.5px] border-dashed border-[var(--card-label)]/60 text-[var(--card-label)]/50",
+                    : "border-[1.5px] border-dashed border-[var(--card-label)]/60 text-[var(--card-label)]/50 app:bg-[var(--card-fg)]/10",
                   highlightStamp === index && "animate-pop",
                 )}
               >

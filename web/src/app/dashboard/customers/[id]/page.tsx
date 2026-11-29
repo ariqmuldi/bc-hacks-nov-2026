@@ -169,7 +169,7 @@ async function Profile({ params }: Pick<PageProps<"/dashboard/customers/[id]">, 
           <Card>
             <CardHeader title="About" />
             <CardBody>
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
+              <dl className="grid grid-cols-2 gap-x-4 [&>div]:border-t [&>div]:border-line [&>div]:py-3 [&>div:nth-child(-n+2)]:border-t-0 [&>div:nth-child(-n+2)]:pt-0">
                 <Fact label="Visits" value={formatNumber(card.visitCount)} note={`${summary.visits30d} in 30 days`} />
                 <Fact label="Spend (est.)" value={formatMoney(summary.spendCents)} />
                 <Fact

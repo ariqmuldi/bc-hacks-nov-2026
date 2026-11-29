@@ -20,6 +20,7 @@ import { aiConfigured } from "@/lib/services/assistant";
 import { centsToDollarsInput } from "@/lib/services/staff-utils";
 import { isAppleWalletConfigured } from "@/lib/wallet/apple-config";
 import { isGoogleWalletConfigured } from "@/lib/wallet/google";
+import { CoverPhoto } from "../_components/business-photo";
 import { setStatusAction } from "./actions";
 import { PauseProgramButton } from "./_components/pause-program-button";
 import { GuardrailsForm, ProfileForm } from "./_components/settings-forms";
@@ -68,28 +69,31 @@ async function Settings({ searchParams }: Pick<PageProps<"/dashboard/settings">,
 
 function ProfileTab({ business }: { business: Business }) {
   return (
-    <Card>
-      <CardHeader title="Business profile" />
-      <CardBody>
-        <ProfileForm
-          categories={CATEGORIES.map((value) => ({ value, label: CATEGORY_INFO[value].label }))}
-          initial={{
-            name: business.name,
-            category: business.category,
-            tagline: business.tagline,
-            description: business.description,
-            address: business.address,
-            city: business.city,
-            latitude: business.latitude === null ? "" : String(business.latitude),
-            longitude: business.longitude === null ? "" : String(business.longitude),
-            phone: business.phone ?? "",
-            website: business.website ?? "",
-            avgOrderValue: centsToDollarsInput(business.avgOrderValueCents),
-            hours: business.hours ?? DEFAULT_HOURS,
-          }}
-        />
-      </CardBody>
-    </Card>
+    <>
+      <CoverPhoto business={business} />
+      <Card>
+        <CardHeader title="Business profile" />
+        <CardBody>
+          <ProfileForm
+            categories={CATEGORIES.map((value) => ({ value, label: CATEGORY_INFO[value].label }))}
+            initial={{
+              name: business.name,
+              category: business.category,
+              tagline: business.tagline,
+              description: business.description,
+              address: business.address,
+              city: business.city,
+              latitude: business.latitude === null ? "" : String(business.latitude),
+              longitude: business.longitude === null ? "" : String(business.longitude),
+              phone: business.phone ?? "",
+              website: business.website ?? "",
+              avgOrderValue: centsToDollarsInput(business.avgOrderValueCents),
+              hours: business.hours ?? DEFAULT_HOURS,
+            }}
+          />
+        </CardBody>
+      </Card>
+    </>
   );
 }
 
@@ -189,7 +193,7 @@ async function StatusTab({ business, role }: { business: Business; role: Role })
                 href={link.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-[13px] text-ink hover:bg-sunken"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-[13px] font-medium text-brand-ink hover:bg-sunken pointer-coarse:h-11"
               >
                 Open
                 <ExternalLink className="size-3 text-muted" aria-hidden="true" />
