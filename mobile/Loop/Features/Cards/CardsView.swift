@@ -1,62 +1,55 @@
 import SwiftUI
 
-/// The Cards tab: every loyalty card the user holds, closest to a reward first.
+/// My cards, opened from Discover's account menu: every loyalty card the user holds, closest to a
+/// reward first.
 struct CardsView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        @Bindable var router = app.router
         let cards = app.store.cards
 
-        NavigationStack(path: $router.cardsPath) {
-            Group {
-                if !app.store.hasLoaded {
-                    ProgressView()
-                } else if cards.isEmpty {
-                    ContentUnavailableView {
-                        Label("No cards yet", systemImage: "wallet.pass")
-                    } description: {
-                        Text("Join a loyalty program and its card will show up here.")
-                    } actions: {
-                        Button("Find places nearby") {
-                            router.selectedTab = .discover
-                        }
-                        .buttonStyle(.borderedProminent)
+        Group {
+            if !app.store.hasLoaded {
+                ProgressView()
+            } else if cards.isEmpty {
+                ContentUnavailableView {
+                    Label("No cards yet", systemImage: "wallet.pass")
+                } description: {
+                    Text("Join a loyalty program and its card will show up here.")
+                } actions: {
+                    Button("Find places nearby") {
+                        dismiss()
                     }
-                } else {
-                    ScrollView {
-                        LazyVStack(spacing: 18) {
-                            CardsSummary(cards: cards)
-                            ForEach(cards) { card in
-                                NavigationLink(value: Route.card(id: card.id)) {
-                                    LoyaltyCardView(card: card)
-                                }
-                                .buttonStyle(.plain)
+                    .buttonStyle(.borderedProminent)
+                }
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 18) {
+                        CardsSummary(cards: cards)
+                        ForEach(cards) { card in
+                            NavigationLink(value: Route.card(id: card.id)) {
+                                LoyaltyCardView(card: card)
                             }
+                            .buttonStyle(.plain)
                         }
-                        .padding(16)
                     }
-                    .refreshable {
-                        await app.refresh()
-                    }
+                    .padding(16)
+                }
+                .refreshable {
+                    await app.refresh()
                 }
             }
-            .navigationTitle("Cards")
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Scan a counter code", systemImage: "qrcode.viewfinder") {
-                        router.isShowingScanner = true
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Settings", systemImage: "gearshape") {
-                        router.isShowingSettings = true
-                    }
-                }
-            }
-            .loopRouteDestinations()
-            .dataSourceBanner()
         }
+        .navigationTitle("Cards")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Settings", systemImage: "gearshape") {
+                    app.router.isShowingSettings = true
+                }
+            }
+        }
+        .dataSourceBanner()
     }
 }
 
@@ -84,11 +77,16 @@ private struct CardsSummary: View {
 }
 
 #Preview("Cards") {
-    CardsView()
-        .environment(AppModel.preview())
+    NavigationStack {
+        CardsView()
+            .loopRouteDestinations()
+    }
+    .environment(AppModel.preview())
 }
 
 #Preview("No cards") {
-    CardsView()
-        .environment(AppModel.preview(hasCards: false))
+    NavigationStack {
+        CardsView()
+    }
+    .environment(AppModel.preview(hasCards: false))
 }

@@ -108,6 +108,14 @@ enum FeedComposer {
         return sections
     }
 
+    /// The categories that have at least one place, in the app's usual category order, for the filter
+    /// chips. "Other" goes last so the named ones lead.
+    static func categories(in businesses: [BusinessSummary]) -> [BusinessCategory] {
+        let present = Set(businesses.map(\.category))
+        return BusinessCategory.allCases.filter { $0 != .other && present.contains($0) }
+            + (present.contains(.other) ? [.other] : [])
+    }
+
     /// The flat list shown while searching or filtering, nearest first.
     static func results(
         businesses: [BusinessSummary], filter: DiscoverFilter, favoriteIDs: Set<String>

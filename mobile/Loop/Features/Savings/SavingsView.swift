@@ -1,43 +1,40 @@
 import Charts
 import SwiftUI
 
-/// The Savings tab: what rewards have been worth so far, and an estimate of what more could be saved.
+/// Savings, opened from the amount in Discover's header: what rewards have been worth so far, and an
+/// estimate of what more could be saved.
 struct SavingsView: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        @Bindable var router = app.router
         let savings = app.store.savings ?? .empty
         let estimate = SavingsEstimator.estimate(businesses: app.businesses, cards: app.store.cards, now: .now)
 
-        NavigationStack(path: $router.savingsPath) {
-            ScrollView {
-                VStack(spacing: 18) {
-                    if !app.store.hasLoaded {
-                        ProgressView()
-                            .padding(.top, 60)
+        ScrollView {
+            VStack(spacing: 18) {
+                if !app.store.hasLoaded {
+                    ProgressView()
+                        .padding(.top, 60)
+                } else {
+                    SavingsHero(savings: savings)
+                    if savings.byBusiness.isEmpty {
+                        SavingsEmptyNote()
                     } else {
-                        SavingsHero(savings: savings)
-                        if savings.byBusiness.isEmpty {
-                            SavingsEmptyNote()
-                        } else {
-                            SavingsChart(savings: savings)
-                        }
-                        if !estimate.suggestions.isEmpty {
-                            SavingsEstimateCard(estimate: estimate, currencyCode: savings.currency)
-                        }
+                        SavingsChart(savings: savings)
+                    }
+                    if !estimate.suggestions.isEmpty {
+                        SavingsEstimateCard(estimate: estimate, currencyCode: savings.currency)
                     }
                 }
-                .padding(16)
             }
-            .background(Color(.systemGroupedBackground))
-            .refreshable {
-                await app.refresh()
-            }
-            .navigationTitle("Savings")
-            .loopRouteDestinations()
-            .dataSourceBanner()
+            .padding(16)
         }
+        .background(Color(.systemGroupedBackground))
+        .refreshable {
+            await app.refresh()
+        }
+        .navigationTitle("Savings")
+        .dataSourceBanner()
     }
 }
 
@@ -191,14 +188,13 @@ private struct SavingsEstimateCard: View {
             ForEach(estimate.suggestions) { suggestion in
                 NavigationLink(value: Route.business(id: suggestion.business.id)) {
                     HStack(spacing: 12) {
-                        BrandLogoView(brand: suggestion.business.brand, size: 44)
-                        VStack(alignment: .leading, spacing: 2) {
+                        PlacePhoto(business: suggestion.business)
+                            .frame(width: 44, height: 44)
+                            .clipShape(.rect(cornerRadius: 12, style: .continuous))
+                        VStack(alignment: .leading, spacing: 3) {
                             Text(suggestion.business.name)
                                 .font(.subheadline.weight(.semibold))
-                            Text(suggestion.business.program.summary)
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
+                            StampGoal(business: suggestion.business, slotSize: 20)
                         }
                         Spacer(minLength: 4)
                         Text("about \(monthlyText(for: suggestion))/mo")
@@ -235,11 +231,15 @@ private struct SavingsEstimateCard: View {
 }
 
 #Preview("Savings") {
-    SavingsView()
-        .environment(AppModel.preview())
+    NavigationStack {
+        SavingsView()
+    }
+    .environment(AppModel.preview())
 }
 
 #Preview("Savings, nothing yet") {
-    SavingsView()
-        .environment(AppModel.preview(hasCards: false))
+    NavigationStack {
+        SavingsView()
+    }
+    .environment(AppModel.preview(hasCards: false))
 }

@@ -8,7 +8,7 @@ struct BusinessLocationSection: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        SectionCard(title: "Location") {
+        GlassCard(title: "Location") {
             Map(
                 initialPosition: .region(
                     MKCoordinateRegion(
@@ -20,8 +20,8 @@ struct BusinessLocationSection: View {
                 Marker(business.name, coordinate: business.coordinate.clLocationCoordinate)
                     .tint(business.brand.background)
             }
-            .frame(height: 150)
-            .clipShape(.rect(cornerRadius: 12, style: .continuous))
+            .frame(height: 160)
+            .clipShape(.rect(cornerRadius: 16, style: .continuous))
             .allowsHitTesting(false)
             .accessibilityHidden(true)
 
@@ -34,17 +34,20 @@ struct BusinessLocationSection: View {
             }
             .accessibilityElement(children: .combine)
 
-            Button("Directions", systemImage: "arrow.triangle.turn.up.right.diamond.fill") {
-                if let url = directionsURL {
+            Button {
+                if let url = Self.directionsURL(for: business) {
                     openURL(url)
                 }
+            } label: {
+                Label("Directions", systemImage: "arrow.triangle.turn.up.right.diamond.fill")
+                    .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(PillButtonStyle(height: 42))
         }
     }
 
     /// Opens Apple Maps with walking directions to the business.
-    private var directionsURL: URL? {
+    static func directionsURL(for business: BusinessSummary) -> URL? {
         var components = URLComponents(string: "https://maps.apple.com/")
         components?.queryItems = [
             URLQueryItem(name: "daddr", value: "\(business.latitude),\(business.longitude)"),

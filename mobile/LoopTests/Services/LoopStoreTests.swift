@@ -85,7 +85,7 @@ struct LoopStoreTests {
 
         #expect(store.source == .sample)
         #expect(store.hasLoaded)
-        #expect(store.businesses.count == 8)
+        #expect(store.businesses.count == 12)
         #expect(store.cards.count == 3)
         #expect(store.unreachableReason != nil)
         // Sample data must never be saved as if it were the user's own.

@@ -11,6 +11,12 @@ private struct RouteDestinations: ViewModifier {
                 BusinessDetailView(businessID: id, store: app.store)
             case .card(let id):
                 CardDetailView(cardID: id, store: app.store)
+            case .page(.cards):
+                CardsView()
+            case .page(.savings):
+                SavingsView()
+            case .page(.inbox):
+                InboxView()
             }
         }
     }

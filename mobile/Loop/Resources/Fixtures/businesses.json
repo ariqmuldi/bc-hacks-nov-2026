@@ -1,6 +1,42 @@
 {
   "businesses": [
     {
+      "id": "biz_dumpling_den",
+      "slug": "dumpling-den",
+      "name": "Dumpling Den",
+      "category": "restaurant",
+      "tagline": "Soup dumplings folded to order",
+      "address": "2205 Lower Mall",
+      "city": "Vancouver, BC",
+      "latitude": 49.2645,
+      "longitude": -123.2508,
+      "brand": {
+        "backgroundColor": "#7A2E1F",
+        "foregroundColor": "#FFFFFF",
+        "labelColor": "#F2C8BE",
+        "accentColor": "#F4B860",
+        "stampIcon": "bowl",
+        "logoText": "DD",
+        "logoUrl": null,
+        "heroImageUrl": null
+      },
+      "program": {
+        "id": "prg_dumpling_den",
+        "name": "Basket card",
+        "summary": "Buy 7 baskets, get the 8th free",
+        "stampsRequired": 8,
+        "rewardTitle": "Free basket",
+        "rewardValueCents": 1250
+      },
+      "activeOffer": null,
+      "memberCount": 97,
+      "isNew": false,
+      "distanceMeters": null,
+      "isOpenNow": null,
+      "todayHours": null,
+      "membership": null
+    },
+    {
       "id": "biz_fade_factory",
       "slug": "fade-factory-barbers",
       "name": "Fade Factory Barbers",
@@ -30,6 +66,42 @@
       },
       "activeOffer": null,
       "memberCount": 76,
+      "isNew": false,
+      "distanceMeters": null,
+      "isOpenNow": null,
+      "todayHours": null,
+      "membership": null
+    },
+    {
+      "id": "biz_kiyomi_sushi",
+      "slug": "kiyomi-sushi",
+      "name": "Kiyomi Sushi",
+      "category": "restaurant",
+      "tagline": "Nigiri and hand rolls at the counter",
+      "address": "2075 Wesbrook Mall",
+      "city": "Vancouver, BC",
+      "latitude": 49.2655,
+      "longitude": -123.2441,
+      "brand": {
+        "backgroundColor": "#1C2541",
+        "foregroundColor": "#FFFFFF",
+        "labelColor": "#B8C2DD",
+        "accentColor": "#F28482",
+        "stampIcon": "leaf",
+        "logoText": "KS",
+        "logoUrl": null,
+        "heroImageUrl": null
+      },
+      "program": {
+        "id": "prg_kiyomi_sushi",
+        "name": "Roll card",
+        "summary": "Buy 9 rolls, get your 10th free",
+        "stampsRequired": 10,
+        "rewardTitle": "Free hand roll",
+        "rewardValueCents": 900
+      },
+      "activeOffer": null,
+      "memberCount": 124,
       "isNew": false,
       "distanceMeters": null,
       "isOpenNow": null,
@@ -198,6 +270,42 @@
       "membership": null
     },
     {
+      "id": "biz_slice_society",
+      "slug": "slice-society",
+      "name": "Slice Society",
+      "category": "restaurant",
+      "tagline": "New York slices, by the slice",
+      "address": "6138 Student Union Blvd",
+      "city": "Vancouver, BC",
+      "latitude": 49.2668,
+      "longitude": -123.2482,
+      "brand": {
+        "backgroundColor": "#D7263D",
+        "foregroundColor": "#FFFFFF",
+        "labelColor": "#FBD0D5",
+        "accentColor": "#FFE066",
+        "stampIcon": "star",
+        "logoText": "SS",
+        "logoUrl": null,
+        "heroImageUrl": null
+      },
+      "program": {
+        "id": "prg_slice_society",
+        "name": "Slice card",
+        "summary": "Buy 5 slices, get your 6th free",
+        "stampsRequired": 6,
+        "rewardTitle": "Free slice",
+        "rewardValueCents": 450
+      },
+      "activeOffer": null,
+      "memberCount": 211,
+      "isNew": false,
+      "distanceMeters": null,
+      "isOpenNow": null,
+      "todayHours": null,
+      "membership": null
+    },
+    {
       "id": "biz_sugar_rush",
       "slug": "sugar-rush-gelato",
       "name": "Sugar Rush Gelato",
@@ -234,6 +342,48 @@
       },
       "memberCount": 97,
       "isNew": false,
+      "distanceMeters": null,
+      "isOpenNow": null,
+      "todayHours": null,
+      "membership": null
+    },
+    {
+      "id": "biz_taqueria_luz",
+      "slug": "taqueria-luz",
+      "name": "Taqueria Luz",
+      "category": "restaurant",
+      "tagline": "Corn tortillas pressed in house",
+      "address": "2350 Health Sciences Mall",
+      "city": "Vancouver, BC",
+      "latitude": 49.2632,
+      "longitude": -123.2459,
+      "brand": {
+        "backgroundColor": "#0E7C66",
+        "foregroundColor": "#FFFFFF",
+        "labelColor": "#BDE6DC",
+        "accentColor": "#FFC145",
+        "stampIcon": "heart",
+        "logoText": "TL",
+        "logoUrl": null,
+        "heroImageUrl": null
+      },
+      "program": {
+        "id": "prg_taqueria_luz",
+        "name": "Taco card",
+        "summary": "Buy 9 orders, get your 10th free",
+        "stampsRequired": 10,
+        "rewardTitle": "Free taco plate",
+        "rewardValueCents": 1400
+      },
+      "activeOffer": {
+        "id": "off_taqueria_horchata",
+        "kind": "free_item",
+        "title": "Free horchata",
+        "description": "A free horchata with any three tacos, all weekend.",
+        "endsAt": "2026-11-29T20:00:00.000Z"
+      },
+      "memberCount": 158,
+      "isNew": true,
       "distanceMeters": null,
       "isOpenNow": null,
       "todayHours": null,

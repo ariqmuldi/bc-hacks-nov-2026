@@ -11,7 +11,7 @@ struct BusinessHoursSection: View {
         let openingHours = OpeningHours(days: hours)
         let today = calendar.component(.weekday, from: .now) - 1
 
-        SectionCard(title: "Hours") {
+        GlassCard(title: "Hours") {
             VStack(spacing: 8) {
                 ForEach(orderedDays, id: \.self) { day in
                     let isToday = day == today

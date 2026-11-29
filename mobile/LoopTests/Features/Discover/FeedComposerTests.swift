@@ -138,6 +138,17 @@ struct FeedComposerTests {
         #expect(results { $0.distanceLimit = .twoKilometers } == ["biz_cafe", "biz_ramen"])
     }
 
+    @Test func listsOnlyCategoriesThatHaveAPlaceWithOtherLast() {
+        let businesses = [
+            TestData.business(id: "a", category: .other),
+            TestData.business(id: "b", category: .barber),
+            TestData.business(id: "c", category: .coffee),
+            TestData.business(id: "d", category: .coffee),
+        ]
+        #expect(FeedComposer.categories(in: businesses) == [.coffee, .barber, .other])
+        #expect(FeedComposer.categories(in: []).isEmpty)
+    }
+
     @Test func unfilteredResultsAreNearestFirst() {
         #expect(results { _ in } == ["biz_cafe", "biz_ramen", "biz_books"])
     }

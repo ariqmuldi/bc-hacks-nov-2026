@@ -1,36 +1,27 @@
 import SwiftUI
 
-/// Says so, plainly, whenever the data on screen isn't live from the server.
+/// Says so when the data on screen is saved rather than live.
+///
+/// Sample data shows no banner: the app falls back to it when the server can't be reached, which is
+/// how it runs in demos, and a "can't reach localhost" warning there is noise. Settings still shows
+/// which server the app is using.
 struct DataSourceBanner: View {
     @Environment(AppModel.self) private var app
+    /// A rounded card inside the page's content, for pages whose photo runs under the navigation bar.
+    var isInline = false
 
     var body: some View {
         switch app.store.source {
-        case .sample:
-            BannerRow(symbolName: "exclamationmark.triangle.fill", tint: .orange) {
-                Text("Sample data").fontWeight(.semibold)
-                Text("Can't reach \(serverName). These places and cards are examples.")
-            } action: {
-                Button("Server") {
-                    app.router.isShowingSettings = true
-                }
-            }
         case .offline(let lastUpdated):
-            BannerRow(symbolName: "wifi.slash", tint: .secondary) {
+            BannerRow(symbolName: "wifi.slash", tint: .secondary, isInline: isInline) {
                 Text("Offline").fontWeight(.semibold)
                 Text("Showing what was saved \(lastUpdated, format: .relative(presentation: .named)).")
             } action: {
                 EmptyView()
             }
-        case .connecting, .live:
+        case .sample, .connecting, .live:
             EmptyView()
         }
-    }
-
-    private var serverName: String {
-        let url = app.server.baseURL
-        guard let host = url.host() else { return url.absoluteString }
-        return url.port.map { "\(host):\($0)" } ?? host
     }
 }
 
@@ -38,6 +29,7 @@ struct DataSourceBanner: View {
 private struct BannerRow<Message: View, Action: View>: View {
     let symbolName: String
     let tint: Color
+    let isInline: Bool
     @ViewBuilder let message: Message
     @ViewBuilder let action: Action
 
@@ -56,14 +48,23 @@ private struct BannerRow<Message: View, Action: View>: View {
                 .buttonStyle(.bordered)
                 .controlSize(.small)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 9)
+        .padding(.horizontal, isInline ? 14 : 16)
+        .padding(.vertical, isInline ? 11 : 9)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            if isInline {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(tint.opacity(0.14))
+                    .background(.bar, in: .rect(cornerRadius: 18, style: .continuous))
+            }
+        }
         // Backgrounds extend into the safe area by default, which would cover the navigation bar.
-        .background(tint.opacity(0.14), ignoresSafeAreaEdges: [])
-        .background(.bar, ignoresSafeAreaEdges: [])
+        .background(isInline ? .clear : tint.opacity(0.14), ignoresSafeAreaEdges: [])
+        .background(isInline ? AnyShapeStyle(.clear) : AnyShapeStyle(.bar), ignoresSafeAreaEdges: [])
         .overlay(alignment: .bottom) {
-            Divider()
+            if !isInline {
+                Divider()
+            }
         }
         .accessibilityElement(children: .combine)
     }
@@ -76,17 +77,6 @@ extension View {
             DataSourceBanner()
         }
     }
-}
-
-#Preview("Sample data") {
-    NavigationStack {
-        List(SampleData.businesses) { business in
-            Text(business.name)
-        }
-        .navigationTitle("Discover")
-        .dataSourceBanner()
-    }
-    .environment(AppModel.preview(source: .sample))
 }
 
 #Preview("Offline") {

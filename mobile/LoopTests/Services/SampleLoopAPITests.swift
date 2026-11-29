@@ -14,7 +14,7 @@ struct SampleLoopAPITests {
 
     @Test func listsEveryBusinessByNameWithoutALocation() async throws {
         let businesses = try await makeAPI().businesses(near: nil, category: nil, query: nil)
-        #expect(businesses.count == 8)
+        #expect(businesses.count == 12)
         #expect(
             businesses.map(\.name)
                 == businesses.map(\.name).sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending })
@@ -26,7 +26,7 @@ struct SampleLoopAPITests {
         let businesses = try await makeAPI().businesses(near: library, category: nil, query: nil)
         #expect(businesses.first?.id == "biz_library_cafe")
         let distances = businesses.compactMap(\.distanceMeters)
-        #expect(distances.count == 8)
+        #expect(distances.count == 12)
         #expect(distances == distances.sorted())
         #expect((distances.first ?? 99) < 1)
     }
