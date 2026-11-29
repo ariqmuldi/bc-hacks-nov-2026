@@ -1,6 +1,7 @@
 // What an owner can pick under "When" in the promotion builder, and how each choice
 // becomes a campaign trigger the automation engine already understands.
-import type { CampaignTrigger } from "@/lib/db/json-types";
+import type { CampaignTrigger, NearbySpot, WeeklyWindow } from "@/lib/db/json-types";
+import { hourInWindow, zonedParts } from "@/lib/time";
 
 /** Events a promotion can react to. Welcome and Reward ready are card updates, not promotions. */
 export const PROMOTION_EVENTS = [
@@ -153,6 +154,79 @@ export function parseRecurringTrigger(get: Getter, getAll: ListGetter): TriggerR
     ok: true,
     data: { ...RECURRING_DEFAULTS, trigger: { type: "time_window", weekdays, startHour, endHour } },
   };
+}
+
+/**
+ * Nearby promotions: once a day at most per customer, ranked between "at risk" and
+ * "reward expiring" when someone qualifies for several at once.
+ */
+export const NEARBY_DEFAULTS = { priority: 65, cooldownDays: 1 } as const;
+/** iOS watches at most 20 places per app, across every business, so one promotion gets a few. */
+export const NEARBY_MAX_SPOTS = 5;
+/** Below about 100 m iOS can't tell reliably when someone has walked in. */
+export const NEARBY_MIN_RADIUS = 100;
+export const NEARBY_MAX_RADIUS = 1000;
+export const NEARBY_DEFAULT_RADIUS = 200;
+const NEARBY_LABEL_MAX = 40;
+
+/**
+ * "When someone is near a spot": the spots arrive as JSON from the map picker, and the
+ * optional hours reuse the weekly picker's fields when `nearbyHours` is "window".
+ */
+export function parseNearbyTrigger(get: Getter, getAll: ListGetter): TriggerResult {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(get("spots") ?? "[]");
+  } catch {
+    raw = null;
+  }
+  if (!Array.isArray(raw) || raw.length === 0) {
+    return { ok: false, fields: { spots: "Drop at least one spot on the map." } };
+  }
+  if (raw.length > NEARBY_MAX_SPOTS) {
+    return {
+      ok: false,
+      fields: { spots: `Use ${NEARBY_MAX_SPOTS} spots or fewer. Phones can only watch a few places at once.` },
+    };
+  }
+
+  const spots: NearbySpot[] = [];
+  for (const [index, item] of raw.entries()) {
+    const value = (typeof item === "object" && item !== null ? item : {}) as Record<string, unknown>;
+    const latitude = Number(value.latitude);
+    const longitude = Number(value.longitude);
+    const radius = Number(value.radiusMeters);
+    const label = typeof value.label === "string" ? value.label.trim() : "";
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+      return { ok: false, fields: { spots: "One of the spots isn't on the map. Drop it again." } };
+    }
+    if (!Number.isFinite(radius) || radius < NEARBY_MIN_RADIUS || radius > NEARBY_MAX_RADIUS) {
+      return {
+        ok: false,
+        fields: { spots: `Each circle needs a radius from ${NEARBY_MIN_RADIUS} to ${NEARBY_MAX_RADIUS} m.` },
+      };
+    }
+    if (label.length > NEARBY_LABEL_MAX) {
+      return { ok: false, fields: { spots: `Keep spot names under ${NEARBY_LABEL_MAX} characters.` } };
+    }
+    spots.push({ id: `s${index + 1}`, label, latitude, longitude, radiusMeters: Math.round(radius) });
+  }
+
+  let activeHours: WeeklyWindow | null = null;
+  if (get("nearbyHours") === "window") {
+    const window = parseRecurringTrigger(get, getAll);
+    if (!window.ok) return window;
+    if (window.data.trigger.type !== "time_window") return { ok: false, fields: { weekdays: "Pick the hours." } };
+    const { weekdays, startHour, endHour } = window.data.trigger;
+    activeHours = { weekdays, startHour, endHour };
+  }
+  return { ok: true, data: { ...NEARBY_DEFAULTS, trigger: { type: "nearby", spots, activeHours } } };
+}
+
+/** Whether `date` falls inside a weekly window, in the business's time zone. */
+export function isInWeeklyWindow(window: WeeklyWindow, date: Date, timeZone: string): boolean {
+  const local = zonedParts(date, timeZone);
+  return window.weekdays.includes(local.weekday) && hourInWindow(local.hour, window.startHour, window.endHour);
 }
 
 /** "Tue and Thu, 2 PM–4 PM", for lists. `hour` formats a whole hour in the owner's style. */
