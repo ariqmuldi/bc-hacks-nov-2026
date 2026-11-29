@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useOptimistic } from "react";
 import { useFormStatus } from "react-dom";
 import { cn } from "@/lib/cn";
 import { toggleAutomationAction } from "../actions";
@@ -14,9 +14,8 @@ function SwitchButton({ active, name }: { active: boolean; name: string }) {
       aria-checked={active}
       aria-label={`${name} automation`}
       aria-busy={pending}
-      disabled={pending}
       className={cn(
-        "relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-60",
+        "relative h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors",
         active ? "bg-good" : "bg-line-strong",
       )}
     >
@@ -31,13 +30,23 @@ function SwitchButton({ active, name }: { active: boolean; name: string }) {
   );
 }
 
-/** On/off switch for one automation. Submits a form, so it also works before scripts load. */
+/**
+ * On/off switch for one automation. It flips as soon as it's clicked and settles to the saved
+ * state once the server answers (flipping back if saving failed).
+ */
 export function AutomationSwitch({ campaignId, active, name }: { campaignId: string; active: boolean; name: string }) {
+  const [shown, setShown] = useOptimistic(active);
   return (
-    <form action={toggleAutomationAction} className="flex">
+    <form
+      action={async (formData) => {
+        setShown(!shown);
+        await toggleAutomationAction(formData);
+      }}
+      className="flex"
+    >
       <input type="hidden" name="campaignId" value={campaignId} />
-      <input type="hidden" name="active" value={active ? "false" : "true"} />
-      <SwitchButton active={active} name={name} />
+      <input type="hidden" name="active" value={shown ? "false" : "true"} />
+      <SwitchButton active={shown} name={name} />
     </form>
   );
 }
