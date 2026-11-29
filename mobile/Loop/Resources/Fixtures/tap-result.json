@@ -46,6 +46,17 @@
           "rewardsAvailable": 1
         }
       },
+      "vip": true,
+      "brand": {
+        "backgroundColor": "#141414",
+        "foregroundColor": "#FFFFFF",
+        "labelColor": "#C9B27C",
+        "accentColor": "#D4AF37",
+        "stampIcon": "cup",
+        "logoText": "LC",
+        "logoUrl": null,
+        "heroImageUrl": null
+      },
       "stamps": 8,
       "stampsRequired": 10,
       "rewardsAvailable": 1,
@@ -74,6 +85,7 @@
     },
     "stampsEarned": 1,
     "rewardEarned": false,
-    "retryAfterSeconds": null
+    "retryAfterSeconds": null,
+    "becameVip": false
   }
 }

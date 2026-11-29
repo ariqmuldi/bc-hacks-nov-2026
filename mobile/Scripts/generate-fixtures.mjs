@@ -569,6 +569,13 @@ const cardSeeds = [
     lastVisitAt: ago(2 * DAY + 3 * HOUR),
     marketingOptIn: true,
     scanCode: "LP-7K2M-9QXD",
+    // A VIP member: the café has a VIP card, so this card is drawn in it.
+    vipBrand: {
+      backgroundColor: "#141414",
+      foregroundColor: "#FFFFFF",
+      labelColor: "#C9B27C",
+      accentColor: "#D4AF37",
+    },
     activity: [
       { type: "stamp", title: "+1 stamp", detail: null, stampsDelta: 1, occurredAt: ago(2 * DAY + 3 * HOUR) },
       { type: "stamp", title: "+1 stamp", detail: null, stampsDelta: 1, occurredAt: ago(4 * DAY + 5 * HOUR) },
@@ -734,6 +741,8 @@ function cardOf(seed) {
     id: seed.id,
     businessId: seed.businessId,
     business: summaryOf(business),
+    vip: Boolean(seed.vipBrand),
+    brand: { ...summaryOf(business).brand, ...(seed.vipBrand ?? {}) },
     stamps: seed.stamps,
     stampsRequired: business.program.stampsRequired,
     rewardsAvailable: seed.rewards.length,
@@ -828,6 +837,7 @@ const files = {
       stampsEarned: 1,
       rewardEarned: false,
       retryAfterSeconds: null,
+      becameVip: false,
     },
   },
   "error.json": { error: { code: "not_found", message: "That business doesn't exist." } },

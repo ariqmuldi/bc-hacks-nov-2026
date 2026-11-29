@@ -25,12 +25,15 @@ struct TapOutcomePresentation: Equatable, Sendable {
             if result.rewardEarned {
                 title = "Reward earned!"
                 symbolName = "gift.fill"
+            } else if result.becameVip {
+                title = "You're a VIP now"
+                symbolName = "crown.fill"
             } else {
                 title = result.stampsEarned == 1 ? "+1 stamp" : "+\(result.stampsEarned) stamps"
                 symbolName = "checkmark.seal.fill"
             }
             tone = .success
-            detail = nil
+            detail = result.becameVip ? "Your card just got an upgrade. Thanks for coming back so often." : nil
         case .rewardAvailable:
             title = "Your reward is ready"
             symbolName = "gift.fill"

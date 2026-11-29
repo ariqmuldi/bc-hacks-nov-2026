@@ -28,8 +28,19 @@ struct LoyaltyCard: Codable, Sendable, Hashable, Identifiable {
     /// Whether the server can produce a signed Apple Wallet pass for this card.
     let walletPassAvailable: Bool
     let webCardURLString: String
+    /// The design this card is drawn with. Missing from servers that predate VIP cards and from
+    /// older saved snapshots, so read `brand` instead.
+    var cardBrand: Brand? = nil
+    /// Whether the card shows the business's VIP design, when the server says. Read `isVip` instead.
+    var vipStatus: Bool? = nil
 
     var webCardURL: URL? { URL(string: webCardURLString) }
+
+    /// How to draw this card: the VIP design once a VIP member has tapped, otherwise the business's.
+    var brand: Brand { cardBrand ?? business.brand }
+
+    /// True while the card shows the business's VIP design.
+    var isVip: Bool { vipStatus ?? false }
 
     var hasRewardReady: Bool { rewardsAvailable > 0 }
 
@@ -60,5 +71,7 @@ struct LoyaltyCard: Codable, Sendable, Hashable, Identifiable {
         case activeOffer
         case walletPassAvailable
         case webCardURLString = "webCardUrl"
+        case cardBrand = "brand"
+        case vipStatus = "vip"
     }
 }

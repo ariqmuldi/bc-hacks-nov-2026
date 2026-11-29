@@ -113,6 +113,14 @@ struct ContractDecodingTests {
         #expect(card.activeOffer == nil)
         #expect(!card.walletPassAvailable)
         #expect(card.webCardURL == URL(string: "http://localhost:3000/c/act_sample_library_cafe"))
+        // A VIP card is drawn in the business's VIP design; the business itself keeps its own.
+        #expect(card.isVip)
+        #expect(card.brand.backgroundColor == "#141414")
+        #expect(card.business.brand.backgroundColor != card.brand.backgroundColor)
+
+        let other = try #require(response.cards.last)
+        #expect(!other.isVip)
+        #expect(other.brand == other.business.brand)
 
         let reward = try #require(card.rewards.first)
         #expect(reward.title == "Free coffee")
@@ -174,6 +182,17 @@ struct ContractDecodingTests {
         #expect(result.stampsEarned == 1)
         #expect(!result.rewardEarned)
         #expect(result.retryAfterSeconds == nil)
+        #expect(!result.becameVip)
+    }
+
+    @Test func aTapThatMadeTheCardVipSaysSo() throws {
+        let result: TapResult = try TestData.decode(
+            """
+            {"outcome":"stamped","message":"8/10.","card":null,"stampsEarned":1,"rewardEarned":false,
+             "retryAfterSeconds":null,"tapSession":null,"becameVip":true}
+            """)
+        #expect(result.becameVip)
+        #expect(TapOutcomePresentation(result: result).title == "You're a VIP now")
     }
 
     @Test func tapResultWithoutACardDecodes() throws {
@@ -211,6 +230,19 @@ struct ContractDecodingTests {
     }
 
     // MARK: - Forward compatibility
+
+    @Test func aCardFromAServerWithoutVipCardsUsesTheBusinessDesign() throws {
+        let response: APIResponse.Cards = try TestData.decodeFixture("cards")
+        let original = try #require(response.cards.first)
+        var object = try #require(
+            try JSONSerialization.jsonObject(with: LoopJSON.makeEncoder().encode(original)) as? [String: Any])
+        object.removeValue(forKey: "vip")
+        object.removeValue(forKey: "brand")
+        let card = try LoopJSON.makeDecoder().decode(
+            LoyaltyCard.self, from: JSONSerialization.data(withJSONObject: object))
+        #expect(!card.isVip)
+        #expect(card.brand == card.business.brand)
+    }
 
     @Test func unknownEnumValuesFallBackInsteadOfFailing() throws {
         #expect(try TestData.decode("\"spaceship\"", as: BusinessCategory.self) == .other)

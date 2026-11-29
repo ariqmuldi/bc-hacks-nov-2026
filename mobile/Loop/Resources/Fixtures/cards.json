@@ -44,6 +44,17 @@
           "rewardsAvailable": 1
         }
       },
+      "vip": true,
+      "brand": {
+        "backgroundColor": "#141414",
+        "foregroundColor": "#FFFFFF",
+        "labelColor": "#C9B27C",
+        "accentColor": "#D4AF37",
+        "stampIcon": "cup",
+        "logoText": "LC",
+        "logoUrl": null,
+        "heroImageUrl": null
+      },
       "stamps": 7,
       "stampsRequired": 10,
       "rewardsAvailable": 1,
@@ -114,6 +125,17 @@
           "rewardsAvailable": 0
         }
       },
+      "vip": false,
+      "brand": {
+        "backgroundColor": "#B3261E",
+        "foregroundColor": "#FFFFFF",
+        "labelColor": "#F6C9C5",
+        "accentColor": "#FFD54F",
+        "stampIcon": "bowl",
+        "logoText": "NT",
+        "logoUrl": null,
+        "heroImageUrl": null
+      },
       "stamps": 6,
       "stampsRequired": 8,
       "rewardsAvailable": 0,
@@ -181,6 +203,17 @@
           "stampsRequired": 8,
           "rewardsAvailable": 0
         }
+      },
+      "vip": false,
+      "brand": {
+        "backgroundColor": "#FFD166",
+        "foregroundColor": "#2B2118",
+        "labelColor": "#6B5A3A",
+        "accentColor": "#EF476F",
+        "stampIcon": "star",
+        "logoText": "TT",
+        "logoUrl": null,
+        "heroImageUrl": null
       },
       "stamps": 2,
       "stampsRequired": 8,
