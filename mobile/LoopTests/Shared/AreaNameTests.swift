@@ -18,6 +18,20 @@ struct AreaNameTests {
         #expect(name == "Vancouver")
     }
 
+    @Test func skipsANeighbourhoodThatIsReallyARoad() {
+        // What Apple's geocoder returns on the UBC Okanagan campus.
+        let name = AreaName.best(subLocality: "Highway 97", locality: "Kelowna", administrativeArea: "BC")
+        #expect(name == "Kelowna")
+        #expect(AreaName.best(subLocality: "Hwy 1", locality: "Hope", administrativeArea: "BC") == "Hope")
+        #expect(AreaName.best(subLocality: "97", locality: "Kelowna", administrativeArea: "BC") == "Kelowna")
+    }
+
+    @Test func keepsNeighbourhoodsThatAreNotRoads() {
+        for name in ["Mckinley", "Downtown", "University Hill", "Glenmore", "Highlands", "Routeview"] {
+            #expect(AreaName.best(subLocality: name, locality: "Kelowna", administrativeArea: "BC") == name)
+        }
+    }
+
     @Test func hasNoNameWhenNothingIsKnown() {
         #expect(AreaName.best(subLocality: nil, locality: "", administrativeArea: nil) == nil)
     }

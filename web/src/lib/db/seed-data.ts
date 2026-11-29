@@ -1,5 +1,7 @@
-// Fictional demo businesses around the UBC Vancouver campus. Names, addresses and
-// phone numbers are made up; any resemblance to a real business is unintended.
+// Fictional demo businesses around the UBC Okanagan campus in Kelowna, where the demo runs.
+// Names and phone numbers are made up; any resemblance to a real business is unintended.
+// Each shop is placed at a real campus building and uses that building's street address,
+// so the map looks right on site.
 import type { BusinessHours, CardDesign, Category, OfferKind, StampIcon } from "./json-types";
 
 export type SeedBusiness = {
@@ -37,8 +39,8 @@ const weekdays = (opens: string, closes: string, satSun: [string, string] | null
   return [weekend, weekday, weekday, weekday, weekday, weekday, weekend];
 };
 
-export const CAMPUS_CENTER = { latitude: 49.2664, longitude: -123.25 };
-export const DEMO_CITY = "Vancouver, BC";
+export const CAMPUS_CENTER = { latitude: 49.9404, longitude: -119.3966 };
+export const DEMO_CITY = "Kelowna, BC";
 
 export const SEED_BUSINESSES: SeedBusiness[] = [
   {
@@ -47,11 +49,11 @@ export const SEED_BUSINESSES: SeedBusiness[] = [
     category: "coffee",
     tagline: "Slow-bar espresso next to the stacks",
     description:
-      "A student-run espresso bar on Main Mall. Single-origin pour-overs, oat-milk everything, and the quietest corner tables on campus. Open early for 8am lectures.",
-    address: "1958 Main Mall",
-    latitude: 49.2676,
-    longitude: -123.2529,
-    phone: "+1 604 555 0142",
+      "A student-run espresso bar in The Commons, next to the library. Single-origin pour-overs, oat-milk everything, and the quietest corner tables on campus. Open early for 8am lectures.",
+    address: "3297 University Way",
+    latitude: 49.9404,
+    longitude: -119.3953,
+    phone: "+1 250 555 0142",
     ageDays: 150,
     members: 240,
     palette: { backgroundColor: "#1F3A2E", foregroundColor: "#FFFFFF", labelColor: "#B9D1C4", accentColor: "#E8B04A" },
@@ -75,10 +77,10 @@ export const SEED_BUSINESSES: SeedBusiness[] = [
     tagline: "Brown sugar boba, shaken to order",
     description:
       "Hand-shaken milk teas and fruit teas with house-made tapioca. Adjustable sweetness and ice on every drink.",
-    address: "6138 Student Union Boulevard",
-    latitude: 49.2665,
-    longitude: -123.2497,
-    phone: "+1 604 555 0187",
+    address: "3272 University Way",
+    latitude: 49.9412,
+    longitude: -119.3961,
+    phone: "+1 250 555 0187",
     ageDays: 95,
     members: 86,
     palette: { backgroundColor: "#3B2A63", foregroundColor: "#FFFFFF", labelColor: "#CBBEEA", accentColor: "#FFB3D1" },
@@ -109,10 +111,10 @@ export const SEED_BUSINESSES: SeedBusiness[] = [
     tagline: "Sourdough and croissants baked at 5am",
     description:
       "Small-batch bakery turning out croissants, cardamom buns and sourdough loaves every morning. When the racks are empty, we close.",
-    address: "5781 Dalhousie Road",
-    latitude: 49.2654,
-    longitude: -123.2465,
-    phone: "+1 604 555 0119",
+    address: "1255 International Mews",
+    latitude: 49.9418,
+    longitude: -119.396,
+    phone: "+1 250 555 0119",
     ageDays: 80,
     members: 64,
     palette: { backgroundColor: "#F3E3C8", foregroundColor: "#3A2415", labelColor: "#8A6A4D", accentColor: "#C8553D" },
@@ -143,10 +145,10 @@ export const SEED_BUSINESSES: SeedBusiness[] = [
     tagline: "Hand-pulled noodles, ten-minute lunches",
     description:
       "Biang biang noodles, cumin lamb and chili oil made in-house. Built for the gap between two lectures.",
-    address: "5957 University Boulevard",
-    latitude: 49.2659,
-    longitude: -123.2443,
-    phone: "+1 604 555 0163",
+    address: "3247 University Way",
+    latitude: 49.9406,
+    longitude: -119.3967,
+    phone: "+1 250 555 0163",
     ageDays: 70,
     members: 72,
     palette: { backgroundColor: "#B5341C", foregroundColor: "#FFFFFF", labelColor: "#F6C7BC", accentColor: "#FFD166" },
@@ -170,10 +172,10 @@ export const SEED_BUSINESSES: SeedBusiness[] = [
     tagline: "Small-batch ice cream, weird flavors welcome",
     description:
       "Rotating flavors like miso caramel and London fog, scooped into waffle cones pressed while you wait.",
-    address: "5850 Western Parkway",
-    latitude: 49.2649,
-    longitude: -123.2419,
-    phone: "+1 604 555 0131",
+    address: "3187 University Way",
+    latitude: 49.94,
+    longitude: -119.3979,
+    phone: "+1 250 555 0131",
     ageDays: 55,
     members: 41,
     palette: { backgroundColor: "#FFD9E4", foregroundColor: "#4A1730", labelColor: "#9C4F6E", accentColor: "#E0457B" },
@@ -196,10 +198,10 @@ export const SEED_BUSINESSES: SeedBusiness[] = [
     category: "barber",
     tagline: "Sharp fades, no small talk required",
     description: "Walk-ins and bookings. Skin fades, tapers, beard trims and student pricing on weekdays.",
-    address: "5722 Allison Road",
-    latitude: 49.2662,
-    longitude: -123.2431,
-    phone: "+1 604 555 0176",
+    address: "1240 International Mews",
+    latitude: 49.9416,
+    longitude: -119.397,
+    phone: "+1 250 555 0176",
     ageDays: 60,
     members: 38,
     palette: { backgroundColor: "#16181D", foregroundColor: "#FFFFFF", labelColor: "#9BA1AD", accentColor: "#D4A24C" },
@@ -217,15 +219,15 @@ export const SEED_BUSINESSES: SeedBusiness[] = [
     hours: weekdays("10:00", "19:00", ["10:00", "17:00"]),
   },
   {
-    key: "seawall-cycle",
-    name: "Seawall Cycle Studio",
+    key: "summit-cycle",
+    name: "Summit Cycle Studio",
     category: "fitness",
     tagline: "45-minute rides, loud playlists",
     description: "Indoor cycling classes from 6:30am. First ride is free, shoes included.",
-    address: "6190 Agronomy Road",
-    latitude: 49.2617,
-    longitude: -123.2463,
-    phone: "+1 604 555 0158",
+    address: "3211 Athletics Court",
+    latitude: 49.9381,
+    longitude: -119.3975,
+    phone: "+1 250 555 0158",
     ageDays: 45,
     members: 33,
     palette: { backgroundColor: "#0B2545", foregroundColor: "#FFFFFF", labelColor: "#9DB4D6", accentColor: "#35E0A1" },
@@ -249,10 +251,10 @@ export const SEED_BUSINESSES: SeedBusiness[] = [
     tagline: "Used textbooks, new stationery",
     description:
       "Independent bookshop with secondhand course texts, Japanese stationery and a wall of staff picks.",
-    address: "6055 University Boulevard",
-    latitude: 49.2641,
-    longitude: -123.2507,
-    phone: "+1 604 555 0104",
+    address: "1148 Research Road",
+    latitude: 49.9392,
+    longitude: -119.3984,
+    phone: "+1 250 555 0104",
     ageDays: 38,
     members: 29,
     palette: { backgroundColor: "#22333B", foregroundColor: "#FFFFFF", labelColor: "#A9BCC4", accentColor: "#F2C14E" },
@@ -275,10 +277,10 @@ export const SEED_BUSINESSES: SeedBusiness[] = [
     category: "coffee",
     tagline: "Fast flat whites for the south campus crowd",
     description: "Walk-up window near the engineering buildings. Espresso, drip and a rotating cold brew on tap.",
-    address: "2260 West Mall",
-    latitude: 49.2612,
-    longitude: -123.2489,
-    phone: "+1 604 555 0195",
+    address: "1137 Alumni Avenue",
+    latitude: 49.9389,
+    longitude: -119.3945,
+    phone: "+1 250 555 0195",
     ageDays: 28,
     members: 47,
     palette: { backgroundColor: "#2B2118", foregroundColor: "#FFF6EA", labelColor: "#C9AE93", accentColor: "#FF8A3D" },
@@ -301,10 +303,10 @@ export const SEED_BUSINESSES: SeedBusiness[] = [
     category: "dessert",
     tagline: "Ceremonial matcha, soft serve and mochi",
     description: "A new matcha bar with whisked-to-order lattes, hojicha soft serve and fresh daifuku.",
-    address: "5933 Dalhousie Road",
-    latitude: 49.2651,
-    longitude: -123.2451,
-    phone: "+1 604 555 0127",
+    address: "1267 Discovery Avenue",
+    latitude: 49.942,
+    longitude: -119.3983,
+    phone: "+1 250 555 0127",
     ageDays: 6,
     members: 14,
     palette: { backgroundColor: "#DCE8C8", foregroundColor: "#22331A", labelColor: "#5F7550", accentColor: "#4E8B3A" },

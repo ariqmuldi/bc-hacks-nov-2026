@@ -89,10 +89,10 @@ Sample data is never saved as if it were the user's own.
 
 ### Simulator tips
 
-The seed data is around the UBC Vancouver campus. To see sensible distances, put the simulator there:
+The seed data is around the UBC Okanagan campus in Kelowna. To see sensible distances, put the simulator there:
 
 ```bash
-xcrun simctl location booted set 49.2664,-123.2500
+xcrun simctl location booted set 49.9404,-119.3966
 ```
 
 Without a location (or when you're far from every business) the map opens on the campus.

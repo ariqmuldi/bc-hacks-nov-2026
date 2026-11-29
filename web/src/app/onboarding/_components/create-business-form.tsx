@@ -92,10 +92,10 @@ export function CreateBusinessForm() {
               </Select>
             </Field>
             <Field label="Street address" htmlFor="address">
-              <Input id="address" name="address" autoComplete="street-address" placeholder="1958 Main Mall" />
+              <Input id="address" name="address" autoComplete="street-address" placeholder="3297 University Way" />
             </Field>
             <Field label="City" htmlFor="city">
-              <Input id="city" name="city" autoComplete="address-level2" placeholder="Vancouver, BC" />
+              <Input id="city" name="city" autoComplete="address-level2" placeholder="Kelowna, BC" />
             </Field>
           </div>
           <div className="flex flex-wrap items-end gap-3">
@@ -106,7 +106,7 @@ export function CreateBusinessForm() {
                 inputMode="decimal"
                 value={coordinates.latitude}
                 onChange={(event) => setCoordinates((current) => ({ ...current, latitude: event.target.value }))}
-                placeholder="49.26760"
+                placeholder="49.94040"
               />
             </Field>
             <Field label="Longitude" htmlFor="longitude" error={state?.fields?.longitude} className="w-36">
@@ -116,7 +116,7 @@ export function CreateBusinessForm() {
                 inputMode="decimal"
                 value={coordinates.longitude}
                 onChange={(event) => setCoordinates((current) => ({ ...current, longitude: event.target.value }))}
-                placeholder="-123.25290"
+                placeholder="-119.39530"
               />
             </Field>
             <Button variant="secondary" onClick={locate} disabled={locating === "working"}>

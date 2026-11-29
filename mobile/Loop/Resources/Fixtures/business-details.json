@@ -6,10 +6,10 @@
       "name": "The Library Café",
       "category": "coffee",
       "tagline": "Slow-bar espresso next to the stacks",
-      "address": "1958 Main Mall",
-      "city": "Vancouver, BC",
-      "latitude": 49.2676,
-      "longitude": -123.2529,
+      "address": "3297 University Way",
+      "city": "Kelowna, BC",
+      "latitude": 49.9404,
+      "longitude": -119.3953,
       "brand": {
         "backgroundColor": "#1F3A2E",
         "foregroundColor": "#FFFFFF",
@@ -40,8 +40,8 @@
         "stampsRequired": 10,
         "rewardsAvailable": 1
       },
-      "description": "A quiet espresso bar a few steps from the main library. Single-origin beans roasted in East Van, oat milk at no extra charge, and plenty of outlets for long study sessions.",
-      "phone": "+1 604 555 0142",
+      "description": "A quiet espresso bar a few steps from the main library. Single-origin beans roasted in Kelowna, oat milk at no extra charge, and plenty of outlets for long study sessions.",
+      "phone": "+1 250 555 0142",
       "website": "https://example.com/the-library-cafe",
       "hours": [
         {
@@ -89,10 +89,10 @@
       "name": "Tidewater Tea",
       "category": "bubble_tea",
       "tagline": "Hand-shaken bubble tea with house-made pearls",
-      "address": "6133 University Blvd",
-      "city": "Vancouver, BC",
-      "latitude": 49.2665,
-      "longitude": -123.2497,
+      "address": "3272 University Way",
+      "city": "Kelowna, BC",
+      "latitude": 49.9412,
+      "longitude": -119.3961,
       "brand": {
         "backgroundColor": "#FFD166",
         "foregroundColor": "#2B2118",
@@ -130,7 +130,7 @@
         "rewardsAvailable": 0
       },
       "description": "Fresh-brewed teas shaken to order, with tapioca pearls cooked in small batches every two hours. Try the roasted oolong milk tea with brown sugar pearls.",
-      "phone": "+1 604 555 0177",
+      "phone": "+1 250 555 0177",
       "website": "https://example.com/tidewater-tea",
       "hours": [
         {
@@ -186,10 +186,10 @@
       "name": "Rise & Crumb Bakery",
       "category": "bakery",
       "tagline": "Sourdough, croissants and cardamom buns baked at dawn",
-      "address": "5728 University Blvd",
-      "city": "Vancouver, BC",
-      "latitude": 49.2656,
-      "longitude": -123.2462,
+      "address": "1255 International Mews",
+      "city": "Kelowna, BC",
+      "latitude": 49.9418,
+      "longitude": -119.396,
       "brand": {
         "backgroundColor": "#F4E9DC",
         "foregroundColor": "#4A2C17",
@@ -216,7 +216,7 @@
       "todayHours": null,
       "membership": null,
       "description": "A neighbourhood bakery with a wood-fired deck oven. Everything is mixed, shaped and baked on site, and the cardamom buns usually sell out before ten.",
-      "phone": "+1 604 555 0119",
+      "phone": "+1 250 555 0119",
       "website": null,
       "hours": [
         {
@@ -264,10 +264,10 @@
       "name": "Noodle Theory",
       "category": "restaurant",
       "tagline": "Rich tonkotsu ramen and hand-pulled noodles",
-      "address": "5955 Student Union Blvd",
-      "city": "Vancouver, BC",
-      "latitude": 49.2661,
-      "longitude": -123.2455,
+      "address": "3247 University Way",
+      "city": "Kelowna, BC",
+      "latitude": 49.9406,
+      "longitude": -119.3967,
       "brand": {
         "backgroundColor": "#B3261E",
         "foregroundColor": "#FFFFFF",
@@ -299,7 +299,7 @@
         "rewardsAvailable": 0
       },
       "description": "Broth simmered for eighteen hours, noodles pulled to order, and a counter that looks straight into the kitchen. Vegan miso broth available every day.",
-      "phone": "+1 604 555 0163",
+      "phone": "+1 250 555 0163",
       "website": "https://example.com/noodle-theory",
       "hours": [
         {
@@ -347,10 +347,10 @@
       "name": "Sugar Rush Gelato",
       "category": "dessert",
       "tagline": "Small-batch gelato churned every morning",
-      "address": "2015 Lower Mall",
-      "city": "Vancouver, BC",
-      "latitude": 49.2648,
-      "longitude": -123.2531,
+      "address": "3187 University Way",
+      "city": "Kelowna, BC",
+      "latitude": 49.94,
+      "longitude": -119.3979,
       "brand": {
         "backgroundColor": "#1B4965",
         "foregroundColor": "#FFFFFF",
@@ -439,10 +439,10 @@
       "name": "Fade Factory Barbers",
       "category": "barber",
       "tagline": "Sharp fades and hot-towel shaves, walk-ins welcome",
-      "address": "5784 Dalhousie Rd",
-      "city": "Vancouver, BC",
-      "latitude": 49.2668,
-      "longitude": -123.244,
+      "address": "1240 International Mews",
+      "city": "Kelowna, BC",
+      "latitude": 49.9416,
+      "longitude": -119.397,
       "brand": {
         "backgroundColor": "#151515",
         "foregroundColor": "#F5F5F5",
@@ -469,7 +469,7 @@
       "todayHours": null,
       "membership": null,
       "description": "Four chairs, no appointments needed before noon, and barbers who remember how you like it. Student pricing every weekday.",
-      "phone": "+1 604 555 0188",
+      "phone": "+1 250 555 0188",
       "website": null,
       "hours": [
         {
@@ -517,10 +517,10 @@
       "name": "Pedal & Press",
       "category": "fitness",
       "tagline": "Spin and strength classes before and after lectures",
-      "address": "6000 Student Union Blvd",
-      "city": "Vancouver, BC",
-      "latitude": 49.2684,
-      "longitude": -123.2488,
+      "address": "3211 Athletics Court",
+      "city": "Kelowna, BC",
+      "latitude": 49.9381,
+      "longitude": -119.3975,
       "brand": {
         "backgroundColor": "#0B132B",
         "foregroundColor": "#FFFFFF",
@@ -553,7 +553,7 @@
       "todayHours": null,
       "membership": null,
       "description": "Forty-five minute classes built to fit between lectures. Bikes, barbells and a coach who will learn your name by the second visit.",
-      "phone": "+1 604 555 0125",
+      "phone": "+1 250 555 0125",
       "website": "https://example.com/pedal-and-press",
       "hours": [
         {
@@ -609,10 +609,10 @@
       "name": "Paper Lantern Books",
       "category": "retail",
       "tagline": "New and used books, zines and stationery",
-      "address": "5990 Iona Dr",
-      "city": "Vancouver, BC",
-      "latitude": 49.264,
-      "longitude": -123.2475,
+      "address": "1148 Research Road",
+      "city": "Kelowna, BC",
+      "latitude": 49.9392,
+      "longitude": -119.3984,
       "brand": {
         "backgroundColor": "#3D348B",
         "foregroundColor": "#FFFFFF",
@@ -645,7 +645,7 @@
       "todayHours": null,
       "membership": null,
       "description": "An independent bookshop with a wall of staff picks, a used-textbook exchange, and the best notebook selection on campus.",
-      "phone": "+1 604 555 0101",
+      "phone": "+1 250 555 0101",
       "website": "https://example.com/paper-lantern-books",
       "hours": [
         {
@@ -701,10 +701,10 @@
       "name": "Dumpling Den",
       "category": "restaurant",
       "tagline": "Soup dumplings folded to order",
-      "address": "2205 Lower Mall",
-      "city": "Vancouver, BC",
-      "latitude": 49.2645,
-      "longitude": -123.2508,
+      "address": "1088 Discovery Avenue",
+      "city": "Kelowna, BC",
+      "latitude": 49.938,
+      "longitude": -119.3994,
       "brand": {
         "backgroundColor": "#7A2E1F",
         "foregroundColor": "#FFFFFF",
@@ -731,7 +731,7 @@
       "todayHours": null,
       "membership": null,
       "description": "Xiao long bao, pan-fried potstickers and chili wontons, folded at the window while you watch.",
-      "phone": "+1 604 555 0117",
+      "phone": "+1 250 555 0117",
       "website": "https://example.com/dumpling-den",
       "hours": [
         {
@@ -779,10 +779,10 @@
       "name": "Slice Society",
       "category": "restaurant",
       "tagline": "New York slices, by the slice",
-      "address": "6138 Student Union Blvd",
-      "city": "Vancouver, BC",
-      "latitude": 49.2668,
-      "longitude": -123.2482,
+      "address": "1138 Alumni Avenue",
+      "city": "Kelowna, BC",
+      "latitude": 49.9392,
+      "longitude": -119.3959,
       "brand": {
         "backgroundColor": "#D7263D",
         "foregroundColor": "#FFFFFF",
@@ -809,7 +809,7 @@
       "todayHours": null,
       "membership": null,
       "description": "Thin, foldable slices from a deck oven that runs until late. Square Sicilian on weekends.",
-      "phone": "+1 604 555 0188",
+      "phone": "+1 250 555 0188",
       "website": "https://example.com/slice-society",
       "hours": [
         {
@@ -857,10 +857,10 @@
       "name": "Taqueria Luz",
       "category": "restaurant",
       "tagline": "Corn tortillas pressed in house",
-      "address": "2350 Health Sciences Mall",
-      "city": "Vancouver, BC",
-      "latitude": 49.2632,
-      "longitude": -123.2459,
+      "address": "1238 Discovery Avenue",
+      "city": "Kelowna, BC",
+      "latitude": 49.9413,
+      "longitude": -119.4001,
       "brand": {
         "backgroundColor": "#0E7C66",
         "foregroundColor": "#FFFFFF",
@@ -893,7 +893,7 @@
       "todayHours": null,
       "membership": null,
       "description": "Al pastor off the trompo, fish tacos on Fridays, and salsas made fresh every morning.",
-      "phone": "+1 604 555 0129",
+      "phone": "+1 250 555 0129",
       "website": "https://example.com/taqueria-luz",
       "hours": [
         {
@@ -949,10 +949,10 @@
       "name": "Kiyomi Sushi",
       "category": "restaurant",
       "tagline": "Nigiri and hand rolls at the counter",
-      "address": "2075 Wesbrook Mall",
-      "city": "Vancouver, BC",
-      "latitude": 49.2655,
-      "longitude": -123.2441,
+      "address": "1137 Alumni Avenue",
+      "city": "Kelowna, BC",
+      "latitude": 49.9389,
+      "longitude": -119.3945,
       "brand": {
         "backgroundColor": "#1C2541",
         "foregroundColor": "#FFFFFF",
@@ -979,7 +979,7 @@
       "todayHours": null,
       "membership": null,
       "description": "A twelve-seat counter serving nigiri, hand rolls and a lunch set that changes daily.",
-      "phone": "+1 604 555 0146",
+      "phone": "+1 250 555 0146",
       "website": "https://example.com/kiyomi-sushi",
       "hours": [
         {

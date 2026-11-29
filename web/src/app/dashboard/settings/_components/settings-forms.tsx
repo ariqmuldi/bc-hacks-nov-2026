@@ -86,7 +86,7 @@ export function ProfileForm({ initial, categories }: ProfileProps) {
               htmlFor="latitude"
               error={errors.latitude}
             >
-              <Input id="latitude" name="latitude" inputMode="decimal" placeholder="49.2676" defaultValue={value("latitude")} />
+              <Input id="latitude" name="latitude" inputMode="decimal" placeholder="49.9404" defaultValue={value("latitude")} />
             </Field>
             <Field
               label="Longitude"
@@ -94,7 +94,7 @@ export function ProfileForm({ initial, categories }: ProfileProps) {
               error={errors.longitude}
               hint="Copy from Google Maps."
             >
-              <Input id="longitude" name="longitude" inputMode="decimal" placeholder="-123.2529" defaultValue={value("longitude")} />
+              <Input id="longitude" name="longitude" inputMode="decimal" placeholder="-119.3953" defaultValue={value("longitude")} />
             </Field>
           </div>
         </details>

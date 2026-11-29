@@ -22,7 +22,7 @@ struct SampleLoopAPITests {
     }
 
     @Test func sortsByDistanceWhenGivenALocation() async throws {
-        let library = Coordinate(latitude: 49.2676, longitude: -123.2529)
+        let library = Coordinate(latitude: 49.9404, longitude: -119.3953)
         let businesses = try await makeAPI().businesses(near: library, category: nil, query: nil)
         #expect(businesses.first?.id == "biz_library_cafe")
         let distances = businesses.compactMap(\.distanceMeters)

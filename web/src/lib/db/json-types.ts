@@ -117,7 +117,7 @@ export type CampaignTrigger =
 /** A circle on the map, picked by the business, that sets off a nearby promotion. */
 export type NearbySpot = {
   id: string;
-  /** Optional name shown to the owner, e.g. "Koerner Library". */
+  /** Optional name shown to the owner, e.g. "The Commons". */
   label: string;
   latitude: number;
   longitude: number;
