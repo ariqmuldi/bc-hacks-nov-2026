@@ -4,7 +4,15 @@ import { Suspense } from "react";
 import { Badge, Card, CardBody, CardHeader, PageHeader, PageSkeleton } from "@/components/ui/card";
 import { requireBusiness } from "@/lib/auth/dal";
 import { getDb } from "@/lib/db/client";
-import { AI_MODEL, COPY_GOALS, COPY_GOAL_INFO, aiConfigured, digestFacts, ruleDigest } from "@/lib/services/assistant";
+import {
+  AI_MODEL,
+  COPY_GOALS,
+  COPY_GOAL_INFO,
+  aiConfigured,
+  digestFacts,
+  ruleDigest,
+  templatesUseDetails,
+} from "@/lib/services/assistant";
 import { Copywriter, DigestCard } from "./_components/assistant-tools";
 
 export const metadata: Metadata = { title: "Assistant" };
@@ -48,23 +56,23 @@ async function Assistant() {
         />
         <CardBody>
           <Copywriter
-            aiOn={aiOn}
-            goals={COPY_GOALS.map((key) => ({ key, label: COPY_GOAL_INFO[key].label }))}
+            goals={COPY_GOALS.map((key) => ({
+              key,
+              label: COPY_GOAL_INFO[key].label,
+              usesDetails: aiOn || templatesUseDetails(key),
+            }))}
           />
         </CardBody>
-      </Card>
-
-      <Card className="bg-sunken">
-        <CardBody className="flex items-start gap-3 text-[13px] text-ink-2">
-          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden="true" />
-          <p>
-            The assistant can&apos;t send anything on its own. Every message it drafts goes through the same weekly
-            limit, quiet hours and opt-out checks as one you write yourself, and shows up in your campaign results.
+        <p className="flex items-start gap-2 border-t border-line px-5 py-3 text-[13px] text-muted">
+          <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>
+            The assistant never sends on its own, and drafts you send get the same weekly limit, quiet hours and
+            opt-out checks.
             {aiOn
-              ? " AI drafts are written from your business name, program and the details you type; customer names and contact details are never sent to the AI."
-              : " AI writing is off on this server because no Anthropic API key is set, so drafts come from Loop's built-in templates."}
-          </p>
-        </CardBody>
+              ? " Customer names and contact details never go to the AI."
+              : " Drafts come from Loop's proven templates."}
+          </span>
+        </p>
       </Card>
     </>
   );
