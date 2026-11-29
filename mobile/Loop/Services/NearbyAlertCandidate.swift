@@ -13,6 +13,12 @@ struct NearbyAlertCandidate: Codable, Hashable, Sendable, Identifiable {
         /// A spot of a nearby promotion. The server decides what, if anything, to show.
         case promotion(promotionID: String, activeHours: NearbyPromotion.ActiveHours?)
 
+        /// Whether the phone's own quiet hours apply. A promotion's business sets its own quiet
+        /// hours in its own time zone, and the server applies them.
+        var followsPhoneQuietHours: Bool {
+            if case .promotion = self { false } else { true }
+        }
+
         /// Lower numbers are monitored first when there are more candidates than regions.
         var priority: Int {
             switch self {
