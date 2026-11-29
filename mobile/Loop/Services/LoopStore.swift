@@ -267,7 +267,8 @@ final class LoopStore {
     /// Only the promotion's id is sent, never a location. The message is added to the inbox right
     /// away, so the next refresh doesn't count it as new. Failures (offline, a promotion that no
     /// longer exists, too many calls) just mean no alert: they aren't shown as an error, because
-    /// the user didn't ask for anything.
+    /// the user didn't ask for anything. A request that gets no answer at all is sent once more:
+    /// the server may have sent the message already, and answers a repeat the same day with it.
     func triggerNearbyPromotion(id: String) async -> LoopMessage? {
         let result: NearbyPromotionTrigger
         do {
@@ -279,9 +280,13 @@ final class LoopStore {
                 // A region event can relaunch the app in the background before the store has
                 // started, or wake it while the store still thinks the server is away. Ask the
                 // server directly, without switching to sample or saved data on a failure.
-                result = try await live.triggerNearbyPromotion(id: id)
+                result = try await Self.askingAgainIfUnanswered { [live] in
+                    try await live.triggerNearbyPromotion(id: id)
+                }
             case .live:
-                result = try await perform { try await $0.triggerNearbyPromotion(id: id) }
+                result = try await perform { api in
+                    try await Self.askingAgainIfUnanswered { try await api.triggerNearbyPromotion(id: id) }
+                }
             }
         } catch {
             logger.notice(
@@ -299,6 +304,31 @@ final class LoopStore {
             await saveSnapshotIfLive()
         }
         return message
+    }
+
+    /// Sends a request once more when it got no answer at all, for example because it timed out.
+    ///
+    /// Only for requests the server treats as idempotent: it may have handled the first one and
+    /// only the answer got lost. An HTTP error is an answer, so it isn't sent again.
+    private nonisolated static func askingAgainIfUnanswered<Value: Sendable>(
+        _ request: @Sendable () async throws -> Value
+    ) async throws -> Value {
+        do {
+            return try await request()
+        } catch let error where isUnanswered(error) {
+            return try await request()
+        }
+    }
+
+    /// Whether a request failed in transit, rather than with an answer from the server.
+    nonisolated static func isUnanswered(_ error: any Error) -> Bool {
+        if let apiError = error as? APIError {
+            return apiError.isUnreachable
+        }
+        if let urlError = error as? URLError {
+            return [.timedOut, .networkConnectionLost, .cannotConnectToHost].contains(urlError.code)
+        }
+        return false
     }
 
     /// Stops background work. Call before replacing the store.

@@ -12,6 +12,8 @@ actor SwitchableLoopAPI: LoopAPI {
     /// What `triggerNearbyPromotion` answers, by promotion id. Unknown ids answer `404 not_found`.
     private var nearbyAnswers: [String: NearbyPromotionTrigger] = [:]
     private(set) var triggeredPromotionIDs: [String] = []
+    /// Errors the next `triggerNearbyPromotion` calls throw, one per call, before answering normally.
+    private var nearbyFailures: [any Error] = []
 
     init(fixtures: SampleFixtures, isReachable: Bool = true) {
         backing = SampleLoopAPI(fixtures: fixtures)
@@ -118,9 +120,17 @@ actor SwitchableLoopAPI: LoopAPI {
         nearbyAnswers[id] = NearbyPromotionTrigger(message: nil, reason: reason)
     }
 
+    /// Makes the next `triggerNearbyPromotion(id:)` calls fail with these errors, in order.
+    func failNextNearbyTriggers(with errors: [any Error]) {
+        nearbyFailures = errors
+    }
+
     func triggerNearbyPromotion(id: String) async throws -> NearbyPromotionTrigger {
         triggeredPromotionIDs.append(id)
         try requireReachable()
+        if !nearbyFailures.isEmpty {
+            throw nearbyFailures.removeFirst()
+        }
         guard let answer = nearbyAnswers[id] else {
             throw APIError.notFound("That promotion doesn't exist.")
         }
