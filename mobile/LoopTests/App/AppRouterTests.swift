@@ -7,7 +7,7 @@ import Testing
 struct AppRouterTests {
     @Test func aBusinessLinkOpensItOnTheDiscoverTab() {
         let router = AppRouter()
-        router.selectedTab = .savings
+        router.selectedTab = .map
         router.isShowingSettings = true
 
         router.open(.business(id: "biz_1"))
@@ -17,14 +17,15 @@ struct AppRouterTests {
         #expect(!router.isShowingSettings)
     }
 
-    @Test func aCardLinkOpensItOnTheCardsTab() {
+    @Test func aCardLinkOpensItOverTheUsersCards() {
         let router = AppRouter()
-        router.cardsPath = [.card(id: "crd_old")]
+        router.selectedTab = .friends
+        router.discoverPath = [.business(id: "biz_old")]
 
         router.open(.card(id: "crd_1"))
 
-        #expect(router.selectedTab == .cards)
-        #expect(router.cardsPath == [.card(id: "crd_1")])
+        #expect(router.selectedTab == .discover)
+        #expect(router.discoverPath == [.page(.cards), .card(id: "crd_1")])
     }
 
     @Test func aTapLinkQueuesTheTapSheet() throws {
@@ -39,8 +40,38 @@ struct AppRouterTests {
 
     @Test func aTabLinkSwitchesTabs() {
         let router = AppRouter()
-        router.open(.tab(.inbox))
-        #expect(router.selectedTab == .inbox)
+        router.open(.tab(.friends))
+        #expect(router.selectedTab == .friends)
+    }
+
+    @Test func aPageLinkOpensItOnDiscover() {
+        let router = AppRouter()
+        router.selectedTab = .map
+        router.isShowingSettings = true
+
+        router.open(.page(.inbox))
+
+        #expect(router.selectedTab == .discover)
+        #expect(router.discoverPath == [.page(.inbox)])
+        #expect(!router.isShowingSettings)
+    }
+
+    @Test func aPageCountsAsShowingUntilItLeavesTheStackOrTheTab() {
+        let router = AppRouter()
+        router.show(.inbox)
+        #expect(router.isShowing(.inbox))
+        #expect(!router.isShowing(.savings))
+
+        // A message's card pushed on top keeps the inbox open underneath.
+        router.discoverPath.append(.card(id: "crd_1"))
+        #expect(router.isShowing(.inbox))
+
+        router.selectedTab = .map
+        #expect(!router.isShowing(.inbox))
+
+        router.selectedTab = .discover
+        router.discoverPath = []
+        #expect(!router.isShowing(.inbox))
     }
 
     @Test func resetReturnsEverythingToTheStart() throws {
@@ -52,7 +83,7 @@ struct AppRouterTests {
         router.reset()
 
         #expect(router.selectedTab == .discover)
-        #expect(router.cardsPath.isEmpty)
+        #expect(router.discoverPath.isEmpty)
         #expect(router.pendingTap == nil)
         #expect(!router.isShowingSettings)
     }

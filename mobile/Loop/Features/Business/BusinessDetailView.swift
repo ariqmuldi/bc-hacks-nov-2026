@@ -132,7 +132,6 @@ private struct BusinessDetailContent: View {
         }
         .scrollIndicators(.hidden)
         .ignoresSafeArea(edges: .top)
-        .tabBarClearance()
         .background {
             AmbientBackground(business: business)
         }

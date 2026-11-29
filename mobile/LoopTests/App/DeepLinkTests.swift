@@ -31,12 +31,19 @@ struct DeepLinkTests {
     @Test(arguments: [
         ("loop://discover", AppTab.discover),
         ("loop://map", AppTab.map),
-        ("loop://cards", AppTab.cards),
-        ("loop://savings", AppTab.savings),
-        ("loop://inbox", AppTab.inbox),
+        ("loop://friends", AppTab.friends),
     ])
     func switchesTabs(text: String, tab: AppTab) throws {
         #expect(try link(text) == .tab(tab))
+    }
+
+    @Test(arguments: [
+        ("loop://cards", AppPage.cards),
+        ("loop://savings", AppPage.savings),
+        ("loop://inbox", AppPage.inbox),
+    ])
+    func opensPages(text: String, page: AppPage) throws {
+        #expect(try link(text) == .page(page))
     }
 
     @Test(arguments: [
@@ -81,7 +88,7 @@ struct DeepLinkTests {
     @Test func roundTripsThroughItsURL() throws {
         let tapURL = try #require(URL(string: "https://loop.example/t/k_8dj2?k=Zx81&x=a%20b"))
         let links: [DeepLink] = [
-            .tap(tapURL), .business(id: "biz_1"), .card(id: "crd_1"), .tab(.inbox), .tab(.cards),
+            .tap(tapURL), .business(id: "biz_1"), .card(id: "crd_1"), .tab(.map), .page(.inbox), .page(.cards),
         ]
         for link in links {
             let url = try #require(link.url)

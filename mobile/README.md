@@ -12,9 +12,14 @@ saved. Product spec: [`../PRD.md`](../PRD.md), section 8.7. API contract: [`../d
 | **Map** | Laid out like Apple Maps: a full-screen map with the system controls, round photo pins (an orange dot means an offer is running), and a glass panel with search and a row of places that follows the selected pin. |
 | **Friends** | Inviting friends, and what friends did recently and where. |
 
-**Cards**, **Savings** and **Inbox** are still full screens, opened from Discover's header (the savings
-pill and the account menu) and from links and notifications. The tab bar is a custom glass bar with
-Scan beside the tabs; on iOS 26 and later it uses Liquid Glass, on earlier versions a frosted material.
+**Cards**, **Savings** and **Inbox** are pages, not tabs: they slide in over Discover from its header
+(the savings pill and the account menu) and from links and notifications, with a normal back button.
+Keep it that way, because an iPhone tab view with more than five tabs moves the rest into a system
+"More" screen.
+
+The tab bar is the standard system one. Scan is its prominent tab: on iOS 27 and later it sits in its
+own round button beside the tabs, and on earlier versions it's an ordinary tab. Either way, choosing it
+opens the scanner instead of switching tabs.
 
 Also in the app:
 
@@ -100,7 +105,8 @@ Without a location (or when you're far from every business) the map opens on the
 | `https://<server>/t/<key>…` | The same, when the link is handed to the app directly |
 | `loop://business/<id>` | A business page |
 | `loop://card/<id>` | One of your cards |
-| `loop://discover`, `loop://map`, `loop://cards`, `loop://savings`, `loop://inbox` | A tab |
+| `loop://discover`, `loop://map`, `loop://friends` | A tab |
+| `loop://cards`, `loop://savings`, `loop://inbox` | That page, opened on Discover |
 
 Try one in the simulator (iOS asks for confirmation the first time):
 

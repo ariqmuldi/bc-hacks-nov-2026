@@ -5,13 +5,15 @@ import Foundation
 /// - `loop://tap?url=<encoded tap link>` hands an NFC or counter-QR link to the app.
 /// - `loop://business/<id>` opens a business page.
 /// - `loop://card/<id>` opens one of the user's cards.
-/// - `loop://discover`, `loop://map`, `loop://cards`, `loop://savings` and `loop://inbox` switch tabs.
+/// - `loop://discover`, `loop://map` and `loop://friends` switch tabs.
+/// - `loop://cards`, `loop://savings` and `loop://inbox` open those pages on Discover.
 /// - `https://<server>/t/<key>…` is a tap link opened directly (a universal link).
 enum DeepLink: Equatable, Sendable {
     case tap(URL)
     case business(id: String)
     case card(id: String)
     case tab(AppTab)
+    case page(AppPage)
 
     static let scheme = "loop"
 
@@ -33,8 +35,13 @@ enum DeepLink: Equatable, Sendable {
                 guard let identifier else { return nil }
                 self = .card(id: identifier)
             case let host?:
-                guard let tab = AppTab(rawValue: host) else { return nil }
-                self = .tab(tab)
+                if let tab = AppTab(rawValue: host) {
+                    self = .tab(tab)
+                } else if let page = AppPage(rawValue: host) {
+                    self = .page(page)
+                } else {
+                    return nil
+                }
             case nil:
                 return nil
             }
@@ -62,6 +69,8 @@ enum DeepLink: Equatable, Sendable {
             components.path = "/\(id)"
         case .tab(let tab):
             components.host = tab.rawValue
+        case .page(let page):
+            components.host = page.rawValue
         }
         return components.url
     }

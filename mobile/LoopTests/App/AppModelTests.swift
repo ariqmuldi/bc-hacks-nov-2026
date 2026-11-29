@@ -50,11 +50,11 @@ struct AppModelTests {
         defer { cleanUp() }
 
         #expect(model.open(try #require(URL(string: "loop://card/crd_library_cafe"))))
-        #expect(model.router.selectedTab == .cards)
-        #expect(model.router.cardsPath == [.card(id: "crd_library_cafe")])
+        #expect(model.router.selectedTab == .discover)
+        #expect(model.router.discoverPath == [.page(.cards), .card(id: "crd_library_cafe")])
 
         #expect(!model.open(try #require(URL(string: "https://example.com/somewhere"))))
-        #expect(model.router.selectedTab == .cards)
+        #expect(model.router.discoverPath == [.page(.cards), .card(id: "crd_library_cafe")])
     }
 
     @Test func measuresDistancesOnlyWhenLocationIsKnown() throws {
@@ -81,7 +81,7 @@ struct AppModelTests {
         let (model, cleanUp) = try makeModel()
         defer { cleanUp() }
         let originalStore = model.store
-        model.router.selectedTab = .savings
+        model.router.show(.savings)
 
         #expect(await model.applyServerAddress("demo.loop.example/"))
 

@@ -54,7 +54,6 @@ struct DiscoverView: View {
                 }
             }
             .scrollIndicators(.hidden)
-            .tabBarClearance()
             .background(Color(.systemBackground))
             .refreshable {
                 await app.refresh()
@@ -81,7 +80,7 @@ private struct DiscoverHeader: View {
             }
             Spacer(minLength: 8)
             Button {
-                app.router.selectedTab = .savings
+                app.router.show(.savings)
             } label: {
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
                     Text(MoneyFormatting.text(forCents: savings.totalSavedCents, currencyCode: savings.currency))
@@ -171,10 +170,10 @@ private struct AccountMenu: View {
         let unread = app.unreadMessageCount
         Menu {
             Button("My cards", systemImage: "wallet.pass") {
-                app.router.selectedTab = .cards
+                app.router.show(.cards)
             }
             Button(unread > 0 ? "Inbox (\(unread) new)" : "Inbox", systemImage: "bell") {
-                app.router.selectedTab = .inbox
+                app.router.show(.inbox)
             }
             Button("Settings", systemImage: "gearshape") {
                 app.router.isShowingSettings = true

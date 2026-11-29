@@ -60,7 +60,6 @@ struct FriendsView: View {
                 .padding(.bottom, 24)
             }
             .scrollIndicators(.hidden)
-            .tabBarClearance()
             .background {
                 AmbientBackground(business: activity.first.flatMap { app.business(id: $0.businessID) })
             }

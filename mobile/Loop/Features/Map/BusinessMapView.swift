@@ -43,7 +43,6 @@ struct BusinessMapView: View {
                     .padding(.horizontal, 12)
                     .padding(.bottom, 8)
             }
-            .tabBarClearance()
             .animation(.snappy, value: selectedID)
             .onChange(of: selectedID) { _, id in
                 guard let id, let business = visible.first(where: { $0.id == id }) else { return }

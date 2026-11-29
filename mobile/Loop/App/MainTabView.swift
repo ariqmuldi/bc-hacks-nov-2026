@@ -2,51 +2,63 @@ import SwiftUI
 
 /// The tabs, plus the sheets that can appear over any of them.
 ///
-/// The system tab bar is hidden in favour of `GlassTabBar`, which keeps Scan beside the tabs. Cards,
-/// Savings and Inbox stay real tabs so links and notifications can open them; they're reached from
-/// Discover's header instead of the bar.
+/// It's the standard tab bar. Scan is the prominent tab, which iOS 27 puts in its own round button
+/// beside the tabs; choosing it opens the scanner over the current tab.
+/// Cards, Savings and Inbox aren't tabs: they're pages pushed onto Discover (`Route.page`). Don't add
+/// them back as tabs, because past five tabs iPhone moves the rest into a system "More" screen.
 struct MainTabView: View {
     @Environment(AppModel.self) private var app
     /// A link the scanner found. It's sent once the scanner has finished closing.
     @State private var scannedTapURL: URL?
+    /// The tab bar's own selection. It follows the router, except that choosing Scan opens the scanner
+    /// and then steps straight back to the tab the user was on.
+    @State private var selection: TabItem = .tab(.discover)
 
     var body: some View {
         @Bindable var router = app.router
 
-        TabView(selection: $router.selectedTab) {
-            Tab(value: AppTab.discover) {
-                DiscoverView().hidingSystemTabBar()
+        TabView(selection: $selection) {
+            ForEach(AppTab.allCases, id: \.self) { tab in
+                Tab(tab.title, systemImage: tab.systemImage, value: TabItem.tab(tab)) {
+                    switch tab {
+                    case .discover: DiscoverView()
+                    case .map: BusinessMapView()
+                    case .friends: FriendsView()
+                    }
+                }
             }
-            Tab(value: AppTab.map) {
-                BusinessMapView().hidingSystemTabBar()
-            }
-            Tab(value: AppTab.friends) {
-                FriendsView().hidingSystemTabBar()
-            }
-            Tab(value: AppTab.cards) {
-                CardsView().hidingSystemTabBar()
-            }
-            Tab(value: AppTab.savings) {
-                SavingsView().hidingSystemTabBar()
-            }
-            Tab(value: AppTab.inbox) {
-                InboxView().hidingSystemTabBar()
+            Tab("Scan", systemImage: "qrcode.viewfinder", value: TabItem.scan, role: Self.scanRole) {
+                // Never shown: choosing Scan opens the scanner sheet instead.
+                Color.clear
             }
         }
-        .overlay(alignment: .bottom) {
-            GlassTabBar(selection: $router.selectedTab) {
+        .onChange(of: selection) { previous, current in
+            switch current {
+            case .tab(let tab):
+                if router.selectedTab != tab {
+                    router.selectedTab = tab
+                }
+            case .scan:
                 router.isShowingScanner = true
+                selection = previous
+            }
+        }
+        .onChange(of: router.selectedTab, initial: true) { _, tab in
+            if selection != .tab(tab) {
+                selection = .tab(tab)
             }
         }
         .sheet(item: $router.pendingTap) { tap in
             TapResultSheet(url: tap.url, store: app.store)
         }
         #if DEBUG
-            // `-LoopStartTab map` as a launch argument opens a tab directly, and
-            // `-LoopStartBusiness <id>` opens a business page on Discover, for screenshots and demos.
+            // `-LoopStartTab map` (or `savings`, any `loop://` name) as a launch argument opens that screen,
+            // and `-LoopStartBusiness <id>` opens a business page on Discover, for screenshots and demos.
             .onAppear {
-                if let raw = UserDefaults.standard.string(forKey: "LoopStartTab"), let tab = AppTab(rawValue: raw) {
-                    router.selectedTab = tab
+                if let raw = UserDefaults.standard.string(forKey: "LoopStartTab"),
+                    let url = URL(string: "\(DeepLink.scheme)://\(raw)"), let link = DeepLink(url: url)
+                {
+                    router.open(link)
                 }
                 if let id = UserDefaults.standard.string(forKey: "LoopStartBusiness") {
                     router.selectedTab = .discover
@@ -54,16 +66,32 @@ struct MainTabView: View {
                 }
             }
         #endif
-        .sheet(isPresented: $router.isShowingSettings) {
-            SettingsView()
-        }
         .sheet(isPresented: $router.isShowingScanner, onDismiss: submitScannedTap) {
             TapScannerSheet { url in
                 scannedTapURL = url
                 router.isShowingScanner = false
             }
         }
+        .sheet(isPresented: $router.isShowingSettings) {
+            SettingsView()
+        }
     }
+
+    /// On iOS 27 and later the prominent role splits Scan into its own round button at the end of the
+    /// bar. Earlier versions show it as an ordinary tab.
+    private static var scanRole: TabRole? {
+        if #available(iOS 27.0, *) {
+            .prominent
+        } else {
+            nil
+        }
+    }
+}
+
+/// What the tab bar can select: one of the tabs, or the Scan button beside them.
+private enum TabItem: Hashable {
+    case tab(AppTab)
+    case scan
 }
 
 extension MainTabView {
@@ -72,81 +100,6 @@ extension MainTabView {
         guard let url = scannedTapURL else { return }
         scannedTapURL = nil
         app.router.pendingTap = PendingTap(url: url)
-    }
-}
-
-/// The floating tab bar: Discover, Map and Friends on glass, with Scan on its own.
-struct GlassTabBar: View {
-    /// The space each tab keeps clear at the bottom so its content isn't hidden behind the bar.
-    static let reservedHeight: CGFloat = 64
-
-    @Binding var selection: AppTab
-    let onScan: () -> Void
-    @Namespace private var namespace
-
-    var body: some View {
-        HStack(spacing: 10) {
-            HStack(spacing: 2) {
-                ForEach(AppTab.barTabs, id: \.self) { tab in
-                    let isSelected = selection == tab
-                    Button {
-                        withAnimation(.snappy(duration: 0.3)) {
-                            selection = tab
-                        }
-                    } label: {
-                        Text(tab.title)
-                            .font(.subheadline.weight(isSelected ? .semibold : .regular))
-                            .foregroundStyle(isSelected ? .primary : .secondary)
-                            .padding(.horizontal, 16)
-                            .frame(minHeight: 44)
-                            .background {
-                                if isSelected {
-                                    Capsule()
-                                        .fill(Color(.systemBackground).opacity(0.92))
-                                        .shadow(color: .black.opacity(0.08), radius: 3, y: 1)
-                                        .matchedGeometryEffect(id: "selection", in: namespace)
-                                }
-                            }
-                            .contentShape(Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-                }
-            }
-            .padding(4)
-            .glassSurface(interactive: true)
-
-            Spacer(minLength: 0)
-
-            Button(action: onScan) {
-                Image(systemName: "qrcode.viewfinder")
-                    .font(.title2.weight(.medium))
-                    .foregroundStyle(Color(.systemBackground))
-                    .frame(width: 52, height: 52)
-                    .background(Color(.label), in: Circle())
-                    .shadow(color: .black.opacity(0.25), radius: 12, y: 8)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Scan")
-            .accessibilityHint("Scan the code at the counter to collect a stamp")
-        }
-        .padding(.horizontal, 20)
-        .padding(.top, 6)
-        .padding(.bottom, 2)
-        .sensoryFeedback(.selection, trigger: selection)
-    }
-}
-
-extension View {
-    /// Hides the system tab bar; `GlassTabBar` replaces it.
-    fileprivate func hidingSystemTabBar() -> some View {
-        toolbarVisibility(.hidden, for: .tabBar)
-    }
-
-    /// Keeps the bottom of a tab's content clear of `GlassTabBar`. Apply it inside the tab's
-    /// `NavigationStack`, which doesn't pass outer safe-area padding down to its screens.
-    func tabBarClearance() -> some View {
-        safeAreaPadding(.bottom, GlassTabBar.reservedHeight)
     }
 }
 
