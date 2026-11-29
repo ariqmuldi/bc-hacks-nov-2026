@@ -166,6 +166,27 @@ describe("triggerNearbyPromotion", () => {
     expect(recorded).toMatchObject({ status: "skipped", skipReason: "quiet_hours" });
   });
 
+  it("lets a skipped walk-by try again later the same day", async () => {
+    const promotion = await nearbyPromotion();
+    const { card, consumerId } = await member();
+    // 8am Tuesday in Vancouver: still inside the default 9pm–9am quiet hours.
+    const EARLY = new Date("2026-12-01T16:00:00.000Z");
+    expect(await triggerNearbyPromotion(db, { campaignId: promotion.id, consumerId, now: EARLY })).toEqual({
+      status: "suppressed",
+      reason: "quiet_hours",
+    });
+    expect((await triggerNearbyPromotion(db, { campaignId: promotion.id, consumerId, now: AFTERNOON })).status).toBe("sent");
+
+    // Opting out after a skip reports the real reason, not "duplicate".
+    const second = await nearbyPromotion();
+    expect((await triggerNearbyPromotion(db, { campaignId: second.id, consumerId, now: EARLY })).status).toBe("suppressed");
+    await setMarketingOptIn(db, card.id, false, AFTERNOON);
+    expect(await triggerNearbyPromotion(db, { campaignId: second.id, consumerId, now: AFTERNOON })).toEqual({
+      status: "suppressed",
+      reason: "opted_out",
+    });
+  });
+
   it("respects the audience, consent and holdout", async () => {
     const forWaiting = await nearbyPromotion({ segment: "reward_waiting" });
     const { card, consumerId } = await member();

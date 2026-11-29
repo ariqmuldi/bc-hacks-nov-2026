@@ -215,6 +215,11 @@ type DispatchInput = {
   duringQuietHours?: "defer" | "skip";
   /** False for nearby alerts, which the Loop app shows itself (see recordSentMessage). */
   updatesCard?: boolean;
+  /**
+   * False when a skip shouldn't use up the dedupe key, so the same occurrence can be tried
+   * again (a nearby walk-by skipped at 8:55am, inside quiet hours, can still send at noon).
+   */
+  dedupeSkips?: boolean;
   expiryDate?: string | null;
 };
 
@@ -275,8 +280,9 @@ export async function dispatchCampaignMessage(tx: DbOrTx, input: DispatchInput):
     quietHoursEnd: ctx.business.settings.quietHoursEnd,
     respectQuietHours: input.respectQuietHours,
   });
+  const skipped = input.dedupeSkips === false ? { ...base, dedupeKey: null } : base;
   if (decision.action === "skip") {
-    const message = await recordUnsentMessage(tx, { ...base, status: "skipped", skipReason: decision.reason });
+    const message = await recordUnsentMessage(tx, { ...skipped, status: "skipped", skipReason: decision.reason });
     return { status: "skipped", message };
   }
 
@@ -289,13 +295,13 @@ export async function dispatchCampaignMessage(tx: DbOrTx, input: DispatchInput):
   if (campaign.weeklyBudgetCents !== null && campaign.offerTemplate) {
     const spent = await offerCostLast7Days(tx, campaign, ctx.program, now);
     if (spent + estimatedOfferCostCents(campaign.offerTemplate, ctx.program) > campaign.weeklyBudgetCents) {
-      const message = await recordUnsentMessage(tx, { ...base, status: "skipped", skipReason: "budget" });
+      const message = await recordUnsentMessage(tx, { ...skipped, status: "skipped", skipReason: "budget" });
       return { status: "skipped", message };
     }
   }
 
   if (decision.action === "defer" && input.duringQuietHours === "skip") {
-    const message = await recordUnsentMessage(tx, { ...base, status: "skipped", skipReason: "quiet_hours" });
+    const message = await recordUnsentMessage(tx, { ...skipped, status: "skipped", skipReason: "quiet_hours" });
     return { status: "skipped", message };
   }
   if (decision.action === "defer") {

@@ -134,6 +134,7 @@ export async function triggerNearbyPromotion(
       respectQuietHours: true,
       duringQuietHours: "skip",
       updatesCard: false,
+      dedupeSkips: false,
     });
     switch (result.status) {
       case "sent":
