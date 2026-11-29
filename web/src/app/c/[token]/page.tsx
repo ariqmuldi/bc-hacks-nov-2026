@@ -100,7 +100,14 @@ async function CardContent({ params, searchParams }: Pick<PageProps<"/c/[token]"
         </div>
       }
     >
-      <CardArrival token={token} businessName={brand.name} isNew={query.new === "1"} platform={platform} wallets={wallets} />
+      <CardArrival
+        token={token}
+        businessName={brand.name}
+        isNew={query.new === "1"}
+        passFailed={query.pass === "failed"}
+        platform={platform}
+        wallets={wallets}
+      />
       <CardLive brand={brand} initial={view} />
 
       {card.blockedAt ? (

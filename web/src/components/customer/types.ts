@@ -71,7 +71,12 @@ export type TapPerk = { title: string; description: string };
 export type TapState =
   | { status: "join"; sessionId: string }
   | { status: "choose"; sessionId: string; card: CardView }
-  | { status: "joined"; card: CardView }
+  | {
+      status: "joined";
+      card: CardView;
+      /** True when someone who had left got their old card back, rather than a new one. */
+      returning?: boolean;
+    }
   | {
       status: "stamped";
       card: CardView;

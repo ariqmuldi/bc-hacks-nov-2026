@@ -190,6 +190,28 @@ describe("proof of presence", () => {
     expect(expired).toMatchObject({ status: "error", reason: "expired_code" });
   });
 
+  it("still shows a member their card when the code is spent, so a reloaded page isn't a dead end", async () => {
+    // Its own key, so codes left over here can't be handed to another test.
+    const key = await createTapKey(db, { businessId: business.id, name: "Reload check", mode: "secure", now: T0 });
+    const { deviceToken, card } = await joinByTap(T0);
+    const code = await currentDisplayCode(db, key, days(1));
+    await tap(deviceToken, days(1), key.publicId, { k: code.code });
+
+    const reloaded = await tap(deviceToken, days(1), key.publicId, { k: code.code });
+    expect(reloaded).toMatchObject({ status: "error", reason: "used_code", card: { id: card.id, stamps: 2 } });
+
+    const next = await currentDisplayCode(db, key, days(1));
+    const late = await tap(deviceToken, new Date(days(1).getTime() + 2 * MINUTE_MS), key.publicId, { k: next.code });
+    expect(late).toMatchObject({ status: "error", reason: "expired_code", card: { id: card.id } });
+
+    // A phone we don't know gets no card, and neither does a member who has left.
+    expect(await tap(null, days(1), key.publicId, { k: code.code })).toMatchObject({ reason: "used_code", card: null });
+    await db.update(cards).set({ removedAt: days(1) }).where(eq(cards.id, card.id));
+    expect(await tap(deviceToken, days(1), key.publicId, { k: code.code })).toMatchObject({ reason: "used_code", card: null });
+    // A made-up code says nothing about who is asking.
+    expect(await tap(deviceToken, days(1), key.publicId, { k: "made-up" })).toMatchObject({ reason: "invalid_link", card: null });
+  });
+
   it("rejects a secure key's bare link, a made-up code and an unknown key", async () => {
     expect(await tap(null, T0, displayKey.publicId)).toMatchObject({ status: "error", reason: "needs_tap" });
     expect(await tap(null, T0, displayKey.publicId, { k: "made-up" })).toMatchObject({ status: "error", reason: "invalid_link" });
@@ -274,6 +296,25 @@ describe("leaving and coming back", () => {
       expect(rejoined.state.card.stamps).toBe(3);
       expect(rejoined.state.card.removed).toBe(false);
     }
+  });
+
+  it("welcomes them back with their card when the visit can't be stamped yet", async () => {
+    const { deviceToken, card } = await joinByTap(T0);
+    await db.update(cards).set({ removedAt: minutes(5) }).where(eq(cards.id, card.id));
+
+    const back = await tap(deviceToken, minutes(10));
+    if (back.status !== "join") throw new Error(`expected to be asked to join again, got ${back.status}`);
+    const rejoined = await joinFromTap(db, { sessionId: back.sessionId, deviceToken, details: anonymous, now: minutes(10) });
+    // Inside the cooldown there is no new stamp, but they asked for their card and got it back.
+    expect(rejoined.state).toMatchObject({ status: "joined", returning: true, card: { id: card.id, stamps: 1, removed: false } });
+  });
+
+  it("doesn't mark a first join as a return", async () => {
+    const claim = await tap(null, T0);
+    if (claim.status !== "join") throw new Error("expected join");
+    const first = await joinFromTap(db, { sessionId: claim.sessionId, deviceToken: null, details: anonymous, now: T0 });
+    expect(first.state.status).toBe("joined");
+    expect(first.state).not.toHaveProperty("returning", true);
   });
 });
 

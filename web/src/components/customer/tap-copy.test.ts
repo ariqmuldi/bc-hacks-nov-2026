@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  UNASKED_JOIN,
   appTapLink,
   compareForWallet,
   customerHistoryText,
@@ -7,7 +8,10 @@ import {
   errorCopy,
   formatElapsed,
   isValidBirthday,
+  joinRescue,
+  joinsWithoutAsking,
   newestStampIndex,
+  passHandoffUrl,
   pickSecondaryPrompt,
   progressLine,
   redemptionCode,
@@ -16,7 +20,7 @@ import {
   walletChoices,
   walletUrl,
 } from "./tap-copy";
-import type { TapErrorReason } from "./types";
+import type { CardView, TapErrorReason, TapState } from "./types";
 
 describe("stamp wording", () => {
   it("counts stamps and what is left", () => {
@@ -69,24 +73,25 @@ describe("redemption screen", () => {
   });
 });
 
+const REASONS: TapErrorReason[] = [
+  "cooldown",
+  "daily_limit",
+  "inactive_key",
+  "expired_code",
+  "used_code",
+  "needs_tap",
+  "invalid_link",
+  "blocked",
+  "not_live",
+  "rate_limited",
+  "session_expired",
+  "unavailable",
+];
+
 describe("error wording", () => {
-  const reasons: TapErrorReason[] = [
-    "cooldown",
-    "daily_limit",
-    "inactive_key",
-    "expired_code",
-    "used_code",
-    "needs_tap",
-    "invalid_link",
-    "blocked",
-    "not_live",
-    "rate_limited",
-    "session_expired",
-    "unavailable",
-  ];
 
   it("has a title and a next step for every reason", () => {
-    for (const reason of reasons) {
+    for (const reason of REASONS) {
       const copy = errorCopy(reason, { businessName: "Test Café", retryAfterSeconds: 90 });
       expect(copy.title.length, reason).toBeGreaterThan(5);
       expect(copy.body.length, reason).toBeGreaterThan(10);
@@ -131,6 +136,138 @@ describe("wallet buttons and the follow-up prompt", () => {
 
   it("never promises a wallet the phone can't use", () => {
     expect(pickSecondaryPrompt(card, "ios", { apple: false, google: true })).toBe("backup");
+  });
+});
+
+describe("handing over the pass after the join form", () => {
+  const apple = { apple: true, google: false };
+  const view = (over: Partial<CardView> = {}): CardView => ({
+    id: "crd_1",
+    accessToken: "tok",
+    scanCode: "LOOP-1",
+    stamps: 1,
+    stampsRequired: 10,
+    rewardTitle: "Free coffee",
+    rewards: [],
+    message: null,
+    offer: null,
+    marketingOptIn: true,
+    displayName: null,
+    hasBackup: false,
+    inAppleWallet: false,
+    inGoogleWallet: false,
+    removed: false,
+    version: 1,
+    ...over,
+  });
+  const stamped = (card: CardView): TapState => ({
+    status: "stamped",
+    card,
+    earned: 1,
+    bonusStamps: 0,
+    rewardsEarned: 0,
+    offerTitle: null,
+    perk: null,
+    limitedByDailyMax: false,
+  });
+  const refused = (reason: TapErrorReason, card: CardView | null): TapState => ({
+    status: "error",
+    reason,
+    retryAfterSeconds: null,
+    card,
+  });
+
+  it("opens the pass for a new member on a phone with a wallet", () => {
+    expect(passHandoffUrl({ status: "joined", card: view() }, "ios", apple)).toBe("/api/passes/tok");
+    expect(passHandoffUrl({ status: "joined", card: view() }, "android", { apple: true, google: true })).toBe(
+      "/api/google-wallet/save/tok",
+    );
+  });
+
+  it("also opens it for someone who came back and got a stamp instead of a new card", () => {
+    expect(passHandoffUrl({ status: "joined", card: view(), returning: true }, "ios", apple)).toBe("/api/passes/tok");
+    expect(passHandoffUrl(stamped(view()), "ios", apple)).toBe("/api/passes/tok");
+  });
+
+  it("doesn't rely on what we believe is installed, because the button promised the pass", () => {
+    // The installed flag can be stale (a deletion we never heard about). Wallet shows
+    // a pass it already holds rather than adding a second one.
+    expect(passHandoffUrl({ status: "joined", card: view({ inAppleWallet: true }) }, "ios", apple)).toBe("/api/passes/tok");
+  });
+
+  it("stays put when there is no pass to give, or the press was refused", () => {
+    expect(passHandoffUrl({ status: "joined", card: view() }, "ios", { apple: false, google: true })).toBeNull();
+    expect(passHandoffUrl(refused("session_expired", null), "ios", apple)).toBeNull();
+    expect(passHandoffUrl(refused("blocked", view()), "ios", apple)).toBeNull();
+    expect(passHandoffUrl({ status: "join", sessionId: "ts_1" }, "ios", apple)).toBeNull();
+    expect(passHandoffUrl({ status: "choose", sessionId: "ts_1", card: view() }, "ios", apple)).toBeNull();
+  });
+
+  it("leaves the choice of wallet to people on a computer", () => {
+    expect(passHandoffUrl({ status: "joined", card: view() }, "desktop", { apple: true, google: true })).toBeNull();
+  });
+});
+
+describe("joining straight from the scan", () => {
+  it("skips the join screen only on a phone that can be handed its pass", () => {
+    expect(joinsWithoutAsking("ios", { apple: true, google: false })).toBe(true);
+    expect(joinsWithoutAsking("android", { apple: false, google: true })).toBe(true);
+    // No pass to give: the join screen is where the customer gets their web card.
+    expect(joinsWithoutAsking("ios", { apple: false, google: true })).toBe(false);
+    expect(joinsWithoutAsking("android", { apple: true, google: false })).toBe(false);
+    // On a computer there is no wallet to open, so the screen explains the program first.
+    expect(joinsWithoutAsking("desktop", { apple: true, google: true })).toBe(false);
+  });
+
+  it("joins with nothing the customer didn't choose: no name, no birthday, no offers", () => {
+    expect(UNASKED_JOIN).toEqual({ firstName: "", birthdayMonth: null, birthdayDay: null, marketingOptIn: false });
+  });
+
+  it("opens the pass after a plain stamp too, so a member sees the new total in their wallet", () => {
+    const card = {
+      id: "crd_1",
+      accessToken: "tok",
+      scanCode: "LOOP-1",
+      stamps: 2,
+      stampsRequired: 10,
+      rewardTitle: "Free coffee",
+      rewards: [],
+      message: null,
+      offer: null,
+      marketingOptIn: false,
+      displayName: null,
+      hasBackup: false,
+      inAppleWallet: true,
+      inGoogleWallet: false,
+      removed: false,
+      version: 1,
+    };
+    const stamped: TapState = {
+      status: "stamped",
+      card,
+      earned: 1,
+      bonusStamps: 0,
+      rewardsEarned: 0,
+      offerTitle: null,
+      perk: null,
+      limitedByDailyMax: false,
+    };
+    expect(passHandoffUrl(stamped, "ios", { apple: true, google: false })).toBe("/api/passes/tok");
+    // Mid-decision and confirmation screens are for the counter, not for a wallet sheet.
+    expect(passHandoffUrl({ status: "choose", sessionId: "ts_1", card }, "ios", { apple: true, google: false })).toBeNull();
+    expect(
+      passHandoffUrl({ status: "redeemed", card, rewardTitle: "Free coffee", redeemedAgoMs: 0, code: "AB12" }, "ios", {
+        apple: true,
+        google: false,
+      }),
+    ).toBeNull();
+  });
+});
+
+describe("recovering from a dead link", () => {
+  it("offers the poster sign-up only where rescanning is the sole alternative", () => {
+    const rescued: TapErrorReason[] = ["session_expired", "used_code", "expired_code"];
+    for (const reason of REASONS) expect(joinRescue(reason), reason).toBe(rescued.includes(reason));
   });
 });
 

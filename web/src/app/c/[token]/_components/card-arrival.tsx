@@ -1,6 +1,6 @@
 "use client";
 
-import { PartyPopper, Smartphone } from "lucide-react";
+import { CircleAlert, PartyPopper, Smartphone } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Panel } from "@/components/customer/brand";
 import { walletChoices, walletUrl } from "@/components/customer/tap-copy";
@@ -13,6 +13,8 @@ type Props = {
   businessName: string;
   /** True right after joining from the counter poster. */
   isNew: boolean;
+  /** True when the pass download sent the customer here because no pass could be made. */
+  passFailed: boolean;
   platform: DevicePlatform;
   wallets: WalletSupport;
 };
@@ -21,12 +23,15 @@ type Props = {
  * What happens once when a card link is opened:
  *  - this browser is linked to the card's owner, so the next tap at the counter finds
  *    the card (asking first if the browser already holds someone else's cards);
- *  - a brand-new member is greeted and, where a wallet pass exists, handed it.
+ *  - a brand-new member is greeted and, where a wallet pass exists, handed it;
+ *  - someone whose pass couldn't be made is told so, next to the button to try again.
  */
-export function CardArrival({ token, businessName, isNew, platform, wallets }: Props) {
+export function CardArrival({ token, businessName, isNew, passFailed, platform, wallets }: Props) {
   const started = useRef(false);
   const [conflict, setConflict] = useState<number | null>(null);
   const [welcome, setWelcome] = useState(isNew);
+  const [passNotice, setPassNotice] = useState(passFailed);
+  const canRetry = walletChoices(platform, wallets).length > 0;
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -40,13 +45,14 @@ export function CardArrival({ token, businessName, isNew, platform, wallets }: P
         // The card still works from this link; linking is retried on the next visit.
       },
     );
+    // Drop "?new=1" and "?pass=failed" so a reload doesn't greet them, hand over the
+    // pass or report the failure a second time.
+    if (isNew || passFailed) window.history.replaceState(null, "", window.location.pathname);
     if (isNew) {
-      // Drop "?new=1" so a reload doesn't greet them (or hand over the pass) again.
-      window.history.replaceState(null, "", window.location.pathname);
       const wallet = platform === "desktop" ? undefined : walletChoices(platform, wallets)[0];
       if (wallet) window.location.assign(walletUrl(wallet, token));
     }
-  }, [token, isNew, platform, wallets]);
+  }, [token, isNew, passFailed, platform, wallets]);
 
   const adopt = () =>
     startTransition(async () => {
@@ -60,6 +66,25 @@ export function CardArrival({ token, businessName, isNew, platform, wallets }: P
 
   return (
     <>
+      {passNotice ? (
+        <Panel className="flex items-start gap-3 border-warn/30 bg-warn-soft">
+          <CircleAlert className="mt-0.5 size-6 shrink-0 text-warn" aria-hidden="true" />
+          <div role="alert" className="flex-1">
+            <p className="text-[15px] font-semibold text-ink">We couldn&apos;t add your card to Apple Wallet</p>
+            <p className="text-sm text-ink-2">
+              Your card is safe on this page and still collects stamps.
+              {canRetry ? " Try the Apple Wallet button below again in a moment." : ""}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPassNotice(false)}
+            className="rounded-lg px-2 py-1 text-[13px] font-medium text-ink-2 hover:bg-white/60"
+          >
+            Got it
+          </button>
+        </Panel>
+      ) : null}
       {welcome ? (
         <Panel className="flex items-start gap-3 border-good/30 bg-good-soft">
           <PartyPopper className="mt-0.5 size-6 shrink-0 text-good" aria-hidden="true" />

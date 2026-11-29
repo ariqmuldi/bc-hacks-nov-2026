@@ -69,7 +69,7 @@ export async function registerPassDevice(
         createdAt: now,
       });
     }
-    // Read the card's current state here, so a stale copy can't overwrite the first install time.
+    // Read the card's current state here, so a stale copy can't overwrite the install time.
     const [current] = await tx.select().from(cards).where(eq(cards.id, card.id)).limit(1);
     if (!current) return existing ? "exists" : "created";
     // Someone who deleted the pass and added it again is a member again.
@@ -111,7 +111,11 @@ export async function unregisterPassDevice(db: Db, card: Card, input: Registrati
     .select({ count: sql<number>`count(*)::int` })
     .from(walletRegistrations)
     .where(eq(walletRegistrations.serial, input.serial));
-  if ((left?.count ?? 0) === 0) await markCardRemoved(db, card.id, input.now);
+  if ((left?.count ?? 0) > 0) return;
+  // "In Apple Wallet" has to stop being true here, or the card would never be offered
+  // the pass again. Adding the pass back sets it in registerPassDevice.
+  await db.update(cards).set({ appleInstalledAt: null, updatedAt: input.now }).where(eq(cards.id, card.id));
+  await markCardRemoved(db, card.id, input.now);
 }
 
 /**

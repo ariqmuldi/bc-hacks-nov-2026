@@ -337,11 +337,31 @@ describe("Apple Wallet web service", () => {
     await unregisterPassDevice(db, installed, { ...registration, now: at(120) });
     const [removed] = await db.select().from(cards).where(eq(cards.id, card.id));
     expect(removed.removedAt?.getTime()).toBe(at(120).getTime());
+    // No device holds the pass any more, so the card must not claim to be in Wallet:
+    // that is what lets the customer be offered the pass again.
+    expect(removed.appleInstalledAt).toBeNull();
 
     // Adding the pass again brings the member back.
     await registerPassDevice(db, removed, { ...registration, pushToken: "token-c", now: at(130) });
     const [restored] = await db.select().from(cards).where(eq(cards.id, card.id));
     expect(restored.removedAt).toBeNull();
+    expect(restored.appleInstalledAt?.getTime()).toBe(at(130).getTime());
+  });
+
+  it("keeps the card in Wallet while another device still holds the pass", async () => {
+    const caller = await newCaller();
+    const joined = await handleTap({ db, caller, now: T0, options: options(T0) }, tapUrl());
+    const [card] = await db.select().from(cards).where(eq(cards.id, joined.card?.id ?? ""));
+    const passTypeId = "pass.com.loop.test";
+    const phone = { deviceLibraryId: "phone", passTypeId, serial: card.serial };
+    const watch = { deviceLibraryId: "watch", passTypeId, serial: card.serial };
+    await registerPassDevice(db, card, { ...phone, pushToken: "token-phone", now: at(1) });
+    await registerPassDevice(db, card, { ...watch, pushToken: "token-watch", now: at(2) });
+
+    await unregisterPassDevice(db, card, { ...phone, now: at(3) });
+    const [held] = await db.select().from(cards).where(eq(cards.id, card.id));
+    expect(held.removedAt).toBeNull();
+    expect(held.appleInstalledAt?.getTime()).toBe(at(1).getTime());
   });
 
   it("compares If-Modified-Since at one-second precision", () => {

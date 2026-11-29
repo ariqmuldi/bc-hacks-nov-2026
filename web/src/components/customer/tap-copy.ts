@@ -1,7 +1,7 @@
 // Wording and small decisions for the customer screens. Pure functions, shared by the
 // server actions and the client components, and covered by tap-copy.test.ts.
 import { lowerFirst } from "@/lib/format";
-import type { CardView, DevicePlatform, TapErrorReason, WalletSupport } from "./types";
+import type { CardView, DevicePlatform, JoinDetails, TapErrorReason, TapState, WalletSupport } from "./types";
 
 export const MONTHS = [
   "January",
@@ -194,6 +194,47 @@ export function pickSecondaryPrompt(
   }
   if (!card.hasBackup) return "backup";
   return "app";
+}
+
+/**
+ * Whether a first scan joins straight away, with no join screen: only on a phone we
+ * can hand its wallet pass to, where the wallet's own "Add" sheet is the customer's
+ * yes. Anywhere else the join screen stays, because it is how they get a web card.
+ */
+export function joinsWithoutAsking(platform: DevicePlatform, wallets: WalletSupport): boolean {
+  return platform !== "desktop" && walletChoices(platform, wallets).length > 0;
+}
+
+/**
+ * What we record for someone who joined without the join screen: nothing they didn't
+ * choose. Offers stay off (they never saw the question, SEC-08) until they turn them
+ * on from their card.
+ */
+export const UNASKED_JOIN: JoinDetails = { firstName: "", birthdayMonth: null, birthdayDay: null, marketingOptIn: false };
+
+/**
+ * Where to send a phone for its pass after a tap, or null to stay on the page. The
+ * wallet opens whenever the tap ends with the customer holding their card: a first
+ * join, someone who had left coming back, or a member's ordinary stamp (the sheet then
+ * shows their pass with the new total). It does not depend on whether we think the
+ * pass is installed: that can be out of date, and Wallet shows the pass it already
+ * has instead of adding a second one. Refusals, the reward question and the
+ * redemption screen open nothing. On a computer the customer picks a wallet themselves.
+ */
+export function passHandoffUrl(state: TapState, platform: DevicePlatform, wallets: WalletSupport): string | null {
+  if (platform === "desktop") return null;
+  if (state.status !== "joined" && state.status !== "stamped") return null;
+  const wallet = walletChoices(platform, wallets)[0];
+  return wallet ? walletUrl(wallet, state.card.accessToken) : null;
+}
+
+/**
+ * Dead ends a customer without a card can leave by signing up through the poster link
+ * (/j/<business>) instead of scanning again: the code or the join screen timed out, or
+ * the page was reloaded after its code was used.
+ */
+export function joinRescue(reason: TapErrorReason): boolean {
+  return reason === "session_expired" || reason === "used_code" || reason === "expired_code";
 }
 
 /** Order for "my cards": a reward waiting first, then fewest stamps to go. */
