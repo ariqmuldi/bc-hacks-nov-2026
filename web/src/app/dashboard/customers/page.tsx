@@ -22,7 +22,7 @@ import { SortSelect } from "./_components/sort-select";
 
 export const metadata: Metadata = { title: "Customers" };
 
-const PAGE_SIZE = 25;
+const PAGE_SIZE = 15;
 
 const SORT_LABELS: Record<CustomerSort, string> = {
   recent: "Most recent visit",
