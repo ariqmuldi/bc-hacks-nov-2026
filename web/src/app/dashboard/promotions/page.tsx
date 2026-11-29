@@ -24,7 +24,7 @@ import type { CampaignStats } from "@/lib/services/analytics";
 import { estimateAllAudiences } from "@/lib/services/campaigns";
 import { listBusinessOffers } from "@/lib/services/offers";
 import type { OfferRow } from "@/lib/services/offers";
-import { formatClock, formatDateTime, formatWeekday, zonedParts } from "@/lib/time";
+import { formatClock, formatDateTime, formatWeekday, timeZoneLabel, zonedParts } from "@/lib/time";
 import { AutomationSwitch, ScrollIntoView } from "./_components/automation-switch";
 import { CampaignStatusBadge, triggerLabel } from "./_components/campaign-bits";
 import { PromotionBuilder } from "./_components/promotion-builder";
@@ -536,7 +536,7 @@ async function BuilderLoader({
       estimates={estimates}
       defaults={{ segment, body, holdoutPercent: settings.holdoutPercent }}
       capPerWeek={settings.marketingCapPerWeek}
-      timeZoneLabel={`${business.timezone.split("/").pop()?.replace(/_/g, " ") ?? business.timezone} time`}
+      timeZoneLabel={timeZoneLabel(business.timezone, now)}
       minSchedule={asLocal(soon)}
       nowLocal={asLocal(local)}
       shop={
