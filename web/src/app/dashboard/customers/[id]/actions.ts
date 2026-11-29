@@ -6,7 +6,7 @@ import { requirePermission, userActor } from "@/lib/auth/dal";
 import { getDb } from "@/lib/db/client";
 import { MESSAGE_HARD_LIMIT } from "@/lib/domain/message-text";
 import { skipReasonLabel } from "@/lib/services/campaigns";
-import { adjustStamps, grantReward, voidReward } from "@/lib/services/cards";
+import { adjustStamps, grantReward, resetCardStamps, voidReward } from "@/lib/services/cards";
 import { normalizeTags, sendDirectMessage, setCardBlocked, updateCardNotes } from "@/lib/services/customer-actions";
 import { formatDateTime } from "@/lib/time";
 import { FRIENDLY_ERRORS } from "@/lib/form-errors";
@@ -60,6 +60,27 @@ export async function adjustStampsAction(_previous: ProfileActionState, formData
       result.rewardsEarned > 0 ? " That completed their card, so a reward was added." : ""
     }`,
   };
+}
+
+/** Starts the card over at 0 stamps and voids any rewards it has waiting. Logged like an adjustment. */
+export async function resetStampsAction(_previous: ProfileActionState, formData: FormData): Promise<ProfileActionState> {
+  const { business, user } = await requirePermission("customers");
+  const parsed = id.safeParse(formData.get("cardId"), FRIENDLY_ERRORS);
+  if (!parsed.success) return firstIssue(parsed.error);
+  const result = await resetCardStamps(await getDb(), {
+    businessId: business.id,
+    cardId: parsed.data,
+    actor: userActor(user),
+    now: new Date(),
+  });
+  if (!result.ok) {
+    return {
+      ok: false,
+      message: result.reason === "no_change" ? "This card is already at 0 with no rewards waiting." : "That customer wasn't found.",
+    };
+  }
+  refresh();
+  return { ok: true, message: "The card is back to 0." };
 }
 
 const grantSchema = z.object({ cardId: id, reason });
