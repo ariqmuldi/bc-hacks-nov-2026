@@ -30,8 +30,17 @@ struct LoyaltyCard: Codable, Sendable, Hashable, Identifiable {
     let webCardURLString: String
     /// Promotions this card should watch for on the device. Empty when the card has opted out.
     var nearbyPromotions: [NearbyPromotion] = []
+    /// This card's invite link. `nil` when the business has referrals off, the card was removed or
+    /// blocked, or the server is older than referrals.
+    var referral: CardReferral? = nil
 
     var webCardURL: URL? { URL(string: webCardURLString) }
+
+    /// The referral, when it has a link that can be shared.
+    var shareableReferral: CardReferral? {
+        guard let referral, referral.url != nil else { return nil }
+        return referral
+    }
 
     var hasRewardReady: Bool { rewardsAvailable > 0 }
 
@@ -63,6 +72,7 @@ struct LoyaltyCard: Codable, Sendable, Hashable, Identifiable {
         case walletPassAvailable
         case webCardURLString = "webCardUrl"
         case nearbyPromotions
+        case referral
     }
 }
 
@@ -70,7 +80,8 @@ struct LoyaltyCard: Codable, Sendable, Hashable, Identifiable {
 
 // In an extension so the memberwise initializer stays available.
 extension LoyaltyCard {
-    /// Data saved by an older version of the app has no `nearbyPromotions`, so a missing key means none.
+    /// Data saved by an older version of the app has no `nearbyPromotions` or `referral`, so a missing
+    /// key means none.
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(String.self, forKey: .id)
@@ -91,5 +102,6 @@ extension LoyaltyCard {
         walletPassAvailable = try container.decode(Bool.self, forKey: .walletPassAvailable)
         webCardURLString = try container.decode(String.self, forKey: .webCardURLString)
         nearbyPromotions = try container.decodeIfPresent([NearbyPromotion].self, forKey: .nearbyPromotions) ?? []
+        referral = try container.decodeIfPresent(CardReferral.self, forKey: .referral)
     }
 }

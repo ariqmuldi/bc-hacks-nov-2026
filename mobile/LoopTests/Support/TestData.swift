@@ -103,7 +103,8 @@ enum TestData {
         joinedAt: Date = now.addingTimeInterval(-60 * day),
         marketingOptIn: Bool = true,
         activeOffer: Offer? = nil,
-        nearbyPromotions: [NearbyPromotion] = []
+        nearbyPromotions: [NearbyPromotion] = [],
+        referral: CardReferral? = nil
     ) -> LoyaltyCard {
         LoyaltyCard(
             id: id,
@@ -123,7 +124,8 @@ enum TestData {
             activeOffer: activeOffer,
             walletPassAvailable: false,
             webCardURLString: "http://localhost:3000/c/act_\(id)",
-            nearbyPromotions: nearbyPromotions)
+            nearbyPromotions: nearbyPromotions,
+            referral: referral)
     }
 
     static func spot(
@@ -146,6 +148,23 @@ enum TestData {
         timeZone: String = "America/Vancouver"
     ) -> NearbyPromotion.ActiveHours {
         NearbyPromotion.ActiveHours(weekdays: weekdays, startHour: startHour, endHour: endHour, timeZone: timeZone)
+    }
+
+    static func referral(
+        urlString: String = "http://localhost:3000/r/K7QX2MPA",
+        friendStamps: Int = 1,
+        friendStartStamps: Int = 2,
+        referrerStamps: Int = 1,
+        friendsJoined: Int = 0,
+        friendsRewarded: Int = 0
+    ) -> CardReferral {
+        CardReferral(
+            urlString: urlString,
+            friendStamps: friendStamps,
+            friendStartStamps: friendStartStamps,
+            referrerStamps: referrerStamps,
+            friendsJoined: friendsJoined,
+            friendsRewarded: friendsRewarded)
     }
 
     static func message(

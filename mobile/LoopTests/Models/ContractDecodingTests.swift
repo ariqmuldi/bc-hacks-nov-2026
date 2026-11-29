@@ -113,6 +113,12 @@ struct ContractDecodingTests {
         #expect(card.activeOffer == nil)
         #expect(!card.walletPassAvailable)
         #expect(card.webCardURL == URL(string: "http://localhost:3000/c/act_sample_library_cafe"))
+        #expect(
+            card.referral
+                == CardReferral(
+                    urlString: "http://localhost:3000/r/K7QX2MPA", friendStamps: 1, friendStartStamps: 2,
+                    referrerStamps: 1, friendsJoined: 2, friendsRewarded: 1))
+        #expect(card.referral?.url == URL(string: "http://localhost:3000/r/K7QX2MPA"))
 
         let reward = try #require(card.rewards.first)
         #expect(reward.title == "Free coffee")
@@ -167,16 +173,58 @@ struct ContractDecodingTests {
         let envelope: Envelope = try TestData.decodeFixture("card-details")
         let detail = try #require(envelope.details.first { $0.card.id == "crd_library_cafe" })
 
-        #expect(detail.activity.count == 8)
+        #expect(detail.activity.count == 9)
         #expect(detail.activity.first?.type == .stamp)
         #expect(detail.activity.first?.stampsDelta == 1)
         #expect(detail.activity.first?.detail == nil)
         #expect(detail.activity.contains { $0.type == .rewardEarned && $0.detail == "Free coffee" })
         #expect(detail.activity.contains { $0.type == .redeem })
+        #expect(detail.activity.contains { $0.type == .referral && $0.stampsDelta == 1 })
         #expect(detail.activity.last?.type == .join)
         #expect(detail.messages.count == 3)
         #expect(detail.messages.first?.kind == .transactional)
         #expect(detail.messages.last?.kind == .marketing)
+    }
+
+    @Test func aCardFromABusinessWithReferralsOffHasNoInvite() throws {
+        let response: APIResponse.Cards = try TestData.decodeFixture("cards")
+        let tea = try #require(response.cards.first { $0.id == "crd_tidewater_tea" })
+        #expect(tea.referral == nil)
+        #expect(tea.shareableReferral == nil)
+    }
+
+    @Test func aCardFromAnOlderServerWithoutTheReferralKeyStillDecodes() throws {
+        let response: APIResponse.Cards = try TestData.decodeFixture("cards")
+        let original = try #require(response.cards.first)
+        let data = try LoopJSON.makeEncoder().encode(original)
+        var object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(object["referral"] != nil)
+        object.removeValue(forKey: "referral")
+
+        let withoutKey = try LoopJSON.makeDecoder().decode(
+            LoyaltyCard.self, from: JSONSerialization.data(withJSONObject: object))
+        #expect(withoutKey.id == original.id)
+        #expect(withoutKey.referral == nil)
+    }
+
+    @Test func aCardRoundTripsItsReferralThroughTheSnapshotShape() throws {
+        let response: APIResponse.Cards = try TestData.decodeFixture("cards")
+        for card in response.cards {
+            let data = try LoopJSON.makeEncoder().encode(card)
+            #expect(try LoopJSON.makeDecoder().decode(LoyaltyCard.self, from: data) == card)
+        }
+    }
+
+    @Test func aReferralWithoutAWebAddressIsNotShareable() {
+        let blank = TestData.card(referral: TestData.referral(urlString: ""))
+        #expect(blank.referral != nil)
+        #expect(blank.shareableReferral == nil)
+
+        let custom = TestData.card(referral: TestData.referral(urlString: "loop://r/K7QX2MPA"))
+        #expect(custom.shareableReferral == nil)
+
+        let web = TestData.card(referral: TestData.referral(urlString: "https://loop.example/r/K7QX2MPA"))
+        #expect(web.shareableReferral?.url == URL(string: "https://loop.example/r/K7QX2MPA"))
     }
 
     @Test func messagesDecodeNewestFirstWithTheirOffer() throws {
@@ -330,6 +378,7 @@ struct ContractDecodingTests {
         #expect(try TestData.decode("\"free_item\"", as: Offer.Kind.self) == .freeItem)
         #expect(try TestData.decode("\"percent_off\"", as: Offer.Kind.self) == .percentOff)
         #expect(try TestData.decode("\"reward_earned\"", as: ActivityItem.Kind.self) == .rewardEarned)
+        #expect(try TestData.decode("\"referral\"", as: ActivityItem.Kind.self) == .referral)
         #expect(BusinessCategory.allCases.count == 10)
         #expect(StampIcon.allCases.count == 10)
     }
