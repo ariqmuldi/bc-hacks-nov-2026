@@ -167,7 +167,7 @@ export const NEARBY_MAX_SPOTS = 5;
 export const NEARBY_MIN_RADIUS = 100;
 export const NEARBY_MAX_RADIUS = 1000;
 export const NEARBY_DEFAULT_RADIUS = 200;
-const NEARBY_LABEL_MAX = 40;
+export const NEARBY_LABEL_MAX = 40;
 
 /**
  * "When someone is near a spot": the spots arrive as JSON from the map picker, and the
