@@ -18,7 +18,7 @@ export type DraftSpot = LatLng & { key: string; label: string; radiusMeters: num
 export const NEARBY_RADIUS_STEP = 25;
 
 /** Where the map starts when the business hasn't dropped its own pin. */
-export const MAP_FALLBACK_CENTER: LatLng = { latitude: 49.2606, longitude: -123.246 };
+export const MAP_FALLBACK_CENTER: LatLng = { latitude: 49.9404, longitude: -119.3966 };
 
 /** About six decimals is 10 cm, plenty for a circle of at least 100 m. */
 const COORDINATE_DECIMALS = 6;
@@ -103,7 +103,7 @@ export function hasSpotAt(spots: DraftSpot[], point: LatLng, toleranceMeters = 5
   return spots.some((spot) => distanceMeters(spot, point) <= toleranceMeters);
 }
 
-/** "Koerner Library", or "Spot 2" when the owner left the name empty. */
+/** "The Commons", or "Spot 2" when the owner left the name empty. */
 export function spotName(spot: { label: string }, index: number): string {
   return spot.label.trim() || `Spot ${index + 1}`;
 }

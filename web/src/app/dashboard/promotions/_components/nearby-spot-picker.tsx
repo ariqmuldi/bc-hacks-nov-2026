@@ -137,7 +137,7 @@ export function NearbySpotPicker({ shop, spots, setSpots, error }: Props) {
         ) : null}
       </div>
       {shop === null ? (
-        <p className="text-[13px] text-muted">Your shop has no pin yet, so the map starts at UBC.</p>
+        <p className="text-[13px] text-muted">Your shop has no pin yet, so the map starts at UBC Okanagan.</p>
       ) : null}
 
       {spots.length > 0 ? (
@@ -160,7 +160,7 @@ export function NearbySpotPicker({ shop, spots, setSpots, error }: Props) {
                     id={`spot-label-${spot.key}`}
                     value={spot.label}
                     maxLength={NEARBY_LABEL_MAX}
-                    placeholder="Koerner Library"
+                    placeholder="The Commons"
                     onKeyDown={keepFormOpen}
                     onChange={(change) => setSpots((current) => renameSpot(current, spot.key, change.target.value))}
                   />
