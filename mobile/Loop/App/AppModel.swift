@@ -129,7 +129,6 @@ final class AppModel {
 
     /// Call whenever the app comes to the foreground. The first call starts everything up.
     func activate() async {
-        nearbyAlerts.isAppActive = true
         location.activate()
         location.startUpdating()
         await notifications.refreshAuthorization()
@@ -148,7 +147,6 @@ final class AppModel {
 
     /// Call when the app goes to the background.
     func deactivate() {
-        nearbyAlerts.isAppActive = false
         location.stopUpdating()
         pollingTask?.cancel()
         pollingTask = nil
