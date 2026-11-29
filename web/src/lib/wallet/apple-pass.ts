@@ -63,6 +63,9 @@ function hoursText(business: Business): string | null {
  * The text on the pass. Only the `latest` field has a change message: when its value
  * changes, Wallet shows that value on the lock screen (PRD §10.1). Everything else,
  * including design and program edits, updates silently (DES-05).
+ *
+ * Reading a new business column or setting here? Add it to `PASS_PROFILE_FIELDS` or
+ * `passSettingsChanged` in `domain/pass-profile.ts` so saving it refreshes passes.
  */
 export function applePassFields(input: ApplePassInput): ApplePassFields {
   const { business, program, card, rewardsAvailable, baseUrl } = input;

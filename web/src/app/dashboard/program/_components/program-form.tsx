@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Field, FormMessage, Input, Textarea } from "@/components/ui/field";
 import type { ProgramFormValues } from "@/lib/services/setup-forms";
 import { previewProgramAction, saveProgramAction } from "../actions";
+import { RewardLineNotice } from "./reward-line-notice";
 
-type Review = { changes: string[]; impact: string[] };
+type Review = { changes: string[]; impact: string[]; rewardLine?: { current: string; suggested: string } };
 type Notice = { tone: "success" | "error" | "info"; text: string };
 
 /**
@@ -19,6 +20,7 @@ export function ProgramForm({ initial }: { initial: ProgramFormValues }) {
   const [saved, setSaved] = useState(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [review, setReview] = useState<Review | null>(null);
+  const [updateRewardLine, setUpdateRewardLine] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -44,13 +46,16 @@ export function ProgramForm({ initial }: { initial: ProgramFormValues }) {
         return;
       }
       setNotice(null);
-      setReview({ changes: result.changes, impact: result.impact });
+      setUpdateRewardLine(false);
+      setReview({ changes: result.changes, impact: result.impact, rewardLine: result.rewardLine });
     });
   };
 
   const onSave = () => {
     startTransition(async () => {
-      const result = await saveProgramAction(values);
+      const result = await saveProgramAction(values, {
+        updateRewardLine: review?.rewardLine !== undefined && updateRewardLine,
+      });
       if (!result?.ok) {
         setErrors(result?.fields ?? {});
         setNotice({ tone: "error", text: result?.message ?? "That didn't save. Try again." });
@@ -176,6 +181,15 @@ export function ProgramForm({ initial }: { initial: ProgramFormValues }) {
               <li key={line}>{line}</li>
             ))}
           </ul>
+          {review.rewardLine ? (
+            <RewardLineNotice
+              current={review.rewardLine.current}
+              suggested={review.rewardLine.suggested}
+              checked={updateRewardLine}
+              onCheckedChange={setUpdateRewardLine}
+              disabled={pending}
+            />
+          ) : null}
           <div className="mt-4 flex flex-wrap gap-2">
             <Button onClick={onSave} disabled={pending}>
               {pending ? "Saving…" : "Save changes"}

@@ -140,6 +140,35 @@ describe("pass text", () => {
     expect(back.phone.value).toBe("+1 604 555 0100");
     expect(back.powered.value).toBe("Loop");
   });
+
+  // Saving the profile only refreshes passes for PASS_PROFILE_FIELDS (domain/pass-profile.ts).
+  // These keep that list honest against what the pass actually prints.
+  it("prints the listed profile fields and none of the others", () => {
+    const base = JSON.stringify(applePassFields(input));
+    const withBusiness = (patch: Partial<Business>) =>
+      JSON.stringify(applePassFields({ ...input, business: { ...business, ...patch } }));
+    const listed: Partial<Business>[] = [
+      { hours: DEFAULT_HOURS.map((day, index) => (index === 1 ? { opens: null, closes: null } : day)) },
+      { address: "2 Other Street" },
+      { city: "Burnaby, BC" },
+      { phone: "+1 604 555 0199" },
+      { settings: { ...DEFAULT_SETTINGS, showPoweredBy: false } },
+    ];
+    for (const patch of listed) {
+      expect(withBusiness(patch), Object.keys(patch)[0]).not.toBe(base);
+    }
+    const unlisted: Partial<Business>[] = [
+      { tagline: "Best beans in town" },
+      { description: "A small café." },
+      { website: "https://cafe.test" },
+      { category: "bakery" },
+      { avgOrderValueCents: 999 },
+      { settings: { ...DEFAULT_SETTINGS, marketingCapPerWeek: 0 } },
+    ];
+    for (const patch of unlisted) {
+      expect(withBusiness(patch), Object.keys(patch)[0]).toBe(base);
+    }
+  });
 });
 
 function hasOpenssl(): boolean {
